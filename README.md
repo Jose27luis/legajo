@@ -1058,7 +1058,7 @@ Una resolución que designa a varios jefes de EESS o gerentes de microred se reg
 ```mermaid
 flowchart TD
     A(["Registro masivo<br/>desde la pestaña EESS o Microredes"]) --> B["PDF de la resolución, número, emisión,<br/>tipo de acción e inicio y término comunes"]
-    B --> C["Por cada sede, elige a la persona<br/>entre su personal; puede ajustar sus fechas"]
+    B --> C["Por cada sede, elige a la persona entre<br/>su personal a la fecha de inicio de funciones;<br/>puede ajustar sus fechas"]
     C --> D["Revisar: valida todas las filas sin guardar"]
     D --> E{"¿Hay problemas?"}
     E -->|"sí"| F["Se muestran en su fila:<br/>no elegible, cruce con otra jefatura<br/>o con otra fila de la misma resolución"]
@@ -1070,7 +1070,8 @@ flowchart TD
     I -->|"no"| K(["Cada PDF pasa al worker<br/>el buscador muestra las nuevas jefaturas"])
 ```
 
-- Elegibles: para jefe de un EESS, un trabajador activo con período actual en ese EESS; para gerente de una microred, uno con período actual en algún EESS de esa microred.
+- Elegibles: para jefe de un EESS, un trabajador con un período en ese EESS que incluye la fecha de inicio de funciones de su fila; para gerente de una microred, uno con un período así en algún EESS de esa microred. Vale para resoluciones antiguas: la persona puede estar hoy en otra sede o cesada. Quien no está registrado en el sistema primero se registra como trabajador con su período.
+- La designación queda en la Sección 07 del legajo de la persona elegida; desde el buscador, «Ver legajo» abre ese legajo.
 - Las fechas de inicio y término de funciones se ingresan una vez y cada fila puede cambiarlas.
 - Es todo o nada: si una fila no es válida no se registra ninguna. La misma sede no puede repetirse con otra persona en fechas que se cruzan.
 - Cada designación se audita como la subida de un documento (`DOCUMENTO_SUBIR`) y la subida original se borra al terminar.
