@@ -10,28 +10,30 @@ import { DocumentsService } from '../../services/documents.service';
 import { HeadshipsService } from '../../services/headships.service';
 import { BulkDesignationDialogComponent, type SedeDesignable } from '../bulk-designation-dialog/bulk-designation-dialog.component';
 import { DialogComponent } from '../dialog/dialog.component';
-import type { OpcionBuscable } from '../search-select/search-select.component';
+import { PagerComponent } from '../pager/pager.component';
+import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../search-select/search-select.component';
 
-type Masivo = 'jefes' | 'gerentes';
+type Pestana = 'eess' | 'microredes';
+type FiltroEstado = 'todas' | 'con' | 'sin';
 
 interface Sede {
-  id: number;
-  nombre: string;
-  gerencia: boolean;
-  actual: Asignacion | null;
-  historial: Asignacion[];
-}
-
-interface Grupo {
   clave: string;
   nombre: string;
-  gerencia: Sede | null;
-  establecimientos: Sede[];
-  conJefe: number;
-  total: number;
+  detalle: string;
+  microredId: number | null;
+  actual: Asignacion | null;
+  historial: Asignacion[];
+  texto: string;
 }
 
-const CLAVE_SIN_MICRORED = 'sin-microred';
+const POR_PAGINA = 15;
+
+const PESTANAS: readonly { id: Pestana; etiqueta: string }[] = [
+  { id: 'eess', etiqueta: 'Jefes de EESS' },
+  { id: 'microredes', etiqueta: 'Gerentes de microred' },
+];
+
+const ESTADOS: readonly FiltroEstado[] = ['todas', 'con', 'sin'];
 
 const TEXTO_SITUACION: Record<SituacionAsignacion, string> = {
   VIGENTE: 'Vigente',
@@ -45,13 +47,13 @@ const TONO_SITUACION: Record<SituacionAsignacion, string> = {
   CONCLUIDA: 'gris',
 };
 
-function coincide(termino: string, nombre: string, historial: readonly Asignacion[]): boolean {
-  return normalizarTexto(`${nombre} ${historial.map((asignacion) => `${asignacion.nombre} ${asignacion.documentoIdentidad}`).join(' ')}`).includes(termino);
+function textoDe(asignaciones: readonly Asignacion[]): string {
+  return asignaciones.map((asignacion) => `${asignacion.nombre} ${asignacion.documentoIdentidad}`).join(' ');
 }
 
 @Component({
   selector: 'app-headship-finder',
-  imports: [RouterLink, BulkDesignationDialogComponent, DialogComponent],
+  imports: [RouterLink, BulkDesignationDialogComponent, DialogComponent, PagerComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './headship-finder.component.html',
   styleUrl: './headship-finder.component.css',
@@ -68,123 +70,133 @@ export class HeadshipFinderComponent {
     return error === undefined ? null : mensajeDeError(error);
   });
 
+  protected readonly pestanas = PESTANAS;
+  protected readonly pestana = signal<Pestana>('eess');
   protected readonly busqueda = signal('');
-  protected readonly soloSinJefe = signal(false);
-  protected readonly abiertos = signal<ReadonlySet<string>>(new Set());
+  protected readonly microredId = signal<number | null>(null);
+  protected readonly estado = signal<FiltroEstado>('todas');
+  protected readonly pagina = signal(1);
   protected readonly abierta = signal<Sede | null>(null);
-  protected readonly masivo = signal<Masivo | null>(null);
-
-  protected readonly fechaCorta = fechaCorta;
-  protected readonly textoSituacion = TEXTO_SITUACION;
-  protected readonly tonoSituacion = TONO_SITUACION;
+  protected readonly masivoAbierto = signal(false);
 
   protected readonly puedeRegistrar = computed(() => this.sesion.tiene('documentos.subir') && this.sesion.tiene('personal.ver'));
-
-  private readonly grupos = computed<Grupo[]>(() => {
-    if (!this.datos.hasValue()) {
-      return [];
-    }
-    const { eess, microredes } = this.datos.value();
-    const aSede = (item: { id: number; nombre: string; actual: Asignacion | null; historial: Asignacion[] }, gerencia: boolean): Sede => ({
-      id: item.id,
-      nombre: item.nombre,
-      gerencia,
-      actual: item.actual,
-      historial: item.historial,
-    });
-    const armar = (clave: string, nombre: string, gerencia: Sede | null, establecimientos: Sede[]): Grupo => ({
-      clave,
-      nombre,
-      gerencia,
-      establecimientos,
-      conJefe: establecimientos.filter((sede) => sede.actual !== null).length,
-      total: establecimientos.length,
-    });
-    const grupos = microredes.map((microred) =>
-      armar(
-        String(microred.id),
-        microred.nombre,
-        aSede(microred, true),
-        eess.filter((item) => item.microredId === microred.id).map((item) => aSede(item, false)),
-      ),
-    );
-    const sueltos = eess.filter((item) => item.microredId === null).map((item) => aSede(item, false));
-    return sueltos.length === 0 ? grupos : [...grupos, armar(CLAVE_SIN_MICRORED, 'EESS sin microred', null, sueltos)];
-  });
-
-  protected readonly filtrando = computed(() => this.busqueda().trim() !== '' || this.soloSinJefe());
-
-  protected readonly visibles = computed<Grupo[]>(() => {
-    const termino = normalizarTexto(this.busqueda().trim());
-    const soloSinJefe = this.soloSinJefe();
-    return this.grupos().flatMap((grupo) => {
-      const grupoCoincide = termino !== '' && grupo.gerencia !== null && coincide(termino, grupo.nombre, grupo.gerencia.historial);
-      const establecimientos = grupo.establecimientos.filter(
-        (sede) => (!soloSinJefe || sede.actual === null) && (termino === '' || grupoCoincide || coincide(termino, sede.nombre, sede.historial)),
-      );
-      if (this.filtrando() && establecimientos.length === 0 && !(grupoCoincide && !soloSinJefe)) {
-        return [];
-      }
-      return [{ ...grupo, establecimientos }];
-    });
-  });
-
-  protected readonly resultados = computed(() => this.visibles().reduce((total, grupo) => total + grupo.establecimientos.length, 0));
 
   protected readonly sedesDesignables = computed<SedeDesignable[]>(() => {
     if (!this.datos.hasValue()) {
       return [];
     }
     const { eess, microredes } = this.datos.value();
-    return this.masivo() === 'gerentes'
-      ? microredes.map((item) => ({ id: item.id, nombre: item.nombre, detalle: `${item.eess} EESS`, microredId: item.id }))
-      : eess.map((item) => ({ id: item.id, nombre: item.nombre, detalle: item.microred ?? 'Sin microred', microredId: item.microredId }));
+    return this.pestana() === 'eess'
+      ? eess.map((item) => ({ id: item.id, nombre: item.nombre, detalle: item.microred ?? 'Sin microred', microredId: item.microredId }))
+      : microredes.map((item) => ({ id: item.id, nombre: item.nombre, detalle: `${item.eess} EESS`, microredId: item.id }));
   });
+
+  protected readonly fechaCorta = fechaCorta;
+  protected readonly textoSituacion = TEXTO_SITUACION;
+  protected readonly tonoSituacion = TONO_SITUACION;
 
   protected readonly opcionesMicrored = computed<OpcionBuscable[]>(() => [
     { valor: null, etiqueta: 'Todas las microredes' },
     ...(this.datos.hasValue() ? this.datos.value().microredes : []).map((microred) => ({ valor: microred.id, etiqueta: microred.nombre })),
   ]);
 
+  protected readonly opcionesEstado = computed<OpcionBuscable[]>(() => {
+    const persona = this.pestana() === 'eess' ? 'jefe' : 'gerente';
+    return [
+      { valor: 'todas', etiqueta: 'Todas' },
+      { valor: 'con', etiqueta: `Con ${persona} vigente` },
+      { valor: 'sin', etiqueta: `Sin ${persona} vigente` },
+    ];
+  });
+
+  private readonly sedes = computed<Sede[]>(() => {
+    if (!this.datos.hasValue()) {
+      return [];
+    }
+    const { eess, microredes } = this.datos.value();
+    if (this.pestana() === 'eess') {
+      return eess.map((item) => ({
+        clave: `eess-${item.id}`,
+        nombre: item.nombre,
+        detalle: item.microred ?? 'Sin microred',
+        microredId: item.microredId,
+        actual: item.actual,
+        historial: item.historial,
+        texto: normalizarTexto(`${item.nombre} ${item.microred ?? ''} ${textoDe(item.historial)}`),
+      }));
+    }
+    return microredes.map((item) => ({
+      clave: `microred-${item.id}`,
+      nombre: item.nombre,
+      detalle: `${item.eess} EESS${item.activo ? '' : ' · inactiva'}`,
+      microredId: item.id,
+      actual: item.actual,
+      historial: item.historial,
+      texto: normalizarTexto(`${item.nombre} ${textoDe(item.historial)}`),
+    }));
+  });
+
+  protected readonly filtradas = computed(() => {
+    const termino = normalizarTexto(this.busqueda().trim());
+    const microred = this.microredId();
+    const estado = this.estado();
+    return this.sedes().filter(
+      (sede) =>
+        (termino === '' || sede.texto.includes(termino)) &&
+        (microred === null || sede.microredId === microred) &&
+        (estado === 'todas' || (estado === 'con') === (sede.actual !== null)),
+    );
+  });
+
+  protected readonly paginas = computed(() => Math.max(1, Math.ceil(this.filtradas().length / POR_PAGINA)));
+
+  protected readonly visibles = computed(() => {
+    const pagina = Math.min(this.pagina(), this.paginas());
+    return this.filtradas().slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+  });
+
   recargar(): void {
     this.datos.reload();
   }
 
-  protected abierto(grupo: Grupo): boolean {
-    return this.filtrando() || this.abiertos().has(grupo.clave);
+  protected seleccionar(pestana: Pestana): void {
+    this.pestana.set(pestana);
+    this.pagina.set(1);
   }
 
-  protected alternar(grupo: Grupo): void {
-    this.abiertos.update((actual) => {
-      const siguiente = new Set(actual);
-      if (siguiente.has(grupo.clave)) {
-        siguiente.delete(grupo.clave);
-      } else {
-        siguiente.add(grupo.clave);
-      }
-      return siguiente;
-    });
-  }
-
-  protected expandirTodo(expandir: boolean): void {
-    this.abiertos.set(expandir ? new Set(this.grupos().map((grupo) => grupo.clave)) : new Set());
+  protected moverConTeclado(evento: KeyboardEvent, indice: number): void {
+    const desplazamiento = evento.key === 'ArrowRight' ? 1 : evento.key === 'ArrowLeft' ? -1 : 0;
+    if (desplazamiento === 0) {
+      return;
+    }
+    evento.preventDefault();
+    const siguiente = PESTANAS[(indice + desplazamiento + PESTANAS.length) % PESTANAS.length];
+    this.seleccionar(siguiente.id);
+    document.getElementById(`jefaturas-pestana-${siguiente.id}`)?.focus();
   }
 
   protected buscar(evento: Event): void {
     if (evento.target instanceof HTMLInputElement) {
       this.busqueda.set(evento.target.value);
+      this.pagina.set(1);
     }
   }
 
-  protected alternarSinJefe(evento: Event): void {
-    if (evento.target instanceof HTMLInputElement) {
-      this.soloSinJefe.set(evento.target.checked);
-    }
+  protected filtrarMicrored(valor: ValorOpcion): void {
+    this.microredId.set(typeof valor === 'number' ? valor : null);
+    this.pagina.set(1);
+  }
+
+  protected filtrarEstado(valor: ValorOpcion): void {
+    this.estado.set(ESTADOS.find((estado) => estado === valor) ?? 'todas');
+    this.pagina.set(1);
   }
 
   protected limpiar(): void {
     this.busqueda.set('');
-    this.soloSinJefe.set(false);
+    this.microredId.set(null);
+    this.estado.set('todas');
+    this.pagina.set(1);
   }
 
   protected abrirHistorial(sede: Sede): void {
@@ -196,7 +208,7 @@ export class HeadshipFinderComponent {
   }
 
   protected alRegistrar(cantidad: number): void {
-    this.masivo.set(null);
+    this.masivoAbierto.set(false);
     this.avisos.exito(
       `${cantidad} ${cantidad === 1 ? 'designación registrada' : 'designaciones registradas'}. Los PDF se están procesando en cada legajo.`,
     );
