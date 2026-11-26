@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
-import { hoy } from '../../core/labels';
+import { fechaCorta, hoy } from '../../core/labels';
 import type { AsignacionMasiva, CandidatoJefatura, CargoJefatura, DesignacionMasiva } from '../../core/models';
 import { CatalogsService } from '../../services/catalogs.service';
 import { DocumentsService, mensajeDeSubida } from '../../services/documents.service';
@@ -51,6 +51,7 @@ export class BulkDesignationDialogComponent {
   readonly registrado = output<number>();
 
   protected readonly hoy = hoy();
+  protected readonly fechaCorta = fechaCorta;
   protected readonly archivo = signal<File | null>(null);
   protected readonly progreso = signal<number | null>(null);
   protected readonly ocupado = signal(false);
@@ -60,7 +61,7 @@ export class BulkDesignationDialogComponent {
   protected readonly microredId = signal<number | null>(null);
   protected readonly soloElegidas = signal(false);
   protected readonly elecciones = signal<ReadonlyMap<number, Eleccion>>(new Map());
-  protected readonly candidatos = signal<ReadonlyMap<number, readonly CandidatoJefatura[]>>(new Map());
+  protected readonly candidatos = signal<ReadonlyMap<string, readonly CandidatoJefatura[]>>(new Map());
   protected readonly cargandoSede = signal<number | null>(null);
   protected readonly problemas = signal<ReadonlyMap<number, readonly string[]>>(new Map());
   protected readonly revisada = signal(false);
@@ -78,6 +79,11 @@ export class BulkDesignationDialogComponent {
 
   constructor() {
     this.formulario.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.alCambiar());
+    this.formulario.controls.desde.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      for (const sede of this.sedes().filter((item) => this.elecciones().has(item.id))) {
+        void this.cargar(sede);
+      }
+    });
   }
 
   protected readonly opcionesAccion = computed<OpcionBuscable[]>(() => {
@@ -156,33 +162,33 @@ export class BulkDesignationDialogComponent {
   protected opcionesDe(sede: SedeDesignable): readonly OpcionBuscable[] {
     return [
       OPCION_VACIA,
-      ...(this.candidatos().get(sede.id) ?? []).map((candidato) => ({
+      ...(this.listaDe(sede) ?? []).map((candidato) => ({
         valor: candidato.trabajadorId,
         etiqueta: candidato.nombre,
-        detalle: `${candidato.documentoIdentidad} · ${candidato.cargo}${this.gerencias() ? ` · ${candidato.eess}` : ''}`,
+        detalle: `${candidato.documentoIdentidad} · ${candidato.cargo} · ${candidato.eess}${candidato.activo ? '' : ' · cesado'}`,
       })),
     ];
   }
 
   protected sinPersonal(sede: SedeDesignable): boolean {
-    return this.candidatos().get(sede.id)?.length === 0;
+    return this.listaDe(sede)?.length === 0;
+  }
+
+  protected fechaDe(sede: SedeDesignable): string | null {
+    const eleccion = this.elecciones().get(sede.id);
+    const propia = eleccion?.ajustar === true && eleccion.desde !== '' ? eleccion.desde : null;
+    const comun = this.formulario.controls.desde.value;
+    return propia ?? (comun === '' ? null : comun);
   }
 
   protected async elegir(sede: SedeDesignable): Promise<void> {
     this.alCambiar();
-    if (!this.candidatos().has(sede.id)) {
-      this.cargandoSede.set(sede.id);
-      try {
-        const lista = await this.jefaturas.candidatos(sede.id);
-        this.candidatos.update((actual) => new Map(actual).set(sede.id, lista));
-      } catch (error: unknown) {
-        this.error.set(mensajeDeError(error));
-        return;
-      } finally {
-        this.cargandoSede.set(null);
-      }
+    if (this.fechaDe(sede) === null) {
+      this.error.set(`Ingresa primero el inicio de funciones: se muestra el personal que trabajaba en la sede en esa fecha.`);
+      return;
     }
     this.elecciones.update((actual) => new Map(actual).set(sede.id, { trabajadorId: '', desde: '', hasta: '', ajustar: false }));
+    await this.cargar(sede);
   }
 
   protected asignar(sede: SedeDesignable, valor: ValorOpcion): void {
@@ -192,11 +198,15 @@ export class BulkDesignationDialogComponent {
   protected alternarAjuste(sede: SedeDesignable, evento: Event): void {
     if (evento.target instanceof HTMLInputElement) {
       this.actualizar(sede, { ajustar: evento.target.checked, desde: '', hasta: '' });
+      void this.cargar(sede);
     }
   }
 
   protected fechaPropia(sede: SedeDesignable, campo: 'desde' | 'hasta', valor: string): void {
     this.actualizar(sede, { [campo]: valor });
+    if (campo === 'desde') {
+      void this.cargar(sede);
+    }
   }
 
   protected quitar(sede: SedeDesignable): void {
@@ -273,6 +283,33 @@ export class BulkDesignationDialogComponent {
       this.revisada.set(false);
       this.ocupado.set(false);
       this.progreso.set(null);
+    }
+  }
+
+  private clave(sede: SedeDesignable): string | null {
+    const fecha = this.fechaDe(sede);
+    return fecha === null ? null : `${sede.id}|${fecha}`;
+  }
+
+  private listaDe(sede: SedeDesignable): readonly CandidatoJefatura[] | undefined {
+    const clave = this.clave(sede);
+    return clave === null ? undefined : this.candidatos().get(clave);
+  }
+
+  private async cargar(sede: SedeDesignable): Promise<void> {
+    const fecha = this.fechaDe(sede);
+    const clave = this.clave(sede);
+    if (fecha === null || clave === null || this.candidatos().has(clave)) {
+      return;
+    }
+    this.cargandoSede.set(sede.id);
+    try {
+      const lista = await this.jefaturas.candidatos(sede.id, fecha);
+      this.candidatos.update((actual) => new Map(actual).set(clave, lista));
+    } catch (error: unknown) {
+      this.error.set(mensajeDeError(error));
+    } finally {
+      this.cargandoSede.set(null);
     }
   }
 
