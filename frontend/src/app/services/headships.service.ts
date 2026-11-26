@@ -13,8 +13,10 @@ export class HeadshipsService {
     return firstValueFrom(this.http.get<Jefaturas>(BASE));
   }
 
-  candidatos(areaId: number): Promise<CandidatoJefatura[]> {
-    return firstValueFrom(this.http.get<CandidatoJefatura[]>(`${BASE}/candidates`, { params: new HttpParams().set('areaId', areaId) }));
+  candidatos(areaId: number, fecha: string): Promise<CandidatoJefatura[]> {
+    return firstValueFrom(
+      this.http.get<CandidatoJefatura[]>(`${BASE}/candidates`, { params: new HttpParams().set('areaId', areaId).set('fecha', fecha) }),
+    );
   }
 
   revisar(datos: DesignacionMasiva): Promise<RevisionMasiva> {
