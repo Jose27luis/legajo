@@ -97,8 +97,11 @@ export class HeadshipCandidateDto {
   @ApiProperty()
   cargo: string;
 
-  @ApiProperty({ description: 'EESS de su período actual' })
+  @ApiProperty({ description: 'EESS de su período en esa fecha' })
   eess: string;
+
+  @ApiProperty({ description: 'Sigue activo hoy' })
+  activo: boolean;
 }
 
 export class BulkRowReviewDto {
