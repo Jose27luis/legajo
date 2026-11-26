@@ -27,11 +27,13 @@ export class HeadshipsController {
 
   @Requiere('personal.ver')
   @Get('candidates')
-  @ApiOperation({ summary: 'Personal activo que se puede designar en un EESS (su período actual) o en una microred (en alguno de sus EESS)' })
+  @ApiOperation({
+    summary: 'Personal que se puede designar: con un período en el EESS (o en un EESS de la microred) que incluye la fecha de inicio de funciones',
+  })
   @ApiResponse({ status: 200, type: [HeadshipCandidateDto] })
   @ApiResponse({ status: 404, description: 'El área no es un EESS ni una microred' })
   async candidatos(@Query() consulta: CandidatesQueryDto): Promise<HeadshipCandidateDto[]> {
-    return this.masivo.candidatos(consulta.areaId);
+    return this.masivo.candidatos(consulta.areaId, consulta.fecha);
   }
 
   @Requiere('personal.ver', 'documentos.subir')
