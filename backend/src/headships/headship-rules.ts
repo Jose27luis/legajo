@@ -105,7 +105,7 @@ export function campoAreaDe(cargo: CargoJefatura): Designacion['campoArea'] {
   return cargo === GERENTE_MICRORED ? 'microredDesignada' : 'eessDesignado';
 }
 
-function fechaLegible(fecha: string): string {
+export function fechaLegible(fecha: string): string {
   const [anio, mes, dia] = fecha.split('-');
   return `${dia}/${mes}/${anio}`;
 }
