@@ -2,13 +2,10 @@
   <header class="cabecera">
     <div>
       <h2 id="jefaturas-titulo">Jefes de EESS y gerentes de microred</h2>
-      <p>Por microred, según las designaciones registradas en la Sección 07 del legajo.</p>
+      <p>Según las designaciones registradas en la Sección 07 del legajo.</p>
     </div>
     @if (puedeRegistrar()) {
-      <div class="fila-acciones">
-        <button type="button" class="boton chico" (click)="masivo.set('gerentes')" [disabled]="!datos.hasValue()">Registrar gerentes</button>
-        <button type="button" class="boton chico principal" (click)="masivo.set('jefes')" [disabled]="!datos.hasValue()">Registrar jefes de EESS</button>
-      </div>
+      <button type="button" class="boton chico principal" (click)="masivoAbierto.set(true)" [disabled]="!datos.hasValue()">Registro masivo</button>
     }
   </header>
 
@@ -18,137 +15,142 @@
       <button type="button" class="boton chico" (click)="recargar()">Reintentar</button>
     </div>
   } @else {
-    <div class="barra">
-      <div class="campo buscador">
-        <label for="jefaturas-busqueda">Buscar por nombre, DNI, EESS o microred</label>
-        <input id="jefaturas-busqueda" type="search" autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
-      </div>
-      <label class="casilla">
-        <input type="checkbox" [checked]="soloSinJefe()" (change)="alternarSinJefe($event)" />
-        Solo EESS sin jefe
-      </label>
-      @if (filtrando()) {
-        <span class="conteo" aria-live="polite">{{ resultados() }} EESS</span>
-        <button type="button" class="enlace" (click)="limpiar()">Quitar filtros</button>
-      } @else {
-        <button type="button" class="enlace" (click)="expandirTodo(abiertos().size === 0)">
-          {{ abiertos().size === 0 ? 'Desplegar todo' : 'Plegar todo' }}
+    <div class="pestanas" role="tablist" aria-label="Tipo de sede">
+      @for (opcion of pestanas; track opcion.id; let indice = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="pestana"
+          [id]="'jefaturas-pestana-' + opcion.id"
+          [class.activa]="pestana() === opcion.id"
+          [attr.aria-selected]="pestana() === opcion.id"
+          [attr.aria-controls]="'jefaturas-panel-' + opcion.id"
+          [attr.tabindex]="pestana() === opcion.id ? 0 : -1"
+          (click)="seleccionar(opcion.id)"
+          (keydown)="moverConTeclado($event, indice)"
+        >
+          {{ opcion.etiqueta }}
         </button>
       }
     </div>
 
-    @if (datos.isLoading() && !datos.hasValue()) {
-      <p class="cargando" role="status">Cargando jefaturas</p>
-    } @else {
-      <ul class="grupos">
-        @for (grupo of visibles(); track grupo.clave) {
-          <li class="grupo" [class.abierto]="abierto(grupo)">
-            <div class="grupo-cabecera">
-              <button
-                type="button"
-                class="grupo-alternar"
-                [attr.aria-expanded]="abierto(grupo)"
-                [attr.aria-controls]="'jefaturas-grupo-' + grupo.clave"
-                [disabled]="filtrando()"
-                (click)="alternar(grupo)"
-              >
-                <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
-                <span class="grupo-nombre">{{ grupo.nombre }}</span>
-                <span class="grupo-total">{{ grupo.total }} EESS</span>
-              </button>
-              @if (grupo.gerencia; as gerencia) {
-                <div class="gerente">
-                  <span class="rol">Gerente</span>
-                  @if (gerencia.actual; as actual) {
-                    <span class="persona">
-                      <strong>{{ actual.nombre }}</strong>
-                      <span class="secundario">{{ actual.documentoIdentidad }} · desde {{ fechaCorta(actual.desde) }}</span>
-                    </span>
-                  } @else {
-                    <span class="sin-registro">Sin registrar</span>
-                  }
-                  <span class="acciones">
-                    <button type="button" class="enlace" (click)="abrirHistorial(gerencia)">
-                      Historial<span class="solo-lector"> de la gerencia de {{ grupo.nombre }}</span>
-                    </button>
-                    @if (gerencia.actual; as actual) {
-                      <a class="enlace" [routerLink]="['/workers', actual.trabajadorId, 'sections', 7]">
-                        Legajo<span class="solo-lector"> de {{ actual.nombre }}</span>
-                      </a>
-                    }
-                  </span>
-                </div>
-              }
-            </div>
+    <div class="panel" role="tabpanel" [id]="'jefaturas-panel-' + pestana()" [attr.aria-labelledby]="'jefaturas-pestana-' + pestana()">
+      <div class="barra-tabla">
+        <div class="campo buscador">
+          <label for="jefaturas-busqueda">{{ pestana() === 'eess' ? 'Buscar EESS, jefe o documento' : 'Buscar microred, gerente o documento' }}</label>
+          <input id="jefaturas-busqueda" type="search" autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
+        </div>
+        <div class="campo filtro">
+          <label for="jefaturas-microred">Microred</label>
+          <app-search-select idCampo="jefaturas-microred" [opciones]="opcionesMicrored()" [seleccion]="microredId()" (cambio)="filtrarMicrored($event)" />
+        </div>
+        <div class="campo filtro">
+          <label for="jefaturas-estado">Estado</label>
+          <app-search-select idCampo="jefaturas-estado" [opciones]="opcionesEstado()" [seleccion]="estado()" (cambio)="filtrarEstado($event)" />
+        </div>
+        <span class="conteo" aria-live="polite">{{ filtradas().length }} {{ filtradas().length === 1 ? 'resultado' : 'resultados' }}</span>
+      </div>
 
-            @if (abierto(grupo)) {
-              <ul class="establecimientos" [id]="'jefaturas-grupo-' + grupo.clave">
-                @for (sede of grupo.establecimientos; track sede.id) {
-                  <li class="establecimiento" [class.vacante]="sede.actual === null">
-                    <span class="eess">{{ sede.nombre }}</span>
+      <div class="tabla-contenedor">
+        <table class="tabla apilable">
+          <thead>
+            <tr>
+              <th scope="col">{{ pestana() === 'eess' ? 'Establecimiento' : 'Microred' }}</th>
+              <th scope="col">{{ pestana() === 'eess' ? 'Jefe vigente' : 'Gerente vigente' }}</th>
+              <th scope="col">Desde</th>
+              <th scope="col">Resolución</th>
+              <th scope="col"><span class="solo-lector">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (datos.isLoading() && !datos.hasValue()) {
+              <tr>
+                <td colspan="5" class="celda-vacia">Cargando jefaturas</td>
+              </tr>
+            } @else {
+              @for (sede of visibles(); track sede.clave) {
+                <tr>
+                  <td [attr.data-etiqueta]="pestana() === 'eess' ? 'Establecimiento' : 'Microred'">
+                    <strong>{{ sede.nombre }}</strong>
+                    <span class="secundario">{{ sede.detalle }}</span>
+                  </td>
+                  <td [attr.data-etiqueta]="pestana() === 'eess' ? 'Jefe vigente' : 'Gerente vigente'">
                     @if (sede.actual; as actual) {
-                      <span class="persona">
-                        <strong>{{ actual.nombre }}</strong>
-                        <span class="secundario">{{ actual.documentoIdentidad }}</span>
-                      </span>
-                      <span class="desde">desde {{ fechaCorta(actual.desde) }}</span>
+                      <strong>{{ actual.nombre }}</strong>
+                      <span class="secundario">{{ actual.documentoIdentidad }}</span>
                     } @else {
-                      <span class="sin-registro">Sin jefe registrado</span>
-                      <span class="desde"></span>
+                      <span class="sin-registro">Sin {{ pestana() === 'eess' ? 'jefe' : 'gerente' }} registrado</span>
                     }
-                    <span class="acciones">
-                      <button type="button" class="enlace" (click)="abrirHistorial(sede)">
+                  </td>
+                  <td data-etiqueta="Desde">
+                    @if (sede.actual; as actual) {
+                      {{ actual.desde === null ? 'Sin fecha' : fechaCorta(actual.desde) }}
+                      @if (actual.tipoAccion; as accion) {
+                        <span class="secundario">{{ accion }}</span>
+                      }
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td data-etiqueta="Resolución">{{ sede.actual?.numero ?? '—' }}</td>
+                  <td>
+                    <div class="fila-acciones">
+                      <button type="button" class="boton chico" (click)="abrirHistorial(sede)">
                         Historial
-                        @if (sede.historial.length > 0) {
-                          <span class="cantidad">{{ sede.historial.length }}</span>
-                        }
-                        <span class="solo-lector"> de {{ sede.nombre }}</span>
+                        <span class="solo-lector">de {{ sede.nombre }}</span>
+                        <span class="cantidad">{{ sede.historial.length }}</span>
                       </button>
                       @if (sede.actual; as actual) {
-                        <a class="enlace" [routerLink]="['/workers', actual.trabajadorId, 'sections', 7]">
-                          Legajo<span class="solo-lector"> de {{ actual.nombre }}</span>
+                        <a class="boton chico" [routerLink]="['/workers', actual.trabajadorId, 'sections', 7]">
+                          Ver legajo<span class="solo-lector"> de {{ actual.nombre }}</span>
                         </a>
                       }
-                    </span>
-                  </li>
-                } @empty {
-                  <li class="sin-eess">Esta microred no tiene EESS registrados en el catálogo.</li>
-                }
-              </ul>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="celda-vacia">
+                    No hay {{ pestana() === 'eess' ? 'establecimientos' : 'microredes' }} que coincidan con los filtros.
+                    <button type="button" class="boton chico" (click)="limpiar()">Quitar filtros</button>
+                  </td>
+                </tr>
+              }
             }
-          </li>
-        } @empty {
-          <li class="vacio">
-            Nada coincide con la búsqueda.
-            <button type="button" class="enlace" (click)="limpiar()">Quitar filtros</button>
-          </li>
-        }
-      </ul>
-    }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pager
+        [pagina]="pagina()"
+        [paginas]="paginas()"
+        [total]="filtradas().length"
+        [unidad]="pestana() === 'eess' ? ['establecimiento', 'establecimientos'] : ['microred', 'microredes']"
+        etiqueta="Páginas de jefaturas"
+        (cambio)="pagina.set($event)"
+      />
+    </div>
   }
 </section>
 
 @if (puedeRegistrar()) {
   <app-bulk-designation-dialog
-    [abierto]="masivo() !== null"
-    [gerencias]="masivo() === 'gerentes'"
+    [abierto]="masivoAbierto()"
+    [gerencias]="pestana() === 'microredes'"
     [sedes]="sedesDesignables()"
     [microredes]="opcionesMicrored()"
-    (cerrar)="masivo.set(null)"
+    (cerrar)="masivoAbierto.set(false)"
     (registrado)="alRegistrar($event)"
   />
 }
 
 <app-dialog [abierto]="abierta() !== null" [mediano]="true" [titulo]="'Historial · ' + (abierta()?.nombre ?? '')" (cerrar)="cerrarHistorial()">
   @if (abierta(); as sede) {
-    <p class="explicacion">
-      {{ sede.gerencia ? 'Gerencia de microred' : 'Jefatura del establecimiento' }} · {{ sede.historial.length }}
-      {{ sede.historial.length === 1 ? 'designación' : 'designaciones' }}
-    </p>
+    <p class="explicacion">{{ sede.detalle }} · {{ sede.historial.length }} {{ sede.historial.length === 1 ? 'designación' : 'designaciones' }}</p>
     @if (sede.historial.length === 0) {
       <p class="vacio">
         Todavía no hay designaciones para esta sede. Se registran en la Sección 07 del legajo del trabajador, con la designación 0704 y el cargo
-        «{{ sede.gerencia ? 'Gerente de Microred' : 'Jefe/a de Establecimiento de Salud' }}».
+        «{{ pestana() === 'eess' ? 'Jefe/a de Establecimiento de Salud' : 'Gerente de Microred' }}».
       </p>
     } @else {
       <ol class="historial">
