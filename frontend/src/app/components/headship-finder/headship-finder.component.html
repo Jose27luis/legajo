@@ -4,15 +4,9 @@
       <h2 id="jefaturas-titulo">Jefes de EESS y gerentes de microred</h2>
       <p>Según las designaciones registradas en la Sección 07 del legajo.</p>
     </div>
-    <div class="conteos">
-      @if (resumen(); as cifras) {
-        <span class="pastilla azul">EESS con jefe: {{ cifras.eessConJefe }} de {{ cifras.eess }}</span>
-        <span class="pastilla violeta">Microredes con gerente: {{ cifras.microredesConGerente }} de {{ cifras.microredes }}</span>
-      }
-      @if (puedeRegistrar()) {
-        <button type="button" class="boton chico principal" (click)="masivoAbierto.set(true)" [disabled]="!datos.hasValue()">Registro masivo</button>
-      }
-    </div>
+    @if (puedeRegistrar()) {
+      <button type="button" class="boton chico principal" (click)="masivoAbierto.set(true)" [disabled]="!datos.hasValue()">Registro masivo</button>
+    }
   </header>
 
   @if (errorCarga(); as mensaje) {
