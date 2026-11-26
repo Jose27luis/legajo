@@ -266,7 +266,6 @@ Los tipos 0705 a 0708 se confirman como movimiento laboral y actualizan el área
 
 El inicio muestra, entre los indicadores y el buscador de personal, el buscador de jefes de EESS y gerentes de microred. Sale de las designaciones 0704 con cargo «Jefe/a de Establecimiento de Salud» o «Gerente de Microred» y del EESS o la microred que cada una indica.
 
-- La cabecera cuenta cuántos EESS tienen jefe y cuántas microredes tienen gerente, sobre el total de cada tipo de área.
 - Dos pestañas: EESS, con todos los EESS y su microred, y Microredes, con las microredes y su número de EESS. Cada fila muestra la persona vigente con su documento de identidad, desde cuándo y la resolución, o que no hay nadie registrado.
 - Se filtra por texto (EESS, microred, nombre o documento, sin importar tildes), por microred y por estado: todos, con jefe o sin jefe.
 - «Historial» lista todas las designaciones de esa sede, de la más reciente a la más antigua, con su situación (vigente, próxima o concluida), tipo de acción, resolución, emisión y fechas. Desde cada una se abre el legajo del trabajador en la Sección 07 y, con permiso para ver documentos, su PDF.
