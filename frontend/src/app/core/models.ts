@@ -311,6 +311,7 @@ export interface CandidatoJefatura {
   documentoIdentidad: string;
   cargo: string;
   eess: string;
+  activo: boolean;
 }
 
 export interface AsignacionMasiva {
