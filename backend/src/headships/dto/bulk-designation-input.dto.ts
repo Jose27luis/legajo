@@ -35,6 +35,10 @@ export class CandidatesQueryDto {
   @IsInt({ message: 'Indica el EESS o la microred' })
   @IsPositive({ message: 'Indica el EESS o la microred' })
   areaId: number;
+
+  @ApiProperty({ format: 'date', description: 'Fecha de inicio de funciones: el período del trabajador debe incluirla' })
+  @IsISO8601({ strict: true }, { message: 'Ingresa el inicio de funciones (AAAA-MM-DD)' })
+  fecha: string;
 }
 
 export class BulkAssignmentDto {
