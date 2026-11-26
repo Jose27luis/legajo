@@ -3,6 +3,7 @@ import { copyFile, rm } from 'node:fs/promises';
 import { BadRequestException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DatosCliente } from '../common/client';
+import { aFecha, aTexto } from '../common/dates';
 import { nombreTrabajador } from '../common/names';
 import type { SesionActiva } from '../common/session';
 import { ENTORNO, type Entorno } from '../environment/environment';
@@ -12,7 +13,7 @@ import { UploadServerService } from '../documents/upload-server.service';
 import { GERENTE_MICRORED } from '../seed-catalogs';
 import type { BulkDesignationDto, RegisterBulkDesignationDto } from './dto/bulk-designation-input.dto';
 import type { BulkResultDto, BulkReviewDto, HeadshipCandidateDto } from './dto/headship.dto';
-import { CODIGO_DESIGNACION, buscarCruce, campoAreaDe, seCruzan, type Designacion } from './headship-rules';
+import { CODIGO_DESIGNACION, buscarCruce, campoAreaDe, fechaLegible, seCruzan, type Designacion } from './headship-rules';
 
 const TIEMPO_TRANSACCION_MS = 120000;
 
@@ -30,28 +31,35 @@ export class BulkDesignationService {
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
-  async candidatos(areaId: number): Promise<HeadshipCandidateDto[]> {
+  async candidatos(areaId: number, fecha: string): Promise<HeadshipCandidateDto[]> {
     const area = await this.prisma.area.findUnique({ where: { id: areaId }, select: { tipo: true } });
     if (area === null || (area.tipo !== 'EESS' && area.tipo !== 'MICRORED')) {
       throw new NotFoundException('El EESS o la microred no existe');
     }
+    const dia = aFecha(fecha);
     const vinculos = await this.prisma.vinculo.findMany({
       where: {
-        actual: true,
-        trabajador: { estado: 'ACTIVO' },
         area: area.tipo === 'EESS' ? { id: areaId } : { padreId: areaId },
+        fechaInicio: { lte: dia },
+        OR: [{ fechaFin: null }, { fechaFin: { gte: dia } }],
       },
       include: { trabajador: true, cargo: true, area: true },
+      orderBy: { fechaInicio: 'desc' },
     });
-    return vinculos
-      .map((vinculo) => ({
-        trabajadorId: vinculo.trabajadorId,
-        nombre: nombreTrabajador(vinculo.trabajador),
-        documentoIdentidad: `${vinculo.trabajador.tipoDocIdentidad} ${vinculo.trabajador.numeroDoc}`,
-        cargo: vinculo.cargo.nombre,
-        eess: vinculo.area.nombre,
-      }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const porTrabajador = new Map<string, HeadshipCandidateDto>();
+    for (const vinculo of vinculos) {
+      if (!porTrabajador.has(vinculo.trabajadorId)) {
+        porTrabajador.set(vinculo.trabajadorId, {
+          trabajadorId: vinculo.trabajadorId,
+          nombre: nombreTrabajador(vinculo.trabajador),
+          documentoIdentidad: `${vinculo.trabajador.tipoDocIdentidad} ${vinculo.trabajador.numeroDoc}`,
+          cargo: vinculo.cargo.nombre,
+          eess: vinculo.area.nombre,
+          activo: vinculo.trabajador.estado === 'ACTIVO',
+        });
+      }
+    }
+    return [...porTrabajador.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }
 
   async revisar(datos: BulkDesignationDto, sesion: SesionActiva): Promise<BulkReviewDto> {
@@ -118,7 +126,7 @@ export class BulkDesignationService {
     const [trabajadores, areas] = await Promise.all([
       this.prisma.trabajador.findMany({
         where: { id: { in: [...new Set(datos.asignaciones.map((asignacion) => asignacion.trabajadorId))] } },
-        include: { vinculos: { where: { actual: true }, include: { area: true } } },
+        include: { vinculos: { include: { area: true } } },
       }),
       this.prisma.area.findMany({
         where: { id: { in: [...new Set(datos.asignaciones.map((asignacion) => asignacion.areaId))] } },
@@ -145,17 +153,18 @@ export class BulkDesignationService {
       }
       if (trabajador === undefined) {
         problemas.push('La persona elegida no existe.');
-      } else if (trabajador.estado !== 'ACTIVO') {
-        problemas.push(`${nombreTrabajador(trabajador)} está cesado.`);
       } else if (
-        !trabajador.vinculos.some((vinculo) =>
-          datos.cargo === GERENTE_MICRORED ? vinculo.area.padreId === asignacion.areaId : vinculo.areaId === asignacion.areaId,
+        !trabajador.vinculos.some(
+          (vinculo) =>
+            (datos.cargo === GERENTE_MICRORED ? vinculo.area.padreId === asignacion.areaId : vinculo.areaId === asignacion.areaId) &&
+            aTexto(vinculo.fechaInicio) <= desde &&
+            (vinculo.fechaFin === null || aTexto(vinculo.fechaFin) >= desde),
         )
       ) {
         problemas.push(
           datos.cargo === GERENTE_MICRORED
-            ? `${nombreTrabajador(trabajador)} no trabaja en ningún EESS de ${sede}.`
-            : `${nombreTrabajador(trabajador)} no tiene su período actual en ${sede}.`,
+            ? `${nombreTrabajador(trabajador)} no tenía un período en ningún EESS de ${sede} al ${fechaLegible(desde)}.`
+            : `${nombreTrabajador(trabajador)} no tenía un período en ${sede} al ${fechaLegible(desde)}.`,
         );
       }
 
