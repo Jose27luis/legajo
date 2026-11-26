@@ -266,11 +266,11 @@ Los tipos 0705 a 0708 se confirman como movimiento laboral y actualizan el área
 
 El inicio muestra, entre los indicadores y el buscador de personal, el buscador de jefes de EESS y gerentes de microred. Sale de las designaciones 0704 con cargo «Jefe/a de Establecimiento de Salud» o «Gerente de Microred» y del EESS o la microred que cada una indica.
 
-- Dos pestañas: EESS, con todos los EESS y su microred, y Microredes, con las microredes y su número de EESS. Cada fila muestra la persona vigente con su documento de identidad, desde cuándo y la resolución, o que no hay nadie registrado.
-- Se filtra por texto (EESS, microred, nombre o documento, sin importar tildes), por microred y por estado: todos, con jefe o sin jefe.
+- Se organiza por microred: cada microred es un bloque plegable con su gerente vigente en la cabecera y, al desplegarlo, sus EESS con el jefe vigente, su documento de identidad y desde cuándo, o que no hay nadie registrado. Los EESS sin microred van en un bloque aparte.
+- Se busca por nombre, documento, EESS o microred, sin importar tildes, y se puede ver solo los EESS sin jefe; al filtrar, los bloques con coincidencias se despliegan solos.
 - «Historial» lista todas las designaciones de esa sede, de la más reciente a la más antigua, con su situación (vigente, próxima o concluida), tipo de acción, resolución, emisión y fechas. Desde cada una se abre el legajo del trabajador en la Sección 07 y, con permiso para ver documentos, su PDF.
 - Vigente es la designación disponible de un trabajador activo cuyo inicio de funciones ya llegó y cuyo término no pasó o está vacío. Las designaciones anuladas no aparecen y las demás siguen la visibilidad de documentos de la sesión.
-- «Registro masivo» registra una resolución que designa a varios jefes de EESS o gerentes de microred de una vez (ver «Registro masivo de designaciones» en Flujos).
+- «Registrar jefes de EESS» y «Registrar gerentes» registran una resolución que designa a varias personas de una vez (ver «Registro masivo de designaciones» en Flujos).
 
 **08 Reconocimientos y sanciones disciplinarias** (carpeta `08_Reconocimientos_y_Sanciones`)
 
@@ -1056,7 +1056,7 @@ Una resolución que designa a varios jefes de EESS o gerentes de microred se reg
 
 ```mermaid
 flowchart TD
-    A(["Registro masivo<br/>desde la pestaña EESS o Microredes"]) --> B["PDF de la resolución, número, emisión,<br/>tipo de acción e inicio y término comunes"]
+    A(["Registrar jefes de EESS<br/>o Registrar gerentes"]) --> B["PDF de la resolución, número, emisión,<br/>tipo de acción e inicio y término comunes"]
     B --> C["Por cada sede, elige a la persona entre<br/>su personal a la fecha de inicio de funciones;<br/>puede ajustar sus fechas"]
     C --> D["Revisar: valida todas las filas sin guardar"]
     D --> E{"¿Hay problemas?"}
