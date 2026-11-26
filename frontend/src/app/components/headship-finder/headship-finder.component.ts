@@ -95,19 +95,6 @@ export class HeadshipFinderComponent {
   protected readonly textoSituacion = TEXTO_SITUACION;
   protected readonly tonoSituacion = TONO_SITUACION;
 
-  protected readonly resumen = computed(() => {
-    if (!this.datos.hasValue()) {
-      return null;
-    }
-    const { eess, microredes } = this.datos.value();
-    return {
-      eessConJefe: eess.filter((item) => item.actual !== null).length,
-      eess: eess.length,
-      microredesConGerente: microredes.filter((item) => item.actual !== null).length,
-      microredes: microredes.length,
-    };
-  });
-
   protected readonly opcionesMicrored = computed<OpcionBuscable[]>(() => [
     { valor: null, etiqueta: 'Todas las microredes' },
     ...(this.datos.hasValue() ? this.datos.value().microredes : []).map((microred) => ({ valor: microred.id, etiqueta: microred.nombre })),
