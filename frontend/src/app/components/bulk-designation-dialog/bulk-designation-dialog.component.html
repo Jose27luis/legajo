@@ -81,9 +81,12 @@
             }
           </div>
           @if (elegida !== null) {
-            @if (sinPersonal(sede)) {
+            @if (cargandoSede() === sede.id) {
+              <p class="aviso-sede" role="status">Cargando el personal a esa fecha</p>
+            } @else if (sinPersonal(sede)) {
               <p class="aviso-sede">
-                {{ gerencias() ? 'Ningún EESS de esta microred tiene personal activo registrado.' : 'Este EESS no tiene personal activo con su período actual aquí.' }}
+                Nadie tenía un período {{ gerencias() ? 'en los EESS de esta microred' : 'en este EESS' }} al {{ fechaCorta(fechaDe(sede)) }}. Si
+                la persona designada no está en el sistema, regístrala primero como trabajador con ese período.
               </p>
             } @else {
               <div class="sede-eleccion">
