@@ -142,6 +142,15 @@
   color: var(--violeta);
 }
 
+.movimientos.experiencia li {
+  border-left-color: var(--turquesa);
+  background: var(--turquesa-claro);
+}
+
+.movimientos.experiencia .titulo-movimiento {
+  color: var(--turquesa);
+}
+
 .fuera {
   margin-bottom: 14px;
 }
