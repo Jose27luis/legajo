@@ -28,6 +28,7 @@ const esquemaFormulario = z.object({
   emisorOpciones: z.array(z.string()).optional(),
   fechaVencimiento: z.string().optional(),
   presentadoPor: z.string().optional(),
+  periodosLaborales: z.boolean().optional(),
 });
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
