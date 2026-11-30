@@ -7,18 +7,23 @@ import {
   TEXTO_MOTIVO_FIN,
   TEXTO_MOVIMIENTO,
   camposMovimientoPersonal,
+  detalleExperiencia,
   esMovimientoPersonal,
   esSalidaDocumentada,
+  experienciasAcreditadas,
   fechaCorta,
+  fechaExperiencia,
   fechaMovimientoPersonal,
   nombreCompleto,
+  periodoDeLaExperiencia,
   periodoDelMovimiento,
   periodoDelMovimientoPersonal,
   rangoMovimientoPersonal,
   renunciaDelPeriodo,
   textoDato,
+  type ExperienciaAcreditada,
 } from '../../core/labels';
-import type { Documento, MovimientoLaboral, TrabajadorDetalle, Vinculo } from '../../core/models';
+import type { Documento, MovimientoLaboral, PeriodoLaboral, TrabajadorDetalle, Vinculo } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { DocumentsService } from '../../services/documents.service';
@@ -37,7 +42,7 @@ interface Mes {
   anio: string;
 }
 
-type ClaseEntrada = 'sustento' | 'personal' | 'movimiento' | 'salida';
+type ClaseEntrada = 'sustento' | 'experiencia' | 'personal' | 'movimiento' | 'salida';
 
 interface EntradaBase {
   clave: string;
@@ -56,14 +61,21 @@ interface EntradaMovimiento extends EntradaBase {
   documento: Documento | null;
 }
 
-type Entrada = EntradaDocumento | EntradaMovimiento;
+interface EntradaExperiencia extends EntradaBase {
+  clase: 'experiencia';
+  documento: Documento;
+  periodo: PeriodoLaboral;
+}
+
+type Entrada = EntradaDocumento | EntradaExperiencia | EntradaMovimiento;
 
 const MESES = ['Ene.', 'Feb.', 'Mar.', 'Abr.', 'May.', 'Jun.', 'Jul.', 'Ago.', 'Set.', 'Oct.', 'Nov.', 'Dic.'];
 
-const PRIORIDAD: Record<ClaseEntrada, number> = { sustento: 0, personal: 1, movimiento: 2, salida: 3 };
+const PRIORIDAD: Record<ClaseEntrada, number> = { sustento: 0, experiencia: 1, personal: 2, movimiento: 3, salida: 4 };
 
 const GRUPO: Record<ClaseEntrada, string> = {
   sustento: 'Incorporación · Sección 02',
+  experiencia: 'Experiencia acreditada · Sección 04',
   personal: 'Movimientos del personal · Sección 05',
   movimiento: 'Desplazamiento · Sección 07',
   salida: 'Desvinculación · Sección 11',
@@ -179,6 +191,16 @@ export class PeriodDialogComponent {
       (documento) => esMovimientoPersonal(documento) && periodoDelMovimientoPersonal(documento, trabajador.vinculos) === vinculo.id,
     );
   });
+  private readonly experiencia = computed<ExperienciaAcreditada[]>(() => {
+    const vinculo = this.vinculo();
+    const trabajador = this.trabajador();
+    if (vinculo === null || trabajador === null) {
+      return [];
+    }
+    return experienciasAcreditadas(this.documentos()).filter(
+      (experiencia) => periodoDeLaExperiencia(experiencia, trabajador.vinculos) === vinculo.id,
+    );
+  });
   protected readonly lineaDeTiempo = computed<Entrada[]>(() => {
     const documentos = this.documentos();
     return [
@@ -188,6 +210,14 @@ export class PeriodDialogComponent {
         fecha: fechaSustento(documento),
         orden,
         documento,
+      })),
+      ...this.experiencia().map((experiencia, orden): Entrada => ({
+        clase: 'experiencia',
+        clave: experiencia.clave,
+        fecha: fechaExperiencia(experiencia),
+        orden,
+        documento: experiencia.documento,
+        periodo: experiencia.periodo,
       })),
       ...this.personal().map((documento, orden): Entrada => ({
         clase: 'personal',
@@ -246,6 +276,9 @@ export class PeriodDialogComponent {
     if (entrada.clase === 'personal') {
       return rangoMovimientoPersonal(entrada.documento);
     }
+    if (entrada.clase === 'experiencia') {
+      return { inicio: entrada.periodo.inicio, fin: entrada.periodo.fin, etiquetaInicio: 'Desde', etiquetaFin: 'Hasta' };
+    }
     if (entrada.clase !== 'sustento') {
       return null;
     }
@@ -260,6 +293,12 @@ export class PeriodDialogComponent {
 
   protected detallePersonal(documento: Documento): string[] {
     return camposMovimientoPersonal(documento);
+  }
+
+  protected detalleExperiencia(entrada: Entrada): string[] {
+    return entrada.clase === 'experiencia'
+      ? detalleExperiencia({ clave: entrada.clave, documento: entrada.documento, periodo: entrada.periodo })
+      : [];
   }
 
   protected referencia(documento: Documento): string {
