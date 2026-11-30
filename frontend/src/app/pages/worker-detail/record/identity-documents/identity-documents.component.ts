@@ -140,6 +140,7 @@ export class IdentityDocumentsComponent implements OnDestroy {
         ubicacionFisica: null,
         nivelAcceso: 'NORMAL',
         datos: {},
+        periodos: [],
       });
       this.contexto.actualizarDocumento(documento);
       this.formulario.reset({ tipoDocumentoId: tipoId, fechaEmision: '', observaciones: '' });
