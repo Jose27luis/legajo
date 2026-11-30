@@ -22,6 +22,7 @@ export type FormularioTipo = {
   emisorOpciones?: string[];
   fechaVencimiento?: string;
   presentadoPor?: string;
+  periodosLaborales?: boolean;
 };
 
 export interface SeccionSemilla {
@@ -247,6 +248,10 @@ const FORMULARIO_ESTUDIOS = descripcion('Número de certificado o diploma', 'Fec
 const FORMULARIO_ENTIDAD = descripcion('Número de documento', 'Fecha de emisión', 'Entidad o institución emisora');
 const FORMULARIO_EXPEDIENTE = descripcion('Número de documento o expediente', 'Fecha de emisión', 'Entidad u organismo emisor');
 const FORMULARIO_DESPLAZAMIENTO = descripcion('Número de documento', 'Fecha de emisión');
+const FORMULARIO_EXPERIENCIA: FormularioTipo = {
+  ...descripcion('Número de certificado', 'Fecha de emisión', 'Entidad que emite el certificado'),
+  periodosLaborales: true,
+};
 
 const CAMPOS_CONCURSO: CampoSeccion[] = [texto('concurso', 'Concurso / convocatoria')];
 const CAMPOS_DESIGNACION: CampoSeccion[] = [
@@ -297,16 +302,6 @@ const CAMPOS_COLEGIATURA: CampoSeccion[] = [
   seleccion('colegioProfesional', 'Colegio profesional', COLEGIOS_PROFESIONALES),
 ];
 const CAMPOS_NOMBRE: CampoSeccion[] = [texto('nombreDocumento', 'Nombre del documento')];
-const CAMPOS_TIEMPO_SERVICIO: CampoSeccion[] = [
-  texto('cargo', 'Cargo desempeñado'),
-  fecha('inicio', 'Inicio del servicio'),
-  fecha('fin', 'Fin del servicio'),
-];
-const CAMPOS_FUNCIONES: CampoSeccion[] = [
-  texto('cargo', 'Cargo o función asignada'),
-  fecha('inicio', 'Inicio de funciones'),
-  fecha('fin', 'Fin de funciones'),
-];
 const CAMPOS_LICENCIA_PERMISO: CampoSeccion[] = [
   seleccion('tipoSolicitud', 'Tipo de solicitud', ['Licencia', 'Permiso']),
   {
@@ -608,9 +603,9 @@ export const TIPOS_DOCUMENTO: readonly TipoSemilla[] = [
   ),
   tipo('0308', 'Otros documentos relacionados con la formación académica y capacitación', FORMULARIO_ESTUDIOS, CAMPOS_NOMBRE),
 
-  tipo('0401', 'Documentos que acreditan tiempo de servicio', FORMULARIO_ENTIDAD, CAMPOS_TIEMPO_SERVICIO),
-  tipo('0402', 'Documentos que acreditan funciones desempeñadas', FORMULARIO_ENTIDAD, CAMPOS_FUNCIONES),
-  tipo('0403', 'Otros documentos que acrediten el tiempo de servicio', FORMULARIO_ENTIDAD, CAMPOS_FUNCIONES),
+  tipo('0401', 'Documentos que acreditan tiempo de servicio', FORMULARIO_EXPERIENCIA),
+  tipo('0402', 'Documentos que acreditan funciones desempeñadas', FORMULARIO_EXPERIENCIA),
+  tipo('0403', 'Otros documentos que acrediten el tiempo de servicio', FORMULARIO_EXPERIENCIA),
 
   tipo(
     '0501',
