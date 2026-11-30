@@ -101,12 +101,6 @@
                               }
                             </span>
                           }
-                        } @else if (entrada.clase === 'experiencia') {
-                          <span class="chips">
-                            @for (detalle of detalleExperiencia(entrada); track detalle) {
-                              <span class="chip">{{ detalle }}</span>
-                            }
-                          </span>
                         }
                         <span class="archivo">{{ nombreArchivo(documento) }}</span>
                       </div>
