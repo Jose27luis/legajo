@@ -125,6 +125,34 @@
           }
         </dl>
 
+        @if (doc.periodos.length > 0) {
+          <h3>Períodos laborales acreditados</h3>
+          <div class="tabla-contenedor">
+            <table class="tabla apilable periodos">
+              <thead>
+                <tr>
+                  <th scope="col">N.º</th>
+                  <th scope="col">Cargo desempeñado</th>
+                  <th scope="col">Lugar donde laboró</th>
+                  <th scope="col">Desde</th>
+                  <th scope="col">Hasta</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (periodo of doc.periodos; track periodo.orden) {
+                  <tr>
+                    <td data-etiqueta="N.º">{{ periodo.orden }}</td>
+                    <td data-etiqueta="Cargo desempeñado">{{ periodo.cargo ?? 'No registrado' }}</td>
+                    <td data-etiqueta="Lugar donde laboró">{{ periodo.lugar ?? 'No registrado' }}</td>
+                    <td data-etiqueta="Desde">{{ fechaCorta(periodo.inicio) }}</td>
+                    <td data-etiqueta="Hasta">{{ fechaCorta(periodo.fin) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
         @if (doc.versiones.length > 0) {
           <h3>Versiones del PDF</h3>
           <ol class="versiones">
