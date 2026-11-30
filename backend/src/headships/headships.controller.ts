@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, Req, Res } from '@nestjs/common';
+import { ApiOperation, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
 import { datosCliente } from '../common/client';
 import { Requiere, SesionActual } from '../common/decorators';
 import type { SesionActiva } from '../common/session';
@@ -23,6 +23,15 @@ export class HeadshipsController {
   @ApiResponse({ status: 200, type: HeadshipsDto })
   async listar(@SesionActual() sesion: SesionActiva): Promise<HeadshipsDto> {
     return this.jefaturas.listar(sesion);
+  }
+
+  @Requiere('personal.ver', 'reportes.exportar')
+  @Get('export.xlsx')
+  @ApiProduces('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  @ApiOperation({ summary: 'Exporta el jefe o gerente vigente de cada EESS y microred' })
+  @ApiResponse({ status: 200, description: 'Archivo de Excel' })
+  async exportar(@SesionActual() sesion: SesionActiva, @Req() solicitud: Request, @Res() respuesta: Response): Promise<void> {
+    await this.jefaturas.exportar(sesion, datosCliente(solicitud), respuesta);
   }
 
   @Requiere('personal.ver')
