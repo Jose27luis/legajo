@@ -62,6 +62,18 @@
           }
         </ul>
       }
+      @let acreditada = experiencia(vinculo);
+      @if (acreditada.length > 0) {
+        <ul class="movimientos experiencia" aria-label="Experiencia laboral acreditada en el período">
+          @for (item of acreditada; track item.clave) {
+            <li>
+              @for (linea of lineasExperiencia(item); track $index) {
+                <span [class]="linea.clase">{{ linea.texto }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
     </li>
   } @empty {
     <li class="sin-periodos">Sin períodos registrados.</li>
@@ -88,6 +100,20 @@
       @for (documento of personalSinPeriodo(); track documento.id) {
         <li>
           @for (linea of lineasPersonal(documento); track $index) {
+            <span [class]="linea.clase">{{ linea.texto }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+}
+@if (experienciaSinPeriodo().length > 0) {
+  <div class="fuera">
+    <p class="titulo-fuera">Experiencia acreditada fuera de los períodos registrados · Sección 04</p>
+    <ul class="movimientos experiencia">
+      @for (item of experienciaSinPeriodo(); track item.clave) {
+        <li>
+          @for (linea of lineasExperiencia(item); track $index) {
             <span [class]="linea.clase">{{ linea.texto }}</span>
           }
         </li>
