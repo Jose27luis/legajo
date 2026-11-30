@@ -19,6 +19,7 @@ function documento(cambios: Partial<Documento>): Documento {
     observaciones: null,
     ubicacionFisica: null,
     datos: {},
+    periodos: [],
     nivelAcceso: 'NORMAL',
     estado: 'DISPONIBLE',
     detalleError: null,
@@ -198,6 +199,7 @@ describe('leerFormularioDocumento', () => {
       ubicacionFisica: null,
       nivelAcceso: 'NORMAL',
       datos: { regimen: 3, inicio: '2026-01-01', fin: null },
+      periodos: [],
     });
   });
 
