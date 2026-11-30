@@ -1,10 +1,10 @@
-import type { Prisma } from '../generated/prisma/client';
+import type { PeriodoLaboral, Prisma } from '../generated/prisma/client';
 import { aTipoDto } from '../catalogs/document-types.service';
 import { leerDatosGuardados } from '../catalogs/section-fields';
 import type { SesionActiva } from '../common/session';
 import { aTextoOpcional } from '../common/dates';
 import type { PartesNombre } from '../common/names';
-import type { DocumentDto } from './dto/document.dto';
+import type { DocumentDto, WorkPeriodDto } from './dto/document.dto';
 
 export const incluirDocumento = {
   tipoDocumento: { include: { seccion: { select: { numero: true, carpeta: true } } } },
@@ -13,6 +13,7 @@ export const incluirDocumento = {
   confirmadoPor: { select: { nombreCompleto: true } },
   movimiento: { select: { id: true } },
   archivos: { orderBy: { version: 'desc' }, include: { subidoPor: { select: { nombreCompleto: true } } } },
+  periodos: { orderBy: { orden: 'asc' } },
 } as const satisfies Prisma.DocumentoInclude;
 
 export type DocumentoCompleto = Prisma.DocumentoGetPayload<{ include: typeof incluirDocumento }>;
@@ -47,6 +48,16 @@ export function seccionPermitida(sesion: SesionActiva, numero: number): boolean 
   return !sesion.seccionesRestringidas.includes(numero);
 }
 
+export function aPeriodoDto(periodo: PeriodoLaboral): WorkPeriodDto {
+  return {
+    orden: periodo.orden,
+    cargo: periodo.cargo,
+    lugar: periodo.lugar,
+    inicio: aTextoOpcional(periodo.inicio),
+    fin: aTextoOpcional(periodo.fin),
+  };
+}
+
 export function aDocumentoDto(documento: DocumentoCompleto, sesion: SesionActiva): DocumentDto {
   return {
     id: documento.id,
@@ -59,6 +70,7 @@ export function aDocumentoDto(documento: DocumentoCompleto, sesion: SesionActiva
     observaciones: documento.observaciones,
     ubicacionFisica: documento.ubicacionFisica,
     datos: leerDatosGuardados(documento.datos),
+    periodos: documento.periodos.map(aPeriodoDto),
     nivelAcceso: documento.nivelAcceso,
     estado: documento.estado,
     detalleError: documento.detalleError,
