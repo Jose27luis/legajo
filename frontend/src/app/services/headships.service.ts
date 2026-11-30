@@ -13,6 +13,10 @@ export class HeadshipsService {
     return firstValueFrom(this.http.get<Jefaturas>(BASE));
   }
 
+  enlaceExportar(): string {
+    return `${BASE}/export.xlsx`;
+  }
+
   candidatos(areaId: number, fecha: string): Promise<CandidatoJefatura[]> {
     return firstValueFrom(
       this.http.get<CandidatoJefatura[]>(`${BASE}/candidates`, { params: new HttpParams().set('areaId', areaId).set('fecha', fecha) }),
