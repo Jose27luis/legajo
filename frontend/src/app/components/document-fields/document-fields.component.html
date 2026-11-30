@@ -26,8 +26,15 @@
 
   @if (formulario().fechaEmision; as etiqueta) {
     <div class="campo">
-      <label [for]="id('emision')">{{ etiqueta }} <span class="opcional">opcional</span></label>
-      <app-date-picker [idCampo]="id('emision')" formControlName="fechaEmision" [max]="hoy" />
+      <label [for]="id('emision')">
+        {{ etiqueta }}
+        @if (conPeriodos()) {
+          <span class="obligatorio" aria-hidden="true">*</span>
+        } @else {
+          <span class="opcional">opcional</span>
+        }
+      </label>
+      <app-date-picker [idCampo]="id('emision')" formControlName="fechaEmision" [max]="hoy" [invalido]="generalInvalido('fechaEmision')" />
     </div>
   }
 
@@ -42,13 +49,86 @@
 
   @if (formulario().emisor; as etiqueta) {
     <div class="campo">
-      <label [for]="id('emisor')">{{ etiqueta }} <span class="opcional">opcional</span></label>
+      <label [for]="id('emisor')">
+        {{ etiqueta }}
+        @if (conPeriodos()) {
+          <span class="obligatorio" aria-hidden="true">*</span>
+        } @else {
+          <span class="opcional">opcional</span>
+        }
+      </label>
       @if (formulario().emisorOpciones) {
         <app-search-select [idCampo]="id('emisor')" formControlName="emisor" [opciones]="opcionesEmisor()" />
       } @else {
-        <input [id]="id('emisor')" formControlName="emisor" maxlength="160" autocomplete="off" />
+        <input [id]="id('emisor')" formControlName="emisor" maxlength="160" autocomplete="off" [attr.aria-invalid]="generalInvalido('emisor')" />
       }
     </div>
+  }
+
+  @if (conPeriodos()) {
+    <fieldset class="periodos completo" formArrayName="periodos">
+      <legend>
+        Períodos laborales acreditados
+        <span class="cantidad">{{ periodos().length }} {{ periodos().length === 1 ? 'período' : 'períodos' }}</span>
+      </legend>
+      <p class="ayuda">Cada período con su cargo y el lugar donde laboró. Todos se vinculan al mismo PDF.</p>
+      @for (periodo of periodos(); track periodo; let indice = $index) {
+        <div class="periodo" [formGroupName]="indice" role="group" [attr.aria-labelledby]="id('periodo-' + indice + '-titulo')">
+          <div class="periodo-cabecera">
+            <strong [id]="id('periodo-' + indice + '-titulo')">Período {{ indice + 1 }}</strong>
+            <button type="button" class="boton chico" (click)="quitarPeriodo(indice)" [disabled]="periodos().length === 1">
+              Quitar<span class="solo-lector"> el período {{ indice + 1 }}</span>
+            </button>
+          </div>
+          <div class="periodo-campos">
+            <div class="campo">
+              <label [for]="id('periodo-' + indice + '-cargo')">Cargo desempeñado <span class="obligatorio" aria-hidden="true">*</span></label>
+              <input
+                [id]="id('periodo-' + indice + '-cargo')"
+                formControlName="cargo"
+                maxlength="220"
+                autocomplete="off"
+                [attr.aria-invalid]="periodoInvalido(periodo, 'cargo')"
+              />
+            </div>
+            <div class="campo">
+              <label [for]="id('periodo-' + indice + '-lugar')">Lugar donde laboró <span class="obligatorio" aria-hidden="true">*</span></label>
+              <input
+                [id]="id('periodo-' + indice + '-lugar')"
+                formControlName="lugar"
+                maxlength="250"
+                autocomplete="off"
+                [attr.aria-describedby]="id('periodo-' + indice + '-lugar-ayuda')"
+                [attr.aria-invalid]="periodoInvalido(periodo, 'lugar')"
+              />
+              <span class="ayuda" [id]="id('periodo-' + indice + '-lugar-ayuda')">
+                Texto libre: establecimiento, institución pública, empresa u oficina.
+              </span>
+            </div>
+            <div class="campo">
+              <label [for]="id('periodo-' + indice + '-inicio')">Fecha de inicio <span class="obligatorio" aria-hidden="true">*</span></label>
+              <app-date-picker
+                [idCampo]="id('periodo-' + indice + '-inicio')"
+                formControlName="inicio"
+                [max]="hoy"
+                [invalido]="periodoInvalido(periodo, 'inicio')"
+              />
+            </div>
+            <div class="campo">
+              <label [for]="id('periodo-' + indice + '-fin')">Fecha de término <span class="obligatorio" aria-hidden="true">*</span></label>
+              <app-date-picker
+                [idCampo]="id('periodo-' + indice + '-fin')"
+                formControlName="fin"
+                [min]="periodo.controls.inicio.value || null"
+                [max]="grupo().controls.fechaEmision.value || hoy"
+                [invalido]="periodoInvalido(periodo, 'fin')"
+              />
+            </div>
+          </div>
+        </div>
+      }
+      <button type="button" class="boton agregar-periodo" (click)="agregarPeriodo()">+ Agregar otro período laboral</button>
+    </fieldset>
   }
 
   @if (formulario().fechaVencimiento; as etiqueta) {
