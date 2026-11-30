@@ -347,7 +347,7 @@ El número, la fecha de emisión, el emisor y el vencimiento cambian de nombre s
 | 0302 Títulos o grados | Tipo de grado o título, nombre del título o grado |
 | 0303 Colegiatura | Tipo de acreditación, colegio profesional, número de colegiatura |
 | 0304 a 0308 | Nombre del documento |
-| 0401, 0402 | Cargo desempeñado o función asignada, inicio y fin |
+| 0401, 0402, 0403 | Número de certificado (opcional), fecha de emisión y entidad que lo emite (obligatorias). Uno o varios períodos laborales, cada uno con cargo desempeñado, lugar donde laboró (texto libre: establecimiento, institución pública, empresa u oficina, sin limitarse al catálogo de áreas), fecha de inicio y de término, todos obligatorios. El término no es anterior al inicio ni posterior a la emisión. Los períodos se guardan en `periodo_laboral`; los documentos registrados antes de este cambio pasaron su cargo, inicio y fin a un período 1 cuyo lugar es la entidad emisora |
 | 0501 Licencias y permisos | Tipo de solicitud (licencia o permiso) y su motivo, inicio y fin |
 | 0502, 0503 Vacaciones | Período vacacional e inicio y fin; en 0503 también adelanto o postergación |
 | 0504 Rol de vacaciones | Año del rol, dependencia o área |
@@ -411,6 +411,7 @@ erDiagram
     TRABAJADOR ||--o{ DOCUMENTO : "legajo de"
     TIPO_DOCUMENTO ||--o{ DOCUMENTO : clasifica
     DOCUMENTO ||--|{ DOCUMENTO_ARCHIVO : versiones
+    DOCUMENTO ||--o{ PERIODO_LABORAL : acredita
     USUARIO ||--o{ DOCUMENTO : registra
     USUARIO ||--o{ DOCUMENTO_ARCHIVO : sube
 
@@ -578,6 +579,15 @@ erDiagram
         timestamptz modificado_en
         text motivo_modificacion
         timestamptz actualizado_en
+    }
+    PERIODO_LABORAL {
+        uuid id PK
+        uuid documento_id FK
+        int orden "1, 2, ... dentro del documento"
+        varchar cargo
+        varchar lugar "texto libre, no limitado al catálogo"
+        date inicio
+        date fin "no anterior al inicio"
     }
     DOCUMENTO_ARCHIVO {
         uuid id PK
