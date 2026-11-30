@@ -4,9 +4,16 @@
       <h2 id="jefaturas-titulo">Jefes de EESS y gerentes de microred</h2>
       <p>Según las designaciones registradas en la Sección 07 del legajo.</p>
     </div>
-    @if (puedeRegistrar()) {
-      <button type="button" class="boton chico principal" (click)="masivoAbierto.set(true)" [disabled]="!datos.hasValue()">Registro masivo</button>
-    }
+    <div class="cabecera-acciones">
+      @if (puedeExportar()) {
+        <a class="boton chico" [href]="enlaceExportar" download>Descargar Excel</a>
+      }
+      @if (puedeRegistrar()) {
+        <button type="button" class="boton chico principal" (click)="masivoAbierto.set(true)" [disabled]="!datos.hasValue()">
+          Registro masivo
+        </button>
+      }
+    </div>
   </header>
 
   @if (errorCarga(); as mensaje) {
@@ -37,16 +44,28 @@
     <div class="panel" role="tabpanel" [id]="'jefaturas-panel-' + pestana()" [attr.aria-labelledby]="'jefaturas-pestana-' + pestana()">
       <div class="barra-tabla">
         <div class="campo buscador">
-          <label for="jefaturas-busqueda">{{ pestana() === 'eess' ? 'Buscar EESS, jefe o documento' : 'Buscar microred, gerente o documento' }}</label>
+          <label for="jefaturas-busqueda">{{
+            pestana() === 'eess' ? 'Buscar EESS, jefe o documento' : 'Buscar microred, gerente o documento'
+          }}</label>
           <input id="jefaturas-busqueda" type="search" autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
         </div>
         <div class="campo filtro">
           <label for="jefaturas-microred">Microred</label>
-          <app-search-select idCampo="jefaturas-microred" [opciones]="opcionesMicrored()" [seleccion]="microredId()" (cambio)="filtrarMicrored($event)" />
+          <app-search-select
+            idCampo="jefaturas-microred"
+            [opciones]="opcionesMicrored()"
+            [seleccion]="microredId()"
+            (cambio)="filtrarMicrored($event)"
+          />
         </div>
         <div class="campo filtro">
           <label for="jefaturas-estado">Estado</label>
-          <app-search-select idCampo="jefaturas-estado" [opciones]="opcionesEstado()" [seleccion]="estado()" (cambio)="filtrarEstado($event)" />
+          <app-search-select
+            idCampo="jefaturas-estado"
+            [opciones]="opcionesEstado()"
+            [seleccion]="estado()"
+            (cambio)="filtrarEstado($event)"
+          />
         </div>
         <span class="conteo" aria-live="polite">{{ filtradas().length }} {{ filtradas().length === 1 ? 'resultado' : 'resultados' }}</span>
       </div>
@@ -144,13 +163,20 @@
   />
 }
 
-<app-dialog [abierto]="abierta() !== null" [mediano]="true" [titulo]="'Historial · ' + (abierta()?.nombre ?? '')" (cerrar)="cerrarHistorial()">
+<app-dialog
+  [abierto]="abierta() !== null"
+  [mediano]="true"
+  [titulo]="'Historial · ' + (abierta()?.nombre ?? '')"
+  (cerrar)="cerrarHistorial()"
+>
   @if (abierta(); as sede) {
-    <p class="explicacion">{{ sede.detalle }} · {{ sede.historial.length }} {{ sede.historial.length === 1 ? 'designación' : 'designaciones' }}</p>
+    <p class="explicacion">
+      {{ sede.detalle }} · {{ sede.historial.length }} {{ sede.historial.length === 1 ? 'designación' : 'designaciones' }}
+    </p>
     @if (sede.historial.length === 0) {
       <p class="vacio">
-        Todavía no hay designaciones para esta sede. Se registran en la Sección 07 del legajo del trabajador, con la designación 0704 y el cargo
-        «{{ pestana() === 'eess' ? 'Jefe/a de Establecimiento de Salud' : 'Gerente de Microred' }}».
+        Todavía no hay designaciones para esta sede. Se registran en la Sección 07 del legajo del trabajador, con la designación 0704 y el
+        cargo «{{ pestana() === 'eess' ? 'Jefe/a de Establecimiento de Salud' : 'Gerente de Microred' }}».
       </p>
     } @else {
       <ol class="historial">
