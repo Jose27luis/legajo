@@ -7,7 +7,16 @@ import { SessionService } from '../../core/session.service';
 import { LinkOptionsService } from '../../services/link-options.service';
 import { DatePickerComponent } from '../date-picker/date-picker.component';
 import { SearchSelectComponent, type OpcionBuscable } from '../search-select/search-select.component';
-import { campoExigido, campoVisible, opcionesDependientes, sincronizarCampos, type FormularioDocumento } from './document-form';
+import {
+  campoExigido,
+  campoVisible,
+  crearPeriodo,
+  opcionesDependientes,
+  sincronizarCampos,
+  tienePeriodos,
+  type FormularioDocumento,
+  type FormularioPeriodo,
+} from './document-form';
 
 const OPCION_VACIA: OpcionBuscable = { valor: '', etiqueta: 'Seleccionar...' };
 const SOLO_VACIA: readonly OpcionBuscable[] = [OPCION_VACIA];
@@ -167,5 +176,37 @@ export class DocumentFieldsComponent {
 
   protected tipoEntrada(campo: CampoSeccion): string {
     return campo.tipo === 'numero' ? 'number' : 'text';
+  }
+
+  protected conPeriodos(): boolean {
+    return tienePeriodos(this.tipoElegido());
+  }
+
+  protected periodos(): readonly FormularioPeriodo[] {
+    return this.grupo().controls.periodos.controls;
+  }
+
+  protected agregarPeriodo(): void {
+    const periodos = this.grupo().controls.periodos;
+    periodos.push(crearPeriodo());
+    const indice = periodos.length - 1;
+    queueMicrotask(() => document.getElementById(this.id(`periodo-${indice}-cargo`))?.focus());
+  }
+
+  protected quitarPeriodo(indice: number): void {
+    const periodos = this.grupo().controls.periodos;
+    if (periodos.length > 1) {
+      periodos.removeAt(indice);
+    }
+  }
+
+  protected periodoInvalido(periodo: FormularioPeriodo, campo: 'cargo' | 'lugar' | 'inicio' | 'fin'): boolean {
+    const control = periodo.controls[campo];
+    return control.touched && control.invalid;
+  }
+
+  protected generalInvalido(campo: 'emisor' | 'fechaEmision'): boolean {
+    const control = this.grupo().controls[campo];
+    return this.conPeriodos() && control.touched && control.value.trim() === '';
   }
 }
