@@ -338,32 +338,6 @@
   color: var(--violeta);
 }
 
-.grupo.experiencia {
-  color: var(--turquesa);
-}
-
-.tarjeta.experiencia {
-  border-color: var(--turquesa-borde);
-  border-left-color: var(--turquesa);
-  background: var(--turquesa-claro);
-}
-
-.experiencia .hoja,
-.experiencia .chip {
-  border-color: var(--turquesa-borde);
-  background: var(--hoja);
-  color: var(--turquesa);
-}
-
-.experiencia .fechas-documento {
-  background: transparent;
-  padding-left: 0;
-}
-
-.experiencia .icono-fecha {
-  color: var(--turquesa);
-}
-
 .tarjeta.movimiento {
   border-color: var(--turquesa-borde);
   border-left-color: var(--turquesa);
