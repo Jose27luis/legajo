@@ -1,6 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsObject, IsOptional, IsPositive, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsObject,
+  IsOptional,
+  IsPositive,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
 import { NIVELES_ACCESO, type NivelAccesoValor } from './document.dto';
 
 const vacioANulo = ({ value }: { value: unknown }) => {
@@ -13,6 +27,30 @@ const vacioANulo = ({ value }: { value: unknown }) => {
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
 const fechaMensaje = { message: 'Usa una fecha válida (AAAA-MM-DD)' };
 const SUBIDA = /^[a-f0-9]{32}$/;
+
+export const MAXIMO_PERIODOS = 30;
+
+export class WorkPeriodInputDto {
+  @ApiProperty({ maxLength: 220 })
+  @Transform(recortar)
+  @IsString({ message: 'Ingresa el cargo desempeñado' })
+  @Length(1, 220, { message: 'Ingresa el cargo desempeñado (hasta 220 caracteres)' })
+  cargo: string;
+
+  @ApiProperty({ maxLength: 250, description: 'Texto libre: establecimiento, institución, empresa u oficina' })
+  @Transform(recortar)
+  @IsString({ message: 'Ingresa el lugar donde laboró' })
+  @Length(1, 250, { message: 'Ingresa el lugar donde laboró (hasta 250 caracteres)' })
+  lugar: string;
+
+  @ApiProperty({ format: 'date' })
+  @IsISO8601({ strict: true }, { message: 'Ingresa la fecha de inicio del período (AAAA-MM-DD)' })
+  inicio: string;
+
+  @ApiProperty({ format: 'date' })
+  @IsISO8601({ strict: true }, { message: 'Ingresa la fecha de término del período (AAAA-MM-DD)' })
+  fin: string;
+}
 
 export class DocumentFieldsDto {
   @ApiProperty()
@@ -67,6 +105,17 @@ export class DocumentFieldsDto {
   @ApiProperty({ type: 'object', additionalProperties: true, description: 'Campos propios de la sección' })
   @IsObject()
   datos: Record<string, unknown> = {};
+
+  @ApiPropertyOptional({
+    type: () => [WorkPeriodInputDto],
+    maxItems: MAXIMO_PERIODOS,
+    description: 'Períodos laborales que acredita el documento; solo en los tipos con períodos laborales',
+  })
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_PERIODOS, { message: `Un documento acredita hasta ${MAXIMO_PERIODOS} períodos laborales` })
+  @ValidateNested({ each: true })
+  @Type(() => WorkPeriodInputDto)
+  periodos: WorkPeriodInputDto[] = [];
 }
 
 export class CreateDocumentDto extends DocumentFieldsDto {
