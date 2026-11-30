@@ -41,6 +41,23 @@ export class FileVersionDto {
   actual: boolean;
 }
 
+export class WorkPeriodDto {
+  @ApiProperty({ description: 'Posición dentro del documento, desde 1' })
+  orden: number;
+
+  @ApiProperty({ type: String, nullable: true })
+  cargo: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  lugar: string | null;
+
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  inicio: string | null;
+
+  @ApiProperty({ type: String, nullable: true, format: 'date' })
+  fin: string | null;
+}
+
 export class DocumentDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -71,6 +88,9 @@ export class DocumentDto {
 
   @ApiProperty({ type: 'object', additionalProperties: { oneOf: [{ type: 'string' }, { type: 'number' }] } })
   datos: Record<string, string | number | null>;
+
+  @ApiProperty({ type: () => [WorkPeriodDto], description: 'Períodos laborales que acredita (Sección 04)' })
+  periodos: WorkPeriodDto[];
 
   @ApiProperty({ enum: NIVELES_ACCESO })
   nivelAcceso: NivelAccesoValor;
