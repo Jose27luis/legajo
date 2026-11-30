@@ -1,16 +1,71 @@
 import { Injectable } from '@nestjs/common';
+import type { Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { leerDatosGuardados } from '../catalogs/section-fields';
+import type { DatosCliente } from '../common/client';
 import { aTextoOpcional, hoyEnLima } from '../common/dates';
 import { nombreTrabajador } from '../common/names';
 import type { SesionActiva } from '../common/session';
+import { enviarLibro, type CeldaValor } from '../common/xlsx-stream';
 import { filtroVisibilidad } from '../documents/document.mapper';
 import type { AssignmentDto, HeadshipsDto, SituacionAsignacion } from './dto/headship.dto';
 import { CARGOS_JEFATURA, CODIGO_DESIGNACION, leerDesignacion, type Designacion } from './headship-rules';
 
 @Injectable()
 export class HeadshipsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditoria: AuditService,
+  ) {}
+
+  async exportar(sesion: SesionActiva, cliente: DatosCliente, respuesta: Response): Promise<void> {
+    const { eess, microredes } = await this.listar(sesion);
+    await this.auditoria.registrar({
+      accion: 'REPORTE_EXPORTAR',
+      entidad: 'reporte',
+      entidadId: 'jefaturas',
+      usuarioId: sesion.usuarioId,
+      cliente,
+      detalle: { reporte: 'jefaturas' },
+    });
+    const fila = (cargo: string, sede: string, microred: string | null, actual: AssignmentDto | null, designaciones: number): CeldaValor[] => [
+      cargo,
+      sede,
+      microred,
+      actual === null ? 'Sin registro' : 'Vigente',
+      actual?.nombre ?? null,
+      actual?.documentoIdentidad ?? null,
+      actual?.tipoAccion ?? null,
+      actual?.desde ?? null,
+      actual?.hasta ?? null,
+      actual?.numero ?? null,
+      designaciones,
+    ];
+    await enviarLibro(respuesta, {
+      nombreArchivo: `jefaturas_${hoyEnLima()}`,
+      hoja: 'Jefaturas',
+      titulo: 'Jefes de EESS y gerentes de microred',
+      descripcion: `Designaciones 0704 registradas en la Sección 07 del legajo, al ${hoyEnLima()}`,
+      columnas: [
+        { titulo: 'Cargo', ancho: 22 },
+        { titulo: 'Establecimiento o microred', ancho: 38 },
+        { titulo: 'Microred', ancho: 28 },
+        { titulo: 'Estado', ancho: 14, tipo: 'estado' },
+        { titulo: 'Jefe o gerente vigente', ancho: 38 },
+        { titulo: 'Documento de identidad', ancho: 20 },
+        { titulo: 'Tipo de acción', ancho: 20 },
+        { titulo: 'Desde', ancho: 12, tipo: 'fecha' },
+        { titulo: 'Hasta', ancho: 12, tipo: 'fecha' },
+        { titulo: 'Resolución', ancho: 22 },
+        { titulo: 'Designaciones', ancho: 14, tipo: 'numero' },
+      ],
+      filas: [
+        ...microredes.map((item) => fila('Gerente de microred', item.nombre, item.nombre, item.actual, item.historial.length)),
+        ...eess.map((item) => fila('Jefe de EESS', item.nombre, item.microred, item.actual, item.historial.length)),
+      ],
+    });
+  }
 
   async listar(sesion: SesionActiva): Promise<HeadshipsDto> {
     const [establecimientos, microredes, personal, designaciones] = await Promise.all([
