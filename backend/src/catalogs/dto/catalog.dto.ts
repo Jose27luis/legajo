@@ -66,6 +66,12 @@ export class DocumentFormDto {
 
   @ApiProperty({ required: false, description: 'Etiqueta del dato automático con el nombre del trabajador; si falta, no se muestra' })
   presentadoPor?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'El documento acredita uno o varios períodos laborales; la emisión y el emisor pasan a ser obligatorios',
+  })
+  periodosLaborales?: boolean;
 }
 
 export class DocumentTypeDto {
