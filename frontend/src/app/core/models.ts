@@ -64,6 +64,7 @@ export interface FormularioTipo {
   emisorOpciones?: string[];
   fechaVencimiento?: string;
   presentadoPor?: string;
+  periodosLaborales?: boolean;
 }
 
 export interface TipoDocumento {
@@ -461,6 +462,7 @@ export interface Documento {
   observaciones: string | null;
   ubicacionFisica: string | null;
   datos: Record<string, ValorCampo>;
+  periodos: PeriodoLaboral[];
   nivelAcceso: NivelAcceso;
   estado: EstadoDocumento;
   detalleError: string | null;
@@ -505,6 +507,15 @@ export interface DatosDocumento {
   ubicacionFisica: string | null;
   nivelAcceso: NivelAcceso;
   datos: Record<string, ValorCampo>;
+  periodos: { cargo: string; lugar: string; inicio: string; fin: string }[];
+}
+
+export interface PeriodoLaboral {
+  orden: number;
+  cargo: string | null;
+  lugar: string | null;
+  inicio: string | null;
+  fin: string | null;
 }
 
 export type EstadoLote = 'SUBIENDO' | 'EN_BANDEJA' | 'TERMINADO';
