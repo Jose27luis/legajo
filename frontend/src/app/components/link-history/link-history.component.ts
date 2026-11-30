@@ -7,13 +7,16 @@ import {
   detalleMovimientoPersonal,
   esMovimientoPersonal,
   esSalidaDocumentada,
+  experienciasAcreditadas,
   fechaCorta,
   fechaMovimientoPersonal,
   fechaRenuncia,
+  periodoDeLaExperiencia,
   periodoDelMovimiento,
   periodoDelMovimientoPersonal,
   renunciaDelPeriodo,
   textoDato,
+  type ExperienciaAcreditada,
 } from '../../core/labels';
 import type { Documento, MovimientoLaboral, TrabajadorDetalle, Vinculo } from '../../core/models';
 import { PagerComponent } from '../pager/pager.component';
@@ -67,6 +70,33 @@ export class LinkHistoryComponent {
     return grupos;
   });
   protected readonly personalSinPeriodo = computed(() => this.personalPorPeriodo().get(null) ?? []);
+
+  private readonly experienciaPorPeriodo = computed(() => {
+    const vinculos = this.trabajador().vinculos;
+    const grupos = new Map<string | null, ExperienciaAcreditada[]>();
+    for (const experiencia of experienciasAcreditadas(this.documentos())) {
+      const periodo = periodoDeLaExperiencia(experiencia, vinculos);
+      grupos.set(periodo, [...(grupos.get(periodo) ?? []), experiencia]);
+    }
+    return grupos;
+  });
+  protected readonly experienciaSinPeriodo = computed(() => this.experienciaPorPeriodo().get(null) ?? []);
+
+  protected experiencia(vinculo: Vinculo): ExperienciaAcreditada[] {
+    return this.experienciaPorPeriodo().get(vinculo.id) ?? [];
+  }
+
+  protected lineasExperiencia(experiencia: ExperienciaAcreditada): Linea[] {
+    const { periodo, documento } = experiencia;
+    const desde = periodo.inicio === null ? 'sin fecha de inicio' : fechaCorta(periodo.inicio);
+    const hasta = periodo.fin === null ? 'sin fecha de término' : fechaCorta(periodo.fin);
+    return [
+      { texto: `${periodo.cargo ?? 'Cargo no registrado'} · ${periodo.lugar ?? 'Lugar no registrado'}`, clase: 'titulo-movimiento' },
+      { texto: `Del ${desde} al ${hasta}`, clase: '' },
+      { texto: `${documento.tipo.nombre} · ${this.referencia(documento)}`, clase: 'meta-movimiento' },
+      { texto: this.archivo(documento), clase: 'archivo-movimiento' },
+    ];
+  }
 
   protected movimientos(vinculo: Vinculo): MovimientoLaboral[] {
     return this.movimientosPorPeriodo().get(vinculo.id) ?? [];
