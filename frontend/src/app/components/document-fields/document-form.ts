@@ -1,5 +1,21 @@
-import { FormControl, FormGroup, FormRecord, Validators } from '@angular/forms';
-import type { CampoSeccion, DatosDocumento, Documento, NivelAcceso, SeccionLegajo, TipoDocumento, ValorCampo } from '../../core/models';
+import { FormArray, FormControl, FormGroup, FormRecord, Validators } from '@angular/forms';
+import type {
+  CampoSeccion,
+  DatosDocumento,
+  Documento,
+  NivelAcceso,
+  PeriodoLaboral,
+  SeccionLegajo,
+  TipoDocumento,
+  ValorCampo,
+} from '../../core/models';
+
+export type FormularioPeriodo = FormGroup<{
+  cargo: FormControl<string>;
+  lugar: FormControl<string>;
+  inicio: FormControl<string>;
+  fin: FormControl<string>;
+}>;
 
 export type FormularioDocumento = FormGroup<{
   tipoDocumentoId: FormControl<number | null>;
@@ -11,7 +27,51 @@ export type FormularioDocumento = FormGroup<{
   ubicacionFisica: FormControl<string>;
   nivelAcceso: FormControl<NivelAcceso>;
   datos: FormRecord<FormControl<string>>;
+  periodos: FormArray<FormularioPeriodo>;
 }>;
+
+interface ValoresPeriodo {
+  cargo: string;
+  lugar: string;
+  inicio: string;
+  fin: string;
+}
+
+const PERIODO_VACIO: ValoresPeriodo = { cargo: '', lugar: '', inicio: '', fin: '' };
+
+export function crearPeriodo(valores: ValoresPeriodo = PERIODO_VACIO): FormularioPeriodo {
+  const requerido = (valor: string, maximo: number | null) =>
+    new FormControl(valor, { nonNullable: true, validators: maximo === null ? [Validators.required] : [Validators.required, Validators.maxLength(maximo)] });
+  return new FormGroup({
+    cargo: requerido(valores.cargo, 220),
+    lugar: requerido(valores.lugar, 250),
+    inicio: requerido(valores.inicio, null),
+    fin: requerido(valores.fin, null),
+  });
+}
+
+export function tienePeriodos(tipo: TipoDocumento | null | undefined): boolean {
+  return tipo?.formulario.periodosLaborales === true;
+}
+
+function valoresDePeriodo(periodo: PeriodoLaboral): ValoresPeriodo {
+  return { cargo: periodo.cargo ?? '', lugar: periodo.lugar ?? '', inicio: periodo.inicio ?? '', fin: periodo.fin ?? '' };
+}
+
+function sincronizarPeriodos(formulario: FormularioDocumento, tipo: TipoDocumento | null, guardados: readonly PeriodoLaboral[]): void {
+  const periodos = formulario.controls.periodos;
+  if (!tienePeriodos(tipo)) {
+    periodos.clear({ emitEvent: false });
+    return;
+  }
+  if (periodos.length > 0) {
+    return;
+  }
+  const iniciales = guardados.length > 0 ? guardados.map(valoresDePeriodo) : [PERIODO_VACIO];
+  for (const valores of iniciales) {
+    periodos.push(crearPeriodo(valores), { emitEvent: false });
+  }
+}
 
 const CAMPOS_NUMERICOS = new Set(['regimen', 'area', 'cargo', 'numero']);
 
@@ -65,6 +125,7 @@ export function crearFormularioDocumento(): FormularioDocumento {
     ubicacionFisica: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     nivelAcceso: new FormControl<NivelAcceso>('NORMAL', { nonNullable: true }),
     datos: new FormRecord<FormControl<string>>({}),
+    periodos: new FormArray<FormularioPeriodo>([]),
   });
 }
 
@@ -73,7 +134,9 @@ export function sincronizarCampos(
   seccion: SeccionLegajo,
   tipo: TipoDocumento | null,
   guardados: Record<string, ValorCampo>,
+  periodosGuardados: readonly PeriodoLaboral[] = [],
 ): void {
+  sincronizarPeriodos(formulario, tipo, periodosGuardados);
   const datos = formulario.controls.datos;
   const campos = camposDelDocumento(seccion, tipo);
   const claves = new Set(campos.map((campo) => campo.clave));
@@ -118,7 +181,8 @@ export function prepararFormularioDocumento(formulario: FormularioDocumento, sec
   for (const clave of Object.keys(formulario.controls.datos.controls)) {
     formulario.controls.datos.removeControl(clave, { emitEvent: false });
   }
-  sincronizarCampos(formulario, seccion, tipo, documento?.datos ?? {});
+  formulario.controls.periodos.clear({ emitEvent: false });
+  sincronizarCampos(formulario, seccion, tipo, documento?.datos ?? {}, documento?.periodos ?? []);
   formulario.reset(
     {
       tipoDocumentoId: tipoId,
@@ -129,6 +193,7 @@ export function prepararFormularioDocumento(formulario: FormularioDocumento, sec
       observaciones: documento?.observaciones ?? '',
       ubicacionFisica: documento?.ubicacionFisica ?? '',
       nivelAcceso: documento?.nivelAcceso ?? 'NORMAL',
+      periodos: formulario.controls.periodos.getRawValue(),
     },
     { emitEvent: false },
   );
@@ -175,6 +240,10 @@ export function leerFormularioDocumento(formulario: FormularioDocumento, seccion
   if (typeof inicio === 'string' && typeof fin === 'string' && fin < inicio) {
     return 'La fecha de término no puede ser anterior a la fecha de inicio.';
   }
+  const periodos = leerPeriodos(tipo, valores.periodos, valores.fechaEmision, valores.emisor);
+  if (typeof periodos === 'string') {
+    return periodos;
+  }
   return {
     tipoDocumentoId: tipo.id,
     numero: opcional(valores.numero),
@@ -185,5 +254,42 @@ export function leerFormularioDocumento(formulario: FormularioDocumento, seccion
     ubicacionFisica: opcional(valores.ubicacionFisica),
     nivelAcceso: tipo.restringido && valores.nivelAcceso === 'NORMAL' ? 'RESTRINGIDO' : valores.nivelAcceso,
     datos,
+    periodos,
   };
+}
+
+function leerPeriodos(
+  tipo: TipoDocumento,
+  periodos: readonly ValoresPeriodo[],
+  fechaEmision: string,
+  emisor: string,
+): DatosDocumento['periodos'] | string {
+  if (!tienePeriodos(tipo)) {
+    return [];
+  }
+  if (opcional(emisor) === null) {
+    return `Completa el campo "${tipo.formulario.emisor ?? 'Entidad emisora'}".`;
+  }
+  if (fechaEmision === '') {
+    return `Completa el campo "${tipo.formulario.fechaEmision ?? 'Fecha de emisión'}".`;
+  }
+  if (periodos.length === 0) {
+    return 'Agrega al menos un período laboral.';
+  }
+  const leidos: DatosDocumento['periodos'] = [];
+  for (const [indice, periodo] of periodos.entries()) {
+    const cargo = opcional(periodo.cargo);
+    const lugar = opcional(periodo.lugar);
+    if (cargo === null || lugar === null || periodo.inicio === '' || periodo.fin === '') {
+      return `Período ${indice + 1}: completa el cargo, el lugar y las dos fechas.`;
+    }
+    if (periodo.fin < periodo.inicio) {
+      return `Período ${indice + 1}: la fecha de término es anterior a la de inicio.`;
+    }
+    if (periodo.fin > fechaEmision) {
+      return `Período ${indice + 1}: la fecha de término es posterior a la emisión del documento.`;
+    }
+    leidos.push({ cargo, lugar, inicio: periodo.inicio, fin: periodo.fin });
+  }
+  return leidos;
 }
