@@ -66,6 +66,12 @@
   }
 
   @if (conPeriodos()) {
+    <div class="campo completo">
+      <label [for]="id('observaciones')">Observaciones <span class="opcional">opcional</span></label>
+      <textarea [id]="id('observaciones')" formControlName="observaciones" maxlength="500" rows="3"></textarea>
+      <span class="ayuda">Información adicional sobre el certificado.</span>
+    </div>
+
     <fieldset class="periodos completo" formArrayName="periodos">
       <legend>
         Períodos laborales acreditados
@@ -195,10 +201,12 @@
     </ng-template>
   </ng-container>
 
-  <div class="campo completo">
-    <label [for]="id('observaciones')">Descripción y observaciones <span class="opcional">opcional</span></label>
-    <textarea [id]="id('observaciones')" formControlName="observaciones" maxlength="500" rows="2"></textarea>
-  </div>
+  @if (!conPeriodos()) {
+    <div class="campo completo">
+      <label [for]="id('observaciones')">Descripción y observaciones <span class="opcional">opcional</span></label>
+      <textarea [id]="id('observaciones')" formControlName="observaciones" maxlength="500" rows="2"></textarea>
+    </div>
+  }
 
   @if (niveles().length > 1) {
     <div class="campo">
