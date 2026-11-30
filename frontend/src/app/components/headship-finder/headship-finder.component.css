@@ -17,6 +17,12 @@
   flex-wrap: wrap;
 }
 
+.cabecera-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .cabecera h2 {
   color: var(--titulo);
   font-size: 17px;
