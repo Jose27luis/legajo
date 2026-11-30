@@ -91,6 +91,9 @@ export class HeadshipFinderComponent {
       : microredes.map((item) => ({ id: item.id, nombre: item.nombre, detalle: `${item.eess} EESS`, microredId: item.id }));
   });
 
+  protected readonly puedeExportar = computed(() => this.sesion.tiene('reportes.exportar'));
+  protected readonly enlaceExportar = this.servicio.enlaceExportar();
+
   protected readonly fechaCorta = fechaCorta;
   protected readonly textoSituacion = TEXTO_SITUACION;
   protected readonly tonoSituacion = TONO_SITUACION;
