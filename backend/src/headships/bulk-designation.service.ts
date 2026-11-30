@@ -196,6 +196,7 @@ export class BulkDesignationService {
                 fechaInicioFunciones: desde,
                 fechaFinFunciones: hasta,
               },
+              periodos: [],
             },
             sesion,
             null,
