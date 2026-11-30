@@ -10,7 +10,6 @@ import type {
   Movimiento,
   MovimientoLaboral,
   NivelAcceso,
-  PeriodoLaboral,
   SituacionCelda,
   TipoArea,
   TipoPersonal,
@@ -162,45 +161,6 @@ export function periodoDelMovimientoPersonal(
     return null;
   }
   return vinculos.find((vinculo) => vinculo.fechaInicio <= fecha && (vinculo.fechaFin === null || fecha <= vinculo.fechaFin))?.id ?? null;
-}
-
-export const SECCION_EXPERIENCIA = 4;
-
-export interface ExperienciaAcreditada {
-  clave: string;
-  documento: Documento;
-  periodo: PeriodoLaboral;
-}
-
-export function experienciasAcreditadas(documentos: readonly Documento[]): ExperienciaAcreditada[] {
-  return documentos
-    .filter((documento) => documento.seccion === SECCION_EXPERIENCIA && documento.estado !== 'ANULADO')
-    .flatMap((documento) => documento.periodos.map((periodo) => ({ clave: `${documento.id}-${periodo.orden}`, documento, periodo })))
-    .sort((a, b) => (fechaExperiencia(a) ?? '').localeCompare(fechaExperiencia(b) ?? ''));
-}
-
-export function fechaExperiencia(experiencia: ExperienciaAcreditada): string | null {
-  return experiencia.periodo.inicio ?? experiencia.periodo.fin;
-}
-
-export function periodoDeLaExperiencia(
-  experiencia: ExperienciaAcreditada,
-  vinculos: readonly Pick<Vinculo, 'id' | 'fechaInicio' | 'fechaFin'>[],
-): string | null {
-  const fecha = fechaExperiencia(experiencia);
-  if (fecha === null) {
-    return null;
-  }
-  return vinculos.find((vinculo) => vinculo.fechaInicio <= fecha && (vinculo.fechaFin === null || fecha <= vinculo.fechaFin))?.id ?? null;
-}
-
-export function detalleExperiencia(experiencia: ExperienciaAcreditada): string[] {
-  const { periodo, documento } = experiencia;
-  return [
-    periodo.cargo ?? 'Cargo no registrado',
-    periodo.lugar ?? 'Lugar no registrado',
-    ...(documento.emisor === null ? [] : [`Emite: ${documento.emisor}`]),
-  ];
 }
 
 export interface RangoMovimientoPersonal {
