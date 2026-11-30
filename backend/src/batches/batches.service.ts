@@ -524,6 +524,7 @@ export class BatchesService {
       ubicacionFisica: null,
       nivelAcceso: 'NORMAL',
       datos: {},
+      periodos: [],
     };
   }
 
