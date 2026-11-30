@@ -21,6 +21,7 @@ import { aTipoDto } from '../catalogs/document-types.service';
 import {
   TEXTO_TIPO_AREA,
   leerCampos,
+  leerFormulario,
   referenciasACatalogo,
   validarDatos,
   type CatalogoReferido,
@@ -37,10 +38,11 @@ import type {
   UpdateDocumentDto,
   VoidDocumentDto,
 } from './dto/document-input.dto';
-import type { DocumentDto, DocumentHistoryEntryDto, DocumentPreviewDto, LegajoDto, LegajoSectionDto } from './dto/document.dto';
+import type { DocumentDto, DocumentHistoryEntryDto, DocumentPreviewDto, LegajoDto, LegajoSectionDto, WorkPeriodDto } from './dto/document.dto';
 import { SimulacionLaboral, avisosDeCambio, incluirEstadoLaboral } from '../labor/labor-preview';
 import {
   aDocumentoDto,
+  aPeriodoDto,
   carpetaTrabajador,
   filtroVisibilidad,
   incluirDocumento,
@@ -75,6 +77,7 @@ const CAMPOS_HISTORIAL: Readonly<Record<string, string>> = {
   observaciones: 'Descripción',
   ubicacionFisica: 'Ubicación física',
   nivelAcceso: 'Nivel de acceso',
+  periodos: 'Períodos laborales',
 };
 
 const FECHAS_HISTORIAL = new Set(['fechaEmision', 'fechaVencimiento']);
@@ -97,6 +100,11 @@ function leerDatosHistorial(texto: string | null | undefined): Record<string, Va
 function fechaLegible(texto: string): string {
   const [anio, mes, dia] = texto.split('-');
   return `${dia}/${mes}/${anio}`;
+}
+
+function periodoLegible(periodo: WorkPeriodDto): string {
+  const fecha = (valor: string | null) => (valor === null ? 'sin fecha' : fechaLegible(valor));
+  return `${periodo.orden}. ${periodo.cargo ?? 'Sin cargo'} · ${periodo.lugar ?? 'Sin lugar'} · ${fecha(periodo.inicio)} al ${fecha(periodo.fin)}`;
 }
 
 const valoresHistorial = z.record(z.string(), z.union([z.string(), z.null()]));
@@ -137,6 +145,48 @@ export interface DatosValidados {
   ubicacionFisica: string | null;
   nivelAcceso: 'NORMAL' | 'RESTRINGIDO' | 'MUY_RESTRINGIDO';
   datos: Prisma.InputJsonObject;
+  periodos: PeriodoValidado[];
+}
+
+export interface PeriodoValidado {
+  orden: number;
+  cargo: string;
+  lugar: string;
+  inicio: Date;
+  fin: Date;
+}
+
+function validarPeriodos(conPeriodos: boolean, datos: DocumentFieldsDto): PeriodoValidado[] {
+  if (!conPeriodos) {
+    if (datos.periodos.length > 0) {
+      throw new BadRequestException('Este tipo de documento no registra períodos laborales');
+    }
+    return [];
+  }
+  if (datos.emisor === null) {
+    throw new BadRequestException('Indica la entidad que emite el documento');
+  }
+  const emision = datos.fechaEmision;
+  if (emision === null) {
+    throw new BadRequestException('Indica la fecha de emisión');
+  }
+  if (datos.periodos.length === 0) {
+    throw new BadRequestException('Agrega al menos un período laboral');
+  }
+  return datos.periodos.map((periodo, indice) => {
+    if (periodo.fin < periodo.inicio) {
+      throw new BadRequestException(`Período ${indice + 1}: la fecha de término es anterior a la de inicio`);
+    }
+    if (periodo.fin > emision) {
+      throw new BadRequestException(`Período ${indice + 1}: la fecha de término es posterior a la emisión del documento`);
+    }
+    return { orden: indice + 1, cargo: periodo.cargo, lugar: periodo.lugar, inicio: aFecha(periodo.inicio), fin: aFecha(periodo.fin) };
+  });
+}
+
+function separarPeriodos(validados: DatosValidados): { campos: Omit<DatosValidados, 'periodos'>; periodos: PeriodoValidado[] } {
+  const { periodos, ...campos } = validados;
+  return { campos, periodos };
 }
 
 @Injectable()
@@ -228,8 +278,9 @@ export class DocumentsService {
     const antes = await this.prisma.trabajador.findUniqueOrThrow({ where: { id: trabajadorId }, include: incluirEstadoLaboral });
     try {
       await this.prisma.$transaction(async (transaccion) => {
+        const { campos, periodos } = separarPeriodos(validados);
         const documento = await transaccion.documento.create({
-          data: { ...validados, trabajadorId, creadoPorId: sesion.usuarioId },
+          data: { ...campos, trabajadorId, creadoPorId: sesion.usuarioId, periodos: { create: periodos } },
           include: incluirDocumento,
         });
         await this.laboral.alRegistrar(transaccion, documento, datos.vinculoId, sesion, cliente);
@@ -252,13 +303,15 @@ export class DocumentsService {
       trabajadorId: nuevo.trabajadorId,
       documentoId: null,
     });
+    const { campos, periodos } = separarPeriodos(nuevo.validados);
     const documento = await transaccion.documento.create({
       data: {
-        ...nuevo.validados,
+        ...campos,
         trabajadorId: nuevo.trabajadorId,
         creadoPorId: nuevo.sesion.usuarioId,
         subidaPendiente: nuevo.subidaId,
         loteItemId: nuevo.loteItemId,
+        periodos: { create: periodos },
       },
       include: incluirDocumento,
     });
@@ -298,10 +351,12 @@ export class DocumentsService {
         trabajadorId: actual.trabajadorId,
         documentoId: id,
       });
+      const { campos, periodos } = separarPeriodos(validados);
       const documento = await transaccion.documento.update({
         where: { id },
         data: {
-          ...validados,
+          ...campos,
+          periodos: { deleteMany: {}, create: periodos },
           modificadoPorId: sesion.usuarioId,
           modificadoEn: new Date(),
           motivoModificacion: datos.motivo,
@@ -649,6 +704,7 @@ export class DocumentsService {
     const propios = validarDatos(campos, datos.datos);
     await this.exigirReferencias(referenciasACatalogo(campos, propios));
     await this.exigirTiposArea(campos, propios);
+    const periodos = validarPeriodos(leerFormulario(tipo.formulario).periodosLaborales === true, datos);
     return {
       tipoDocumentoId: tipo.id,
       numero: datos.numero,
@@ -659,6 +715,7 @@ export class DocumentsService {
       ubicacionFisica: datos.ubicacionFisica,
       nivelAcceso: nivel,
       datos: propios,
+      periodos,
     };
   }
 
@@ -850,6 +907,7 @@ export class DocumentsService {
       ubicacionFisica: documento.ubicacionFisica,
       nivelAcceso: documento.nivelAcceso,
       datos: JSON.stringify(documento.datos),
+      periodos: documento.periodos.length === 0 ? null : documento.periodos.map(aPeriodoDto).map(periodoLegible).join('; '),
     };
   }
 }
