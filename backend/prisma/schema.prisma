@@ -388,6 +388,7 @@ model Documento {
   vinculo            Vinculo?           @relation(fields: [vinculoId], references: [id], onDelete: Restrict)
   confirmadoPor      Usuario?           @relation("DocumentoConfirmador", fields: [confirmadoPorId], references: [id], onDelete: Restrict)
   movimiento         MovimientoLaboral?
+  periodos           PeriodoLaboral[]
 
   @@index([trabajadorId, tipoDocumentoId, fechaEmision], map: "ix_documento_legajo")
   @@index([vinculoId], map: "ix_documento_vinculo")
@@ -396,6 +397,20 @@ model Documento {
   @@index([fechaVencimiento], map: "ix_documento_vencimiento")
   @@index([creadoPorId, creadoEn], map: "ix_documento_creado")
   @@map("documento")
+}
+
+model PeriodoLaboral {
+  id          String    @id @default(uuid()) @db.Uuid
+  documentoId String    @map("documento_id") @db.Uuid
+  orden       Int
+  cargo       String?   @db.VarChar(220)
+  lugar       String?   @db.VarChar(250)
+  inicio      DateTime? @db.Date
+  fin         DateTime? @db.Date
+  documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@unique([documentoId, orden], map: "ux_periodo_laboral_orden")
+  @@map("periodo_laboral")
 }
 
 model LoteCarga {
