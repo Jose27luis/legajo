@@ -166,8 +166,7 @@ function validarPeriodos(conPeriodos: boolean, datos: DocumentFieldsDto): Period
   if (datos.emisor === null) {
     throw new BadRequestException('Indica la entidad que emite el documento');
   }
-  const emision = datos.fechaEmision;
-  if (emision === null) {
+  if (datos.fechaEmision === null) {
     throw new BadRequestException('Indica la fecha de emisión');
   }
   if (datos.periodos.length === 0) {
@@ -176,9 +175,6 @@ function validarPeriodos(conPeriodos: boolean, datos: DocumentFieldsDto): Period
   return datos.periodos.map((periodo, indice) => {
     if (periodo.fin < periodo.inicio) {
       throw new BadRequestException(`Período ${indice + 1}: la fecha de término es anterior a la de inicio`);
-    }
-    if (periodo.fin > emision) {
-      throw new BadRequestException(`Período ${indice + 1}: la fecha de término es posterior a la emisión del documento`);
     }
     return { orden: indice + 1, cargo: periodo.cargo, lugar: periodo.lugar, inicio: aFecha(periodo.inicio), fin: aFecha(periodo.fin) };
   });
