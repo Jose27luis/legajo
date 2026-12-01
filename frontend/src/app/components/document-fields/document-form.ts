@@ -286,9 +286,6 @@ function leerPeriodos(
     if (periodo.fin < periodo.inicio) {
       return `Período ${indice + 1}: la fecha de término es anterior a la de inicio.`;
     }
-    if (periodo.fin > fechaEmision) {
-      return `Período ${indice + 1}: la fecha de término es posterior a la emisión del documento.`;
-    }
     leidos.push({ cargo, lugar, inicio: periodo.inicio, fin: periodo.fin });
   }
   return leidos;
