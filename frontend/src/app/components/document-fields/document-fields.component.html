@@ -126,7 +126,6 @@
                 [idCampo]="id('periodo-' + indice + '-fin')"
                 formControlName="fin"
                 [min]="periodo.controls.inicio.value || null"
-                [max]="grupo().controls.fechaEmision.value || hoy"
                 [invalido]="periodoInvalido(periodo, 'fin')"
               />
             </div>
