@@ -194,10 +194,7 @@ export class DocumentFieldsComponent {
   }
 
   protected quitarPeriodo(indice: number): void {
-    const periodos = this.grupo().controls.periodos;
-    if (periodos.length > 1) {
-      periodos.removeAt(indice);
-    }
+    this.grupo().controls.periodos.removeAt(indice);
   }
 
   protected periodoInvalido(periodo: FormularioPeriodo, campo: 'cargo' | 'lugar' | 'inicio' | 'fin'): boolean {
