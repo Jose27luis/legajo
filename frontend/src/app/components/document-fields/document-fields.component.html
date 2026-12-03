@@ -74,15 +74,20 @@
 
     <fieldset class="periodos completo" formArrayName="periodos">
       <legend>
-        Períodos laborales acreditados
-        <span class="cantidad">{{ periodos().length }} {{ periodos().length === 1 ? 'período' : 'períodos' }}</span>
+        Períodos laborales acreditados <span class="opcional">opcional</span>
+        @if (periodos().length > 0) {
+          <span class="cantidad">{{ periodos().length }} {{ periodos().length === 1 ? 'período' : 'períodos' }}</span>
+        }
       </legend>
-      <p class="ayuda">Cada período con su cargo y el lugar donde laboró. Todos se vinculan al mismo PDF.</p>
+      <p class="ayuda">
+        Agrega los períodos que acredita el documento, cada uno con su cargo y el lugar donde laboró. Si agregas uno, completa sus cuatro datos.
+        Todos se vinculan al mismo PDF.
+      </p>
       @for (periodo of periodos(); track periodo; let indice = $index) {
         <div class="periodo" [formGroupName]="indice" role="group" [attr.aria-labelledby]="id('periodo-' + indice + '-titulo')">
           <div class="periodo-cabecera">
             <strong [id]="id('periodo-' + indice + '-titulo')">Período {{ indice + 1 }}</strong>
-            <button type="button" class="boton chico" (click)="quitarPeriodo(indice)" [disabled]="periodos().length === 1">
+            <button type="button" class="boton chico" (click)="quitarPeriodo(indice)">
               Quitar<span class="solo-lector"> el período {{ indice + 1 }}</span>
             </button>
           </div>
@@ -132,7 +137,9 @@
           </div>
         </div>
       }
-      <button type="button" class="boton agregar-periodo" (click)="agregarPeriodo()">+ Agregar otro período laboral</button>
+      <button type="button" class="boton agregar-periodo" (click)="agregarPeriodo()">
+        {{ periodos().length === 0 ? '+ Agregar período laboral' : '+ Agregar otro período laboral' }}
+      </button>
     </fieldset>
   }
 
