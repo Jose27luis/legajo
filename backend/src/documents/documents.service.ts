@@ -169,9 +169,6 @@ function validarPeriodos(conPeriodos: boolean, datos: DocumentFieldsDto): Period
   if (datos.fechaEmision === null) {
     throw new BadRequestException('Indica la fecha de emisión');
   }
-  if (datos.periodos.length === 0) {
-    throw new BadRequestException('Agrega al menos un período laboral');
-  }
   return datos.periodos.map((periodo, indice) => {
     if (periodo.fin < periodo.inicio) {
       throw new BadRequestException(`Período ${indice + 1}: la fecha de término es anterior a la de inicio`);
