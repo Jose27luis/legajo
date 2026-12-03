@@ -79,10 +79,6 @@
           <span class="cantidad">{{ periodos().length }} {{ periodos().length === 1 ? 'período' : 'períodos' }}</span>
         }
       </legend>
-      <p class="ayuda">
-        Agrega los períodos que acredita el documento, cada uno con su cargo y el lugar donde laboró. Si agregas uno, completa sus cuatro datos.
-        Todos se vinculan al mismo PDF.
-      </p>
       @for (periodo of periodos(); track periodo; let indice = $index) {
         <div class="periodo" [formGroupName]="indice" role="group" [attr.aria-labelledby]="id('periodo-' + indice + '-titulo')">
           <div class="periodo-cabecera">
