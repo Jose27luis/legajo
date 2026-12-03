@@ -67,9 +67,8 @@ function sincronizarPeriodos(formulario: FormularioDocumento, tipo: TipoDocument
   if (periodos.length > 0) {
     return;
   }
-  const iniciales = guardados.length > 0 ? guardados.map(valoresDePeriodo) : [PERIODO_VACIO];
-  for (const valores of iniciales) {
-    periodos.push(crearPeriodo(valores), { emitEvent: false });
+  for (const periodo of guardados) {
+    periodos.push(crearPeriodo(valoresDePeriodo(periodo)), { emitEvent: false });
   }
 }
 
@@ -272,9 +271,6 @@ function leerPeriodos(
   }
   if (fechaEmision === '') {
     return `Completa el campo "${tipo.formulario.fechaEmision ?? 'Fecha de emisión'}".`;
-  }
-  if (periodos.length === 0) {
-    return 'Agrega al menos un período laboral.';
   }
   const leidos: DatosDocumento['periodos'] = [];
   for (const [indice, periodo] of periodos.entries()) {
