@@ -63,7 +63,7 @@
           @for (fila of datos.items; track fila.documentoId) {
             <tr>
               <td>
-                <a class="enlace-nombre" [routerLink]="['/workers', fila.trabajadorId, 'sections', fila.seccion]">{{ fila.trabajador }}</a>
+                <a class="enlace-nombre" [routerLink]="rutaSeccion(fila.trabajadorId, fila.seccion)">{{ fila.trabajador }}</a>
                 <span class="secundario">{{ fila.numeroDoc }}</span>
               </td>
               <td>
