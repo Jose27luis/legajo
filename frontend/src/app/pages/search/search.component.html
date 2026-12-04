@@ -254,7 +254,7 @@
                     @if (fila.documento.estado === 'DISPONIBLE') {
                       <a class="boton chico" [href]="enlacePdf(fila.documento.id)" target="_blank" rel="noopener">Ver PDF</a>
                     }
-                    <a class="boton chico" [routerLink]="['/workers', fila.trabajadorId, 'sections', fila.documento.seccion]">
+                    <a class="boton chico" [routerLink]="rutaSeccion(fila.trabajadorId, fila.documento.seccion)">
                       Ir a la sección
                     </a>
                   </div>
