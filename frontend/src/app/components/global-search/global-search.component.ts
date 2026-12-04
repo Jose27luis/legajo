@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { numeroSeccion } from '../../core/labels';
+import { rutaSeccion } from '../../core/labels';
 import { SearchService } from '../../services/search.service';
 import { SpinnerComponent } from '../spinner/spinner.component';
 
@@ -81,7 +81,7 @@ export class GlobalSearchComponent {
           detalle: [documento.trabajador, documento.numero, documento.fechaEmision]
             .filter((parte) => parte !== null && parte !== '')
             .join(' · '),
-          ruta: ['/workers', documento.trabajadorId, 'sections', numeroSeccion(documento.seccion)],
+          ruta: rutaSeccion(documento.trabajadorId, documento.seccion),
           texto: null,
         });
       }
