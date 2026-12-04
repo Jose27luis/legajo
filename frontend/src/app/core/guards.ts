@@ -28,7 +28,7 @@ export const seccionCanonicaGuard: CanActivateFn = (ruta) => {
   const texto = ruta.paramMap.get('numero') ?? '';
   const trabajadorId = ruta.parent?.paramMap.get('id') ?? '';
   const numero = Number(texto);
-  if (!Number.isInteger(numero) || (numero !== 1 && texto === String(numero))) {
+  if (!Number.isInteger(numero) || texto === String(numero)) {
     return true;
   }
   return inject(Router).createUrlTree(rutaSeccion(trabajadorId, numero), { queryParams: ruta.queryParams });
