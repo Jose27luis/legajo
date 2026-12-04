@@ -83,7 +83,7 @@
               <td>{{ fila.area ?? 'Sin área' }}</td>
               <td class="celda-numero">{{ numeroSeccion(fila.seccion) }}</td>
               <td>
-                <a class="boton chico" [routerLink]="['/workers', fila.trabajadorId, 'sections', fila.seccion]">Ir a la sección</a>
+                <a class="boton chico" [routerLink]="rutaSeccion(fila.trabajadorId, fila.seccion)">Ir a la sección</a>
               </td>
             </tr>
           } @empty {
