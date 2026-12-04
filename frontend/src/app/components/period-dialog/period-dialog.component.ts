@@ -16,6 +16,7 @@ import {
   periodoDelMovimientoPersonal,
   rangoMovimientoPersonal,
   renunciaDelPeriodo,
+  rutaSeccion,
   textoDato,
 } from '../../core/labels';
 import type { Documento, MovimientoLaboral, TrabajadorDetalle, Vinculo } from '../../core/models';
@@ -288,7 +289,7 @@ export class PeriodDialogComponent {
     const trabajador = this.trabajador();
     if (trabajador !== null) {
       this.cerrar.emit();
-      void this.router.navigate(['/workers', trabajador.id, 'sections', this.numeroSeccion()]);
+      void this.router.navigate(rutaSeccion(trabajador.id, this.numeroSeccion()));
     }
   }
 
