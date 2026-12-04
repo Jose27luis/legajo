@@ -13,6 +13,7 @@ import {
   TEXTO_ESTADO_ITEM,
   TEXTO_ESTADO_LOTE,
   numeroSeccion,
+  rutaSeccion,
   tamanoLegible,
 } from '../../core/labels';
 import type { EstadoItemLote, ItemLote } from '../../core/models';
@@ -39,6 +40,7 @@ export class BatchDetailComponent {
   protected readonly claseEstadoItem = CLASE_ESTADO_ITEM;
   protected readonly textoEstadoDocumento = TEXTO_ESTADO_DOCUMENTO;
   protected readonly numeroSeccion = numeroSeccion;
+  protected readonly rutaSeccion = rutaSeccion;
   protected readonly tamanoLegible = tamanoLegible;
   protected readonly fechaHora = fechaHora;
 
