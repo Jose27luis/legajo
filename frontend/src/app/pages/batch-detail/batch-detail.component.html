@@ -112,7 +112,7 @@
                 </span>
                 <span class="enlaces">
                   @for (documento of item.documentos; track documento.id) {
-                    <a [routerLink]="['/workers', documento.trabajadorId, 'sections', documento.seccion]">
+                    <a [routerLink]="rutaSeccion(documento.trabajadorId, documento.seccion)">
                       Sección {{ numeroSeccion(documento.seccion) }}
                       <span class="menor">{{ textoEstadoDocumento[documento.estado] }}</span>
                     </a>
