@@ -78,10 +78,14 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            redirectTo: 'record',
+            redirectTo: 'sections/1',
           },
           {
             path: 'record',
+            redirectTo: 'sections/1',
+          },
+          {
+            path: 'sections/1',
             loadComponent: () => import('./pages/worker-detail/record/worker-record.component').then((m) => m.WorkerRecordComponent),
           },
           {
