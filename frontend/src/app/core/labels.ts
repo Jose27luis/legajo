@@ -271,6 +271,12 @@ export function numeroSeccion(numero: number): string {
   return String(numero).padStart(2, '0');
 }
 
+export const SECCION_FICHA = 1;
+
+export function rutaSeccion(trabajadorId: string, seccion: number): string[] {
+  return seccion === SECCION_FICHA ? ['/workers', trabajadorId, 'record'] : ['/workers', trabajadorId, 'sections', String(seccion)];
+}
+
 export const CLASE_MOVIMIENTO: Record<Movimiento, string> = {
   SIN_MOVIMIENTO: 'gris',
   ROTACION: 'violeta',
