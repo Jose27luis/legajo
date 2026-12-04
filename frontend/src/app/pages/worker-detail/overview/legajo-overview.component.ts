@@ -30,7 +30,7 @@ export class LegajoOverviewComponent {
   });
 
   protected ruta(seccion: SeccionLegajo): string {
-    return seccion.numero === 1 ? 'record' : `sections/${seccion.numero}`;
+    return `sections/${seccion.numero}`;
   }
 
   protected cuenta(seccion: SeccionLegajo): string {
