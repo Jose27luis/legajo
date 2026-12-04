@@ -14,6 +14,7 @@ import {
   fechaCorta,
   nombreCompleto,
   numeroSeccion,
+  rutaSeccion,
 } from '../../core/labels';
 import type { EstadoTrabajador, FiltrosBusqueda, TipoDocumento, TipoPersonal, TrabajadorLote } from '../../core/models';
 import { SessionService } from '../../core/session.service';
@@ -75,6 +76,7 @@ export class SearchComponent {
   protected readonly textoTipoPersonal = TEXTO_TIPO_PERSONAL;
   protected readonly nombreCompleto = nombreCompleto;
   protected readonly numeroSeccion = numeroSeccion;
+  protected readonly rutaSeccion = rutaSeccion;
   protected readonly fechaCorta = fechaCorta;
 
   protected readonly opciones = resource({ loader: () => this.opcionesFiltro.cargar() });
