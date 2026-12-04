@@ -46,7 +46,7 @@
           <td>{{ item.fechaEmision === null ? '' : fechaCorta(item.fechaEmision) }}</td>
           <td>{{ item.fechaVencimiento === null ? '' : fechaCorta(item.fechaVencimiento) }}</td>
           <td>
-            <a class="boton chico" [routerLink]="['/workers', datos().trabajadorId, 'sections', item.seccion]">
+            <a class="boton chico" [routerLink]="rutaSeccion(datos().trabajadorId, item.seccion)">
               {{ item.situacion === 'COMPLETO' ? 'Ver en el legajo' : 'Subir el documento' }}
             </a>
           </td>
