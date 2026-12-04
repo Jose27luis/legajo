@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../../components/search-select/search-select.component';
 import { SkeletonComponent } from '../../../components/skeleton/skeleton.component';
 import { mensajeDeError } from '../../../core/errors';
-import { diasRestantes, fechaCorta, numeroSeccion } from '../../../core/labels';
+import { diasRestantes, fechaCorta, numeroSeccion, rutaSeccion } from '../../../core/labels';
 import type { FiltrosVencimientos } from '../../../core/models';
 import { SessionService } from '../../../core/session.service';
 import { FilterOptionsService } from '../../../services/filter-options.service';
@@ -26,6 +26,7 @@ export class ExpiringReportComponent {
   protected readonly opcionesDias = OPCIONES_DIAS;
   protected readonly diasRestantes = diasRestantes;
   protected readonly numeroSeccion = numeroSeccion;
+  protected readonly rutaSeccion = rutaSeccion;
   protected readonly fechaCorta = fechaCorta;
 
   protected readonly filtros = signal<FiltrosVencimientos>({ dias: 30, areaId: null, tipoDocumentoId: null });
