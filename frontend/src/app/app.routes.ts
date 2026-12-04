@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { autenticadoGuard, claveAlDiaGuard, invitadoGuard, permisoGuard } from './core/guards';
+import { autenticadoGuard, claveAlDiaGuard, invitadoGuard, permisoGuard, seccionCanonicaGuard } from './core/guards';
 import { SessionService } from './core/session.service';
 
 export const routes: Routes = [
@@ -97,6 +97,7 @@ export const routes: Routes = [
           {
             path: 'sections/:numero',
             canMatch: [permisoGuard('documentos.ver')],
+            canActivate: [seccionCanonicaGuard],
             loadComponent: () => import('./pages/worker-detail/section/legajo-section.component').then((m) => m.LegajoSectionComponent),
           },
           {
