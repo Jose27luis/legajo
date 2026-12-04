@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { NewWorkerDialogComponent } from '../../components/new-worker-dialog/new-worker-dialog.component';
 import { ReentryDialogComponent } from '../../components/reentry-dialog/reentry-dialog.component';
 import { WorkerDirectoryComponent } from '../../components/worker-directory/worker-directory.component';
-import { MOVIMIENTOS, nombreCompleto } from '../../core/labels';
+import { MOVIMIENTOS, nombreCompleto, rutaSeccion } from '../../core/labels';
 import type { EstadoTrabajador, Movimiento, TrabajadorDetalle, TrabajadorResumen } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
@@ -58,7 +58,7 @@ export class WorkersComponent {
   protected alCrear(trabajador: TrabajadorDetalle): void {
     this.nuevoAbierto.set(false);
     this.avisos.exito('Nuevo trabajador ACTIVO registrado. Su legajo tiene 12 secciones y 0 PDF iniciales.');
-    void this.router.navigate(['/workers', trabajador.id, 'record'], { queryParams: { nuevo: 1 } });
+    void this.router.navigate(rutaSeccion(trabajador.id, 1), { queryParams: { nuevo: 1 } });
   }
 
   protected irAReingreso(trabajador: TrabajadorResumen): void {
