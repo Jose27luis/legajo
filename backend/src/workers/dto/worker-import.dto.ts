@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsISO8601, IsOptional, IsString, Length, Matches, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Min, ValidateNested } from 'class-validator';
 import { ESTADOS, MOTIVOS_CESE, TIPOS_PERSONAL, type EstadoValor, type MotivoCeseValor, type TipoPersonalValor } from './worker.dto';
 
 export const MAXIMO_IMPORTACION = 3000;
@@ -137,9 +137,47 @@ export class FormationImportDto {
   condicionProfesion: string | null = null;
 }
 
+export class RetireCandidateDto {
+  @ApiProperty({ format: 'uuid' })
+  trabajadorId: string;
+
+  @ApiProperty({ enum: TIPOS_DOC_IMPORTACION })
+  tipoDocIdentidad: TipoDocImportacion;
+
+  @ApiProperty()
+  numeroDoc: string;
+
+  @ApiProperty()
+  nombre: string;
+
+  @ApiProperty()
+  area: string;
+
+  @ApiProperty()
+  cargo: string;
+
+  @ApiProperty()
+  regimen: string;
+
+  @ApiProperty({ format: 'date', description: 'Inicio del vínculo vigente' })
+  fechaIngreso: string;
+}
+
 export class ImportPreviewDto {
   @ApiProperty({ type: [ImportRowDto] })
   validos: ImportRowDto[];
+
+  @ApiProperty({ description: 'El archivo es el padrón INFORHUS completo y se comparó con el personal activo' })
+  padron: boolean;
+
+  @ApiProperty({ type: [RetireCandidateDto], description: 'Trabajadores activos que ya no figuran en el padrón' })
+  cesar: RetireCandidateDto[];
+
+  @ApiProperty({ type: [String], description: 'Trabajadores cesados que figuran en el padrón' })
+  reaparecen: string[];
+
+  @ApiProperty({ type: [String], description: 'Documentos del padrón, como TIPO:NUMERO' })
+  documentosPadron: string[];
 
   @ApiProperty({ type: [FormationImportDto], description: 'Trabajadores ya registrados a los que se completarán grado, profesión y condición' })
   completar: FormationImportDto[];
@@ -166,11 +204,28 @@ export class ImportCommitDto {
   @ValidateNested({ each: true })
   @Type(() => FormationImportDto)
   completar: FormationImportDto[] = [];
+
+  @ApiProperty({ type: [String], required: false, description: 'Trabajadores activos que se cesan por no figurar en el padrón' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_IMPORTACION, { message: `Máximo ${MAXIMO_IMPORTACION} ceses por importación` })
+  @IsUUID('4', { each: true })
+  cesar: string[] = [];
+
+  @ApiProperty({ type: [String], required: false, description: 'Documentos del padrón, como TIPO:NUMERO' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_IMPORTACION)
+  @Matches(/^(DNI:[0-9]{8}|CE:[A-Z0-9]{9,12})$/, { each: true })
+  documentosPadron: string[] = [];
 }
 
 export class ImportResultDto {
   @ApiProperty()
   importados: number;
+
+  @ApiProperty({ description: 'Trabajadores cesados por no figurar en el padrón' })
+  cesados: number;
 
   @ApiProperty({ description: 'Trabajadores ya registrados a los que se completaron grado, profesión y condición' })
   completados: number;
