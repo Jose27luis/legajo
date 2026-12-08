@@ -15,6 +15,7 @@ import type {
   ImportResultDto,
   ImportRowDto,
   RetireCandidateDto,
+  RetireInputDto,
   SexoImportacion,
   TipoDocImportacion,
 } from './dto/worker-import.dto';
@@ -412,15 +413,19 @@ export class WorkerImportService {
 
   private async cesarAusentes(
     transaccion: Prisma.TransactionClient,
-    ids: string[],
+    ceses: RetireInputDto[],
     documentosPadron: string[],
     sesion: SesionActiva,
     cliente: DatosCliente,
   ): Promise<number> {
-    if (ids.length === 0) {
+    if (ceses.length === 0) {
       return 0;
     }
-    const unicos = [...new Set(ids)];
+    const motivos = new Map(ceses.map((cese) => [cese.trabajadorId, cese.motivo]));
+    if (motivos.size !== ceses.length) {
+      throw new ConflictException('Hay trabajadores repetidos en la lista de ceses');
+    }
+    const unicos = [...motivos.keys()];
     await transaccion.$queryRaw`SELECT id FROM trabajador WHERE id IN (${Prisma.join(unicos.map((id) => Prisma.sql`${id}::uuid`))}) FOR UPDATE`;
     const enPadron = new Set(documentosPadron);
     const hoy = hoyEnLima();
@@ -449,10 +454,11 @@ export class WorkerImportService {
     }
     for (const trabajador of vigentes) {
       const vinculo = trabajador.vinculos.at(0);
-      if (vinculo === undefined) {
+      const motivo = motivos.get(trabajador.id);
+      if (vinculo === undefined || motivo === undefined) {
         continue;
       }
-      await transaccion.vinculo.update({ where: { id: vinculo.id }, data: { fechaFin: aFecha(hoy), motivoFin: 'OTRA_CAUSA' } });
+      await transaccion.vinculo.update({ where: { id: vinculo.id }, data: { fechaFin: aFecha(hoy), motivoFin: motivo } });
       await transaccion.trabajador.update({
         where: { id: trabajador.id },
         data: { estado: 'CESADO', movimientoActual: 'SIN_MOVIMIENTO', movimientoFecha: null },
@@ -465,7 +471,7 @@ export class WorkerImportService {
           trabajadorId: trabajador.id,
           usuarioId: sesion.usuarioId,
           cliente,
-          detalle: { motivo: 'OTRA_CAUSA', fechaCese: hoy, origen: 'padron', observacion: OBSERVACION_CESE_PADRON },
+          detalle: { motivo, fechaCese: hoy, origen: 'padron', observacion: OBSERVACION_CESE_PADRON },
         },
         transaccion,
       );
@@ -476,7 +482,7 @@ export class WorkerImportService {
   async importar(
     filas: ImportRowDto[],
     completar: FormationImportDto[],
-    cesar: string[],
+    cesar: RetireInputDto[],
     documentosPadron: string[],
     sesion: SesionActiva,
     cliente: DatosCliente,
