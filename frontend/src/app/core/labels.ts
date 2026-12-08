@@ -249,6 +249,7 @@ export const TEXTO_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {
   DISPONIBLE: 'Registrado',
   ERROR: 'Con error',
   ANULADO: 'Anulado',
+  SIN_ARCHIVO: 'Sin PDF',
 };
 
 export const CLASE_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {
@@ -256,6 +257,7 @@ export const CLASE_ESTADO_DOCUMENTO: Record<EstadoDocumento, string> = {
   DISPONIBLE: 'verde',
   ERROR: 'roja',
   ANULADO: 'gris',
+  SIN_ARCHIVO: 'ambar',
 };
 
 export const TEXTO_NIVEL_ACCESO: Record<NivelAcceso, string> = {
@@ -264,7 +266,7 @@ export const TEXTO_NIVEL_ACCESO: Record<NivelAcceso, string> = {
   MUY_RESTRINGIDO: 'Muy restringido',
 };
 
-export const ESTADOS_DOCUMENTO: readonly EstadoDocumento[] = ['DISPONIBLE', 'PROCESANDO', 'ERROR', 'ANULADO'];
+export const ESTADOS_DOCUMENTO: readonly EstadoDocumento[] = ['DISPONIBLE', 'SIN_ARCHIVO', 'PROCESANDO', 'ERROR', 'ANULADO'];
 export const NIVELES_ACCESO: readonly NivelAcceso[] = ['NORMAL', 'RESTRINGIDO', 'MUY_RESTRINGIDO'];
 
 export function numeroSeccion(numero: number): string {
