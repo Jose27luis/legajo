@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 import { datosCliente } from '../common/client';
 import { Requiere, SesionActual } from '../common/decorators';
 import type { SesionActiva } from '../common/session';
-import { DeleteDocumentDto, ReplaceDocumentDto, UpdateDocumentDto, VoidDocumentDto } from './dto/document-input.dto';
+import { AttachDocumentDto, DeleteDocumentDto, ReplaceDocumentDto, UpdateDocumentDto, VoidDocumentDto } from './dto/document-input.dto';
 import { DocumentDto, DocumentHistoryEntryDto } from './dto/document.dto';
 import { DocumentsService } from './documents.service';
 
@@ -70,6 +70,20 @@ export class DocumentsController {
     @Req() solicitud: Request,
   ): Promise<DocumentDto> {
     return this.documentos.reemplazar(id, datos, sesion, datosCliente(solicitud));
+  }
+
+  @Requiere('documentos.editar')
+  @Post('attach')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Adjunta el PDF a un documento registrado sin archivo' })
+  @ApiResponse({ status: 200, type: DocumentDto })
+  async adjuntar(
+    @Param('id', ID) id: string,
+    @Body() datos: AttachDocumentDto,
+    @SesionActual() sesion: SesionActiva,
+    @Req() solicitud: Request,
+  ): Promise<DocumentDto> {
+    return this.documentos.adjuntar(id, datos, sesion, datosCliente(solicitud));
   }
 
   @Requiere('documentos.subir')
