@@ -985,6 +985,11 @@ export interface CandidatoCese {
   fechaIngreso: string;
 }
 
+export interface CeseImportacion {
+  trabajadorId: string;
+  motivo: MotivoCese;
+}
+
 export interface VistaImportacion {
   validos: FilaImportacion[];
   completar: FormacionImportacion[];
