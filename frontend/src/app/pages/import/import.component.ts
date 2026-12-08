@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
-import { TEXTO_MOTIVO_CESE, TEXTO_TIPO_PERSONAL, fechaCorta, tamanoLegible } from '../../core/labels';
+import { TEXTO_MOTIVO_CESE, TEXTO_TIPO_PERSONAL, fechaCorta, hoy, tamanoLegible } from '../../core/labels';
 import type { FilaImportacion, ResultadoImportacion, VistaImportacion } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ImportService } from '../../services/import.service';
@@ -87,6 +87,13 @@ export class ImportComponent {
   protected readonly importando = signal(false);
   protected readonly busqueda = signal('');
   protected readonly limite = signal(POR_PAGINA);
+  protected readonly elegidos = signal<ReadonlySet<string>>(new Set());
+  protected readonly hoy = hoy;
+
+  protected readonly porCesar = computed(() => {
+    const elegidos = this.elegidos();
+    return (this.vista()?.cesar ?? []).filter((candidato) => elegidos.has(candidato.trabajadorId)).length;
+  });
 
   protected readonly formato = computed(() => {
     const archivo = this.archivo();
@@ -222,6 +229,26 @@ export class ImportComponent {
     this.limite.update((actual) => actual + POR_PAGINA);
   }
 
+  protected alternar(trabajadorId: string, evento: Event): void {
+    if (!(evento.target instanceof HTMLInputElement)) {
+      return;
+    }
+    const marcado = evento.target.checked;
+    this.elegidos.update((actual) => {
+      const siguiente = new Set(actual);
+      if (marcado) {
+        siguiente.add(trabajadorId);
+      } else {
+        siguiente.delete(trabajadorId);
+      }
+      return siguiente;
+    });
+  }
+
+  protected marcarTodos(marcar: boolean): void {
+    this.elegidos.set(new Set(marcar ? (this.vista()?.cesar ?? []).map((candidato) => candidato.trabajadorId) : []));
+  }
+
   protected cancelarAnalisis(): void {
     this.suscripcion?.unsubscribe();
     this.suscripcion = null;
@@ -232,6 +259,7 @@ export class ImportComponent {
     this.fase.set('elegir');
     this.archivo.set(null);
     this.vista.set(null);
+    this.elegidos.set(new Set());
     this.subida.set(null);
     this.error.set(null);
     this.busqueda.set('');
@@ -245,17 +273,19 @@ export class ImportComponent {
 
   protected async importar(): Promise<void> {
     const vista = this.vista();
-    if (vista === null || (vista.validos.length === 0 && vista.completar.length === 0) || this.importando()) {
+    const elegidos = this.elegidos();
+    const cesar = vista === null ? [] : vista.cesar.filter((candidato) => elegidos.has(candidato.trabajadorId)).map((candidato) => candidato.trabajadorId);
+    if (vista === null || (vista.validos.length === 0 && vista.completar.length === 0 && cesar.length === 0) || this.importando()) {
       return;
     }
     this.importando.set(true);
     this.error.set(null);
     try {
-      const resultado = await this.servicio.importar(vista.validos, vista.completar);
+      const resultado = await this.servicio.importar(vista.validos, vista.completar, cesar, vista.documentosPadron);
       this.resultado.set(resultado);
       this.fase.set('terminado');
       this.avisos.exito(
-        `Se registraron ${resultado.importados} trabajadores y se completó la formación de ${resultado.completados} ya registrados.`,
+        `Se registraron ${resultado.importados} trabajadores, se completó la formación de ${resultado.completados} y se cesó a ${resultado.cesados} que ya no figuran en el padrón.`,
       );
     } catch (error: unknown) {
       this.error.set(mensajeDeError(error));
@@ -290,6 +320,7 @@ export class ImportComponent {
           this.subida.set(null);
         } else {
           this.vista.set(avance.vista);
+          this.elegidos.set(new Set(avance.vista.cesar.map((candidato) => candidato.trabajadorId)));
           this.fase.set('revisar');
         }
       },
