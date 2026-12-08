@@ -417,6 +417,72 @@ code {
   word-spacing: 2px;
 }
 
+.motivos-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.motivo-chip,
+.selector-motivo {
+  --tono-fondo: var(--pizarra-claro);
+  --tono-texto: var(--pizarra);
+  background: var(--tono-fondo);
+  color: var(--tono-texto);
+}
+
+.motivo-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.selector-motivo {
+  min-width: 150px;
+  padding: 6px 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-control);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.selector-motivo:disabled {
+  opacity: 0.5;
+}
+
+[data-motivo='RENUNCIA'] {
+  --tono-fondo: var(--ambar-claro);
+  --tono-texto: var(--ambar-texto);
+}
+
+[data-motivo='FIN_CONTRATO'] {
+  --tono-fondo: var(--primario-claro);
+  --tono-texto: var(--primario-texto);
+}
+
+[data-motivo='FALLECIMIENTO'] {
+  --tono-fondo: var(--alerta-claro);
+  --tono-texto: var(--alerta-texto);
+}
+
+[data-motivo='JUBILACION'] {
+  --tono-fondo: var(--turquesa-claro);
+  --tono-texto: var(--turquesa-texto);
+}
+
+[data-motivo='DESTITUCION'] {
+  --tono-fondo: var(--violeta-claro);
+  --tono-texto: var(--violeta-texto);
+}
+
+.tabla tr.desmarcado td {
+  color: var(--tinta-tenue);
+}
+
 .lista-reaparecen {
   margin: 10px 0 0;
   padding-left: 18px;
