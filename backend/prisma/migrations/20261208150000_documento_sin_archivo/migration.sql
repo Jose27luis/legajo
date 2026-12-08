@@ -1,0 +1,1 @@
+ALTER TYPE "EstadoDocumento" ADD VALUE 'SIN_ARCHIVO';
