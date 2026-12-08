@@ -30,7 +30,12 @@ export class ImportService {
     );
   }
 
-  importar(filas: FilaImportacion[], completar: FormacionImportacion[]): Promise<ResultadoImportacion> {
-    return firstValueFrom(this.http.post<ResultadoImportacion>(BASE, { filas, completar }));
+  importar(
+    filas: FilaImportacion[],
+    completar: FormacionImportacion[],
+    cesar: string[],
+    documentosPadron: string[],
+  ): Promise<ResultadoImportacion> {
+    return firstValueFrom(this.http.post<ResultadoImportacion>(BASE, { filas, completar, cesar, documentosPadron }));
   }
 }
