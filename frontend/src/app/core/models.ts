@@ -974,15 +974,31 @@ export interface FormacionImportacion extends Formacion {
   gradoInstruccion: string;
 }
 
+export interface CandidatoCese {
+  trabajadorId: string;
+  tipoDocIdentidad: TipoDocIdentidad;
+  numeroDoc: string;
+  nombre: string;
+  area: string;
+  cargo: string;
+  regimen: string;
+  fechaIngreso: string;
+}
+
 export interface VistaImportacion {
   validos: FilaImportacion[];
   completar: FormacionImportacion[];
   observaciones: string[];
   total: number;
+  padron: boolean;
+  cesar: CandidatoCese[];
+  reaparecen: string[];
+  documentosPadron: string[];
 }
 
 export interface ResultadoImportacion {
   importados: number;
+  cesados: number;
   completados: number;
   catalogosCreados: number;
 }
