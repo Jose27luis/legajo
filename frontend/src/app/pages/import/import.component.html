@@ -139,6 +139,12 @@
               <dt><span class="punto" aria-hidden="true"></span> Con avisos</dt>
               <dd>{{ datos.conAvisos }}</dd>
             </div>
+            @if (vista()?.padron) {
+              <div class="cifra alerta">
+                <dt><span class="punto" aria-hidden="true"></span> Activos que ya no figuran en el padrón</dt>
+                <dd>{{ vista()?.cesar?.length ?? 0 }}</dd>
+              </div>
+            }
           </dl>
         </div>
 
@@ -173,6 +179,84 @@
               <p class="filas-observadas">Filas {{ grupo.filas.join(', ') }}</p>
             </details>
           }
+        </section>
+      }
+
+      @let ausentes = vista()?.cesar ?? [];
+      @if (ausentes.length > 0) {
+        <section class="tarjeta" aria-labelledby="titulo-ausentes">
+          <div class="barra-reporte">
+            <h3 id="titulo-ausentes">Ya no figuran en el padrón</h3>
+            <div class="herramientas">
+              <button type="button" class="boton chico" (click)="marcarTodos(true)">Marcar todos</button>
+              <button type="button" class="boton chico" (click)="marcarTodos(false)">Ninguno</button>
+              <span class="conteo">{{ porCesar() }} de {{ ausentes.length }} marcados</span>
+            </div>
+          </div>
+          <p class="aviso info">
+            Están activos en el sistema y no aparecen en este padrón. Al confirmar, los marcados quedarán CESADOS con fecha
+            {{ fechaCorta(hoy()) }} y motivo «Otra causa: no figura en el padrón INFORHUS». Desmarca a quien sea un ingreso reciente que aún no
+            figura en INFORHUS.
+          </p>
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th scope="col"><span class="solo-lector">Cesar</span></th>
+                  <th scope="col">Trabajador</th>
+                  <th scope="col">Documento</th>
+                  <th scope="col">Régimen</th>
+                  <th scope="col">Área y cargo</th>
+                  <th scope="col">Ingreso</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (candidato of ausentes; track candidato.trabajadorId) {
+                  <tr>
+                    <td>
+                      <input
+                        type="checkbox"
+                        [checked]="elegidos().has(candidato.trabajadorId)"
+                        (change)="alternar(candidato.trabajadorId, $event)"
+                        [attr.aria-label]="'Cesar a ' + candidato.nombre"
+                      />
+                    </td>
+                    <td>
+                      <a [routerLink]="['/workers', candidato.trabajadorId]" target="_blank" rel="noopener">
+                        <strong>{{ candidato.nombre }}</strong>
+                      </a>
+                    </td>
+                    <td>{{ candidato.tipoDocIdentidad }} {{ candidato.numeroDoc }}</td>
+                    <td>{{ candidato.regimen }}</td>
+                    <td>
+                      {{ candidato.area }}
+                      <span class="secundario">{{ candidato.cargo }}</span>
+                    </td>
+                    <td class="celda-numero">{{ fechaCorta(candidato.fechaIngreso) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @let reaparecen = vista()?.reaparecen ?? [];
+      @if (reaparecen.length > 0) {
+        <section class="tarjeta observadas" aria-labelledby="titulo-reaparecen">
+          <h3 id="titulo-reaparecen">Figuran en el padrón pero están cesados</h3>
+          <p class="nota">No se reactivan solos. Si volvieron a laborar, registra su reingreso desde su legajo.</p>
+          <details class="grupo">
+            <summary>
+              <span class="pastilla ambar">{{ reaparecen.length }}</span>
+              <span>Ver trabajadores</span>
+            </summary>
+            <ul class="lista-reaparecen">
+              @for (persona of reaparecen; track persona) {
+                <li>{{ persona }}</li>
+              }
+            </ul>
+          </details>
         </section>
       }
 
@@ -279,6 +363,9 @@
             A <strong>{{ datos.completar }}</strong> trabajadores ya registrados se les completará el grado de instrucción, la profesión y
             su condición, solo donde estén vacíos.
           }
+          @if (porCesar() > 0) {
+            <strong>{{ porCesar() }}</strong> trabajadores que ya no figuran en el padrón quedarán cesados con fecha {{ fechaCorta(hoy()) }}.
+          }
         </p>
         <div class="botones">
           <button type="button" class="boton" (click)="reiniciar()" [disabled]="importando()">Cancelar</button>
@@ -286,10 +373,18 @@
             type="button"
             class="boton principal"
             (click)="importar()"
-            [disabled]="(datos.listos === 0 && datos.completar === 0) || importando()"
+            [disabled]="(datos.listos === 0 && datos.completar === 0 && porCesar() === 0) || importando()"
             [attr.aria-busy]="importando()"
           >
-            {{ importando() ? 'Registrando ' + datos.listos + ' trabajadores' : 'Confirmar importación' }}
+            {{
+              importando()
+                ? 'Registrando'
+                : porCesar() === 0
+                  ? 'Confirmar importación'
+                  : datos.listos > 0
+                    ? 'Importar ' + datos.listos + ' y cesar ' + porCesar()
+                    : 'Cesar ' + porCesar()
+            }}
           </button>
         </div>
       </div>
@@ -308,6 +403,9 @@
           Se registraron <strong>{{ datos.importados }}</strong> trabajadores con su legajo de 12 secciones.
           @if (datos.completados > 0) {
             Se completó la formación de {{ datos.completados }} trabajadores ya registrados.
+          }
+          @if (datos.cesados > 0) {
+            Se cesó a {{ datos.cesados }} trabajadores que ya no figuran en el padrón.
           }
           @if (datos.catalogosCreados > 0) {
             Se agregaron {{ datos.catalogosCreados }} áreas o cargos nuevos a Catálogos.
