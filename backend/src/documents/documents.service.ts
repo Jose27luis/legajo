@@ -30,6 +30,7 @@ import {
 import type { SectionFieldDto } from '../catalogs/dto/catalog.dto';
 import { exigirJefaturaSinCruce } from '../headships/headship-rules';
 import type {
+  AttachDocumentDto,
   CreateDocumentDto,
   DeleteDocumentDto,
   DocumentFieldsDto,
@@ -47,6 +48,7 @@ import {
   filtroVisibilidad,
   incluirDocumento,
   nombreDescarga,
+  puedeAdjuntar,
   puedeEditar,
   seccionPermitida,
   type DocumentoCompleto,
@@ -62,6 +64,7 @@ const EVENTOS_DOCUMENTO: Readonly<Record<string, string>> = {
   DOCUMENTO_EDITAR: 'Datos modificados',
   DOCUMENTO_RECLASIFICAR: 'Reclasificado',
   DOCUMENTO_REEMPLAZAR: 'PDF reemplazado por una versión corregida',
+  DOCUMENTO_ADJUNTAR: 'PDF adjuntado',
   DOCUMENTO_ANULAR: 'Anulado',
   DOCUMENTO_REINTENTAR: 'Procesamiento reintentado',
   DOCUMENTO_VINCULAR: 'Vinculado al historial de la Sección 01',
@@ -127,8 +130,8 @@ interface EntradaZip {
 export interface NuevoDocumento {
   trabajadorId: string;
   validados: DatosValidados;
-  subidaId: string;
-  nombreOriginal: string;
+  subidaId: string | null;
+  nombreOriginal: string | null;
   sesion: SesionActiva;
   cliente: DatosCliente;
   loteItemId: string | null;
@@ -244,12 +247,19 @@ export class DocumentsService {
   async registrar(trabajadorId: string, datos: CreateDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<DocumentDto> {
     await this.exigirTrabajador(trabajadorId);
     const validados = await this.validar(datos, sesion, null);
-    const nombreOriginal = await this.exigirSubida(datos.subidaId, sesion);
+    const subidaId = datos.sinArchivo ? null : datos.subidaId;
+    if (subidaId === null) {
+      const tipo = await this.prisma.tipoDocumento.findUniqueOrThrow({ where: { id: validados.tipoDocumentoId }, select: { accion: true } });
+      if (!datos.sinArchivo || tipo.accion !== 'VINCULO') {
+        throw new BadRequestException('Solo los contratos, adendas y resoluciones del vínculo laboral se registran sin PDF. Elige el PDF.');
+      }
+    }
+    const nombreOriginal = subidaId === null ? null : await this.exigirSubida(subidaId, sesion);
     const creado = await this.prisma.$transaction((transaccion) =>
       this.crearDocumento(transaccion, {
         trabajadorId,
         validados,
-        subidaId: datos.subidaId,
+        subidaId,
         nombreOriginal,
         sesion,
         cliente,
@@ -257,7 +267,9 @@ export class DocumentsService {
         vinculoId: datos.vinculoId,
       }),
     );
-    await this.encolar(creado.id, datos.subidaId, nombreOriginal, sesion.usuarioId);
+    if (subidaId !== null && nombreOriginal !== null) {
+      await this.encolar(creado.id, subidaId, nombreOriginal, sesion.usuarioId);
+    }
     return aDocumentoDto(creado, sesion);
   }
 
@@ -303,6 +315,7 @@ export class DocumentsService {
         trabajadorId: nuevo.trabajadorId,
         creadoPorId: nuevo.sesion.usuarioId,
         subidaPendiente: nuevo.subidaId,
+        estado: nuevo.subidaId === null ? 'SIN_ARCHIVO' : 'PROCESANDO',
         loteItemId: nuevo.loteItemId,
         periodos: { create: periodos },
       },
@@ -321,6 +334,7 @@ export class DocumentsService {
           numero: documento.numero,
           archivo: nuevo.nombreOriginal,
           lote: nuevo.loteItemId,
+          ...(nuevo.subidaId === null ? { sinArchivo: true } : {}),
         },
       },
       transaccion,
@@ -485,6 +499,48 @@ export class DocumentsService {
         transaccion,
       );
       return documento;
+    });
+    if (actual.subidaPendiente !== null && actual.subidaPendiente !== datos.subidaId) {
+      await this.subidas.almacen.remove(actual.subidaPendiente).catch(() => undefined);
+    }
+    await this.cola.encolar({ documentoId: id, subidaId: datos.subidaId, nombreOriginal, usuarioId: sesion.usuarioId });
+    return aDocumentoDto(actualizado, sesion);
+  }
+
+  async adjuntar(id: string, datos: AttachDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<DocumentDto> {
+    const actual = await this.cargarVisible(id, sesion);
+    if (!puedeAdjuntar(actual, sesion)) {
+      throw new ConflictException('Este documento ya tiene un PDF o no admite adjuntar uno');
+    }
+    const nombreOriginal = await this.exigirSubida(datos.subidaId, sesion);
+    const actualizado = await this.prisma.$transaction(async (transaccion) => {
+      const { count } = await transaccion.documento.updateMany({
+        where: { id, archivoActualId: null, estado: { in: ['SIN_ARCHIVO', 'ERROR'] } },
+        data: {
+          estado: 'PROCESANDO',
+          detalleError: null,
+          subidaPendiente: datos.subidaId,
+          modificadoPorId: sesion.usuarioId,
+          modificadoEn: new Date(),
+          motivoModificacion: 'PDF adjuntado',
+        },
+      });
+      if (count === 0) {
+        throw new ConflictException('Este documento ya tiene un PDF o no admite adjuntar uno');
+      }
+      await this.auditoria.registrar(
+        {
+          accion: 'DOCUMENTO_ADJUNTAR',
+          entidad: 'documento',
+          entidadId: id,
+          trabajadorId: actual.trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { archivo: nombreOriginal },
+        },
+        transaccion,
+      );
+      return transaccion.documento.findUniqueOrThrow({ where: { id }, include: incluirDocumento });
     });
     if (actual.subidaPendiente !== null && actual.subidaPendiente !== datos.subidaId) {
       await this.subidas.almacen.remove(actual.subidaPendiente).catch(() => undefined);
