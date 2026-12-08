@@ -49,13 +49,14 @@ import { PagerComponent } from '../pager/pager.component';
 import { PdfPickerComponent } from '../pdf-picker/pdf-picker.component';
 import { SearchSelectComponent, type OpcionBuscable } from '../search-select/search-select.component';
 
-type Modo = 'detalle' | 'editar' | 'reemplazar' | 'anular' | 'eliminar' | 'visor' | 'movimiento' | 'cese' | 'reingreso';
+type Modo = 'detalle' | 'editar' | 'reemplazar' | 'adjuntar' | 'anular' | 'eliminar' | 'visor' | 'movimiento' | 'cese' | 'reingreso';
 type MovimientoReal = Exclude<Movimiento, 'SIN_MOVIMIENTO'>;
 
 const TITULOS: Record<Modo, string> = {
   detalle: 'Detalle del documento',
   editar: 'Modificar datos del PDF',
   reemplazar: 'Reemplazar el mismo PDF',
+  adjuntar: 'Adjuntar el PDF del documento',
   anular: 'Anular PDF',
   eliminar: 'Eliminar documento definitivamente',
   visor: 'Visor de PDF',
@@ -450,6 +451,36 @@ export class DocumentDialogComponent implements OnDestroy {
       () => this.servicio.reemplazar(documento.id, subidaId, this.motivo.value.trim()),
       'Versión corregida registrada; la anterior queda en el historial.',
     );
+    this.progreso.set(null);
+  }
+
+  protected async adjuntar(): Promise<void> {
+    const documento = this.documento();
+    const archivo = this.archivo();
+    if (documento === null) {
+      return;
+    }
+    if (archivo === null) {
+      this.error.set('Selecciona el PDF del documento.');
+      return;
+    }
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.progreso.set(0);
+    let subidaId: string;
+    try {
+      this.subida = this.servicio.subir(archivo, (avance) => this.progreso.set(avance));
+      subidaId = await this.subida.terminada;
+    } catch (error: unknown) {
+      this.error.set(mensajeDeSubida(error));
+      this.progreso.set(null);
+      this.ocupado.set(false);
+      return;
+    } finally {
+      this.subida = null;
+    }
+    this.ocupado.set(false);
+    await this.ejecutar(() => this.servicio.adjuntar(documento.id, subidaId), 'PDF adjuntado. Se está optimizando.');
     this.progreso.set(null);
   }
 
