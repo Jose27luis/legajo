@@ -95,7 +95,13 @@
                 [class.anulado]="documento.estado === 'ANULADO'"
                 (click)="seleccionadoId.set(documento.id)"
               >
-                <span class="hoja" [class.procesando]="documento.estado === 'PROCESANDO'" aria-hidden="true">PDF</span>
+                <span
+                  class="hoja"
+                  [class.procesando]="documento.estado === 'PROCESANDO'"
+                  [class.sin-archivo]="documento.estado === 'SIN_ARCHIVO'"
+                  aria-hidden="true"
+                  >PDF</span
+                >
                 <span class="principal">
                   <strong>{{ documento.tipo.nombre }}</strong>
                   <span>{{ referencia(documento) }}</span>
@@ -152,13 +158,35 @@
           </p>
         }
         <form class="formulario" (submit)="$event.preventDefault(); registrar()" novalidate>
-          <app-pdf-picker
-            idCampo="nuevo-archivo"
-            [(archivo)]="archivo"
-            [progreso]="progreso()"
-            [deshabilitado]="ocupado()"
-            [invalido]="archivoFaltante() && archivo() === null"
-          />
+          @if (admiteSinArchivo()) {
+            <label class="interruptor" [class.activo]="sinArchivo()">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="sinArchivo()"
+                [disabled]="ocupado()"
+                (change)="alternarSinArchivo($event)"
+              />
+              <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
+              <span class="interruptor-texto">
+                <b>Registrar sin PDF</b>
+                <small>Solo los datos del contrato, adenda o resolución. El PDF se adjunta después.</small>
+              </span>
+            </label>
+          }
+          @if (sinArchivo() && admiteSinArchivo()) {
+            <p class="aviso info" animate.enter="aparece">
+              Se guardarán solo los datos y el documento quedará como «Sin PDF». Podrás adjuntar el PDF después desde su detalle.
+            </p>
+          } @else {
+            <app-pdf-picker
+              idCampo="nuevo-archivo"
+              [(archivo)]="archivo"
+              [progreso]="progreso()"
+              [deshabilitado]="ocupado()"
+              [invalido]="archivoFaltante() && archivo() === null"
+            />
+          }
           <app-document-fields
             [grupo]="formulario"
             [seccion]="actual"
@@ -177,7 +205,15 @@
               <button type="button" class="boton" (click)="limpiar()" [disabled]="ocupado()">Limpiar</button>
             }
             <button type="submit" class="boton principal" [disabled]="ocupado()" [attr.aria-busy]="ocupado()">
-              {{ progreso() !== null ? 'Subiendo ' + progreso() + ' %' : ocupado() ? 'Registrando' : 'Registrar PDF' }}
+              {{
+                progreso() !== null
+                  ? 'Subiendo ' + progreso() + ' %'
+                  : ocupado()
+                    ? 'Registrando'
+                    : sinArchivo() && admiteSinArchivo()
+                      ? 'Registrar sin PDF'
+                      : 'Registrar PDF'
+              }}
             </button>
           </div>
         </form>
