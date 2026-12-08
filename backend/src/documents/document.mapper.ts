@@ -31,6 +31,14 @@ export function puedeEditar(documento: DocumentoCompleto, sesion: SesionActiva):
   return documento.creadoPorId === sesion.usuarioId && Date.now() < limite;
 }
 
+export function puedeAdjuntar(documento: Pick<DocumentoCompleto, 'estado' | 'archivoActualId'>, sesion: SesionActiva): boolean {
+  return (
+    sesion.permisos.includes('documentos.editar') &&
+    documento.archivoActualId === null &&
+    (documento.estado === 'SIN_ARCHIVO' || documento.estado === 'ERROR')
+  );
+}
+
 export function filtroVisibilidad(sesion: SesionActiva): Prisma.DocumentoWhereInput {
   const condiciones: Prisma.DocumentoWhereInput[] = [];
   if (sesion.seccionesRestringidas.length > 0) {
@@ -82,6 +90,7 @@ export function aDocumentoDto(documento: DocumentoCompleto, sesion: SesionActiva
     motivoModificacion: documento.motivoModificacion,
     reintentable: documento.subidaPendiente !== null && documento.detalleError !== null && documento.estado !== 'ANULADO',
     editable: puedeEditar(documento, sesion),
+    adjuntable: puedeAdjuntar(documento, sesion),
     versiones: documento.archivos.map((archivo) => ({
       version: archivo.version,
       nombreOriginal: archivo.nombreOriginal,
