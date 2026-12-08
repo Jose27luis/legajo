@@ -723,6 +723,11 @@ El trabajador no se borra. Al cesar, su legajo sigue consultable y en faltantes 
 ```mermaid
 stateDiagram-v2
     [*] --> PROCESANDO : registro con subida completa
+    [*] --> SIN_ARCHIVO : contrato registrado sin PDF
+    SIN_ARCHIVO --> PROCESANDO : adjuntar PDF
+    SIN_ARCHIVO --> SIN_ARCHIVO : editar metadatos
+    SIN_ARCHIVO --> ANULADO : anular con motivo
+    ERROR --> PROCESANDO : adjuntar otro PDF si no tiene archivo
     PROCESANDO --> DISPONIBLE : optimizado, linealizado y guardado
     PROCESANDO --> ERROR : PDF dañado, con contraseña, duplicado o falla tras 3 reintentos
     ERROR --> PROCESANDO : reintentar (falla técnica)
@@ -734,6 +739,7 @@ stateDiagram-v2
 ```
 
 - Mientras un reemplazo está en proceso, la versión anterior sigue visible.
+- Los contratos, adendas y resoluciones del vínculo laboral (tipos con acción de vínculo) se pueden registrar sin PDF con el interruptor «Registrar sin PDF». Se guardan solo los datos y el documento queda «Sin PDF»: igual que con PDF, crea o extiende el período del historial, fija el fin del contrato, cesa al vencer y permite confirmar el reingreso. No cuenta como PDF: el requisito sigue faltante, no suma en los contadores de PDF ni entra en el ZIP ni en el expediente, y el índice lo lista como «Sin PDF». Cualquier usuario con `documentos.editar` le adjunta el PDF después desde el detalle, sin el plazo de 48 horas de las correcciones; el PDF se procesa como cualquier otro y el documento queda registrado. Si el procesamiento falla, queda con error y se puede adjuntar otro PDF. La auditoría registra `DOCUMENTO_SUBIR` con «sin archivo» y luego `DOCUMENTO_ADJUNTAR`.
 - Un documento anulado no aparece en el legajo ni en las descargas, pero lo pueden ver con un filtro los roles con permiso `documentos.anular`.
 - Con el permiso `documentos.eliminar` un documento se elimina en cualquier estado, sin anularlo antes. Si sustentaba un movimiento o un cese, esos registros se mantienen sin el PDF. Si era el contrato de una adenda, la adenda muestra «Contrato no disponible».
 - Si el documento eliminado es el contrato, la adenda o la resolución de un período del historial y ningún otro lo sustenta, el período también se elimina, aunque sea el único. Los datos del período quedan en la auditoría (`VINCULO_ELIMINAR`). Si era el período vigente, el anterior vuelve a serlo: se reabre si se había cerrado por renovación, cambio de régimen o cambio de cargo o área, y se mantiene cerrado si terminó en un cese. Si no queda ningún período, el trabajador pasa a cesado sin régimen, cargo ni área, y para darle uno nuevo se registra su reingreso desde la ficha.
