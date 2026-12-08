@@ -972,7 +972,7 @@ export class LaborService {
     if (documento.tipoDocumento.accion !== accion) {
       throw new BadRequestException('Este tipo de documento no permite esta confirmación');
     }
-    if (documento.estado !== 'DISPONIBLE') {
+    if (documento.estado !== 'DISPONIBLE' && !(accion === 'VINCULO' && documento.estado === 'SIN_ARCHIVO')) {
       throw new BadRequestException('Para confirmar se necesita el PDF registrado y procesado');
     }
     if (documento.confirmadoEn !== null) {
