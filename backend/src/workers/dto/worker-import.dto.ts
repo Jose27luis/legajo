@@ -189,6 +189,16 @@ export class ImportPreviewDto {
   total: number;
 }
 
+export class RetireInputDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  trabajadorId: string;
+
+  @ApiProperty({ enum: MOTIVOS_CESE })
+  @IsIn(MOTIVOS_CESE, { message: 'Elige un motivo de cese válido' })
+  motivo: MotivoCeseValor;
+}
+
 export class ImportCommitDto {
   @ApiProperty({ type: [ImportRowDto] })
   @IsArray()
@@ -205,12 +215,13 @@ export class ImportCommitDto {
   @Type(() => FormationImportDto)
   completar: FormationImportDto[] = [];
 
-  @ApiProperty({ type: [String], required: false, description: 'Trabajadores activos que se cesan por no figurar en el padrón' })
+  @ApiProperty({ type: [RetireInputDto], required: false, description: 'Trabajadores activos que se cesan por no figurar en el padrón' })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAXIMO_IMPORTACION, { message: `Máximo ${MAXIMO_IMPORTACION} ceses por importación` })
-  @IsUUID('4', { each: true })
-  cesar: string[] = [];
+  @ValidateNested({ each: true })
+  @Type(() => RetireInputDto)
+  cesar: RetireInputDto[] = [];
 
   @ApiProperty({ type: [String], required: false, description: 'Documentos del padrón, como TIPO:NUMERO' })
   @IsOptional()
