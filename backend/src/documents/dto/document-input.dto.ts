@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
@@ -13,6 +14,7 @@ import {
   IsUUID,
   Length,
   Matches,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { NIVELES_ACCESO, type NivelAccesoValor } from './document.dto';
@@ -119,9 +121,15 @@ export class DocumentFieldsDto {
 }
 
 export class CreateDocumentDto extends DocumentFieldsDto {
-  @ApiProperty({ description: 'Identificador de la subida tus completada' })
-  @Matches(SUBIDA, { message: 'La subida no es válida' })
-  subidaId: string;
+  @ApiPropertyOptional({ default: false, description: 'Registra solo los datos de un documento laboral, sin PDF' })
+  @IsOptional()
+  @IsBoolean({ message: 'Indica si se registra sin PDF' })
+  sinArchivo: boolean = false;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Identificador de la subida tus completada; no va si se registra sin PDF' })
+  @ValidateIf((datos: CreateDocumentDto) => datos.sinArchivo !== true)
+  @Matches(SUBIDA, { message: 'Elige el PDF que vas a registrar' })
+  subidaId: string | null = null;
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Vínculo del historial que sustenta el documento' })
   @Transform(vacioANulo)
@@ -165,6 +173,12 @@ export class DeleteDocumentDto {
   @IsString({ message: 'Ingresa tu contraseña' })
   @Length(1, 200, { message: 'Ingresa tu contraseña' })
   clave: string;
+}
+
+export class AttachDocumentDto {
+  @ApiProperty()
+  @Matches(SUBIDA, { message: 'La subida no es válida' })
+  subidaId: string;
 }
 
 export class ReplaceDocumentDto extends VoidDocumentDto {
