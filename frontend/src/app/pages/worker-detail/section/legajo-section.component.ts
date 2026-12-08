@@ -201,6 +201,8 @@ export class LegajoSectionComponent implements OnDestroy {
 
   protected readonly formulario = crearFormularioDocumento();
   protected readonly archivo = linkedSignal<number | null, File | null>({ source: this.idSeccion, computation: () => null });
+  protected readonly sinArchivo = linkedSignal<number | null, boolean>({ source: this.idSeccion, computation: () => false });
+  protected readonly admiteSinArchivo = computed(() => this.seccion()?.tipos.some((tipo) => tipo.accion === 'VINCULO') ?? false);
   protected readonly progreso = signal<number | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -259,6 +261,14 @@ export class LegajoSectionComponent implements OnDestroy {
     this.archivoFaltante.set(false);
   }
 
+  protected alternarSinArchivo(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.sinArchivo.set(evento.target.checked);
+      this.archivoFaltante.set(false);
+      this.error.set(null);
+    }
+  }
+
   protected cancelarSubida(): void {
     this.subida?.cancelar();
   }
@@ -274,20 +284,25 @@ export class LegajoSectionComponent implements OnDestroy {
       return;
     }
     const datos = leerFormularioDocumento(this.formulario, seccion);
-    const archivo = this.archivo();
-    this.archivoFaltante.set(archivo === null);
+    const sinArchivo = this.sinArchivo() && this.admiteSinArchivo();
+    const archivo = sinArchivo ? null : this.archivo();
+    this.archivoFaltante.set(!sinArchivo && archivo === null);
     if (typeof datos === 'string') {
       this.error.set(datos);
       return;
     }
-    if (archivo === null) {
+    const tipo = seccion.tipos.find((item) => item.id === datos.tipoDocumentoId);
+    if (sinArchivo && tipo?.accion !== 'VINCULO') {
+      this.error.set('Solo los contratos, adendas y resoluciones del vínculo laboral se registran sin PDF. Elige el PDF o un tipo de contrato.');
+      return;
+    }
+    if (!sinArchivo && archivo === null) {
       this.error.set('Elige el PDF que vas a registrar.');
       return;
     }
     this.ocupado.set(true);
     this.error.set(null);
     try {
-      const tipo = seccion.tipos.find((item) => item.id === datos.tipoDocumentoId);
       if (!confirmado && tipo?.accion === 'VINCULO') {
         const avisos = await this.servicio.simular(this.contexto.id(), datos);
         if (avisos.length > 0) {
@@ -295,10 +310,10 @@ export class LegajoSectionComponent implements OnDestroy {
           return;
         }
       }
-      let subidaId: string;
-      if (this.subidaLista !== null && this.subidaLista.archivo === archivo) {
+      let subidaId: string | null = null;
+      if (archivo !== null && this.subidaLista !== null && this.subidaLista.archivo === archivo) {
         subidaId = this.subidaLista.id;
-      } else {
+      } else if (archivo !== null) {
         this.progreso.set(0);
         try {
           this.subida = this.servicio.subir(archivo, (avance) => this.progreso.set(avance));
@@ -317,7 +332,18 @@ export class LegajoSectionComponent implements OnDestroy {
       this.contexto.actualizarDocumento(documento);
       prepararFormularioDocumento(this.formulario, seccion, null);
       this.selector()?.limpiar();
-      if (documento.vinculoId !== null) {
+      this.sinArchivo.set(false);
+      if (documento.estado === 'SIN_ARCHIVO') {
+        if (documento.vinculoId !== null) {
+          this.contexto.detalle.reload();
+        }
+        this.seleccionadoId.set(documento.id);
+        this.avisos.exito(
+          documento.confirmadoEn !== null
+            ? 'Contrato registrado sin PDF: reingreso aplicado, el trabajador está ACTIVO. Adjunta el PDF cuando lo tengas.'
+            : 'Contrato registrado sin PDF. Adjunta el PDF desde este detalle cuando lo tengas.',
+        );
+      } else if (documento.vinculoId !== null) {
         this.contexto.detalle.reload();
         this.avisos.exito(
           documento.confirmadoEn !== null
