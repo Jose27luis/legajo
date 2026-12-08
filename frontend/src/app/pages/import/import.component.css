@@ -417,6 +417,13 @@ code {
   word-spacing: 2px;
 }
 
+.lista-reaparecen {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  columns: 2 280px;
+  font-size: 0.9rem;
+}
+
 .distribuciones {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
