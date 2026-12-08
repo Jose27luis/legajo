@@ -26,6 +26,7 @@ const TEXTO_ESTADO: Readonly<Record<string, string>> = {
   PROCESANDO: 'Procesando',
   ERROR: 'Con error',
   ANULADO: 'Anulado',
+  SIN_ARCHIVO: 'Sin PDF',
 };
 
 const formatoGeneracion = new Intl.DateTimeFormat('es-PE', {
