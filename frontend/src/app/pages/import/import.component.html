@@ -195,9 +195,18 @@
           </div>
           <p class="aviso info">
             Están activos en el sistema y no aparecen en este padrón. Al confirmar, los marcados quedarán CESADOS con fecha
-            {{ fechaCorta(hoy()) }} y motivo «Otra causa: no figura en el padrón INFORHUS». Desmarca a quien sea un ingreso reciente que aún no
-            figura en INFORHUS.
+            {{ fechaCorta(hoy()) }} y el motivo que elijas en cada fila. Desmarca a quien sea un ingreso reciente que aún no figura en INFORHUS.
+            Un cese por fallecimiento no admite reingreso.
           </p>
+          @if (cesesPorMotivo().length > 0) {
+            <ul class="motivos-resumen" aria-label="Ceses por motivo">
+              @for (grupo of cesesPorMotivo(); track grupo.motivo) {
+                <li class="motivo-chip" [attr.data-motivo]="grupo.motivo">
+                  <b>{{ grupo.cantidad }}</b> {{ textoMotivo[grupo.motivo] }}
+                </li>
+              }
+            </ul>
+          }
           <div class="tabla-contenedor">
             <table class="tabla">
               <thead>
@@ -208,15 +217,17 @@
                   <th scope="col">Régimen</th>
                   <th scope="col">Área y cargo</th>
                   <th scope="col">Ingreso</th>
+                  <th scope="col">Motivo de cese</th>
                 </tr>
               </thead>
               <tbody>
                 @for (candidato of ausentes; track candidato.trabajadorId) {
-                  <tr>
+                  @let marcado = elegidos().has(candidato.trabajadorId);
+                  <tr [class.desmarcado]="!marcado">
                     <td>
                       <input
                         type="checkbox"
-                        [checked]="elegidos().has(candidato.trabajadorId)"
+                        [checked]="marcado"
                         (change)="alternar(candidato.trabajadorId, $event)"
                         [attr.aria-label]="'Cesar a ' + candidato.nombre"
                       />
@@ -233,6 +244,20 @@
                       <span class="secundario">{{ candidato.cargo }}</span>
                     </td>
                     <td class="celda-numero">{{ fechaCorta(candidato.fechaIngreso) }}</td>
+                    <td>
+                      @let motivo = motivoDe(candidato.trabajadorId);
+                      <select
+                        class="selector-motivo"
+                        [attr.data-motivo]="motivo"
+                        [disabled]="!marcado"
+                        (change)="elegirMotivo(candidato.trabajadorId, $event)"
+                        [attr.aria-label]="'Motivo de cese de ' + candidato.nombre"
+                      >
+                        @for (opcion of motivosCese; track opcion) {
+                          <option [value]="opcion" [selected]="opcion === motivo">{{ textoMotivo[opcion] }}</option>
+                        }
+                      </select>
+                    </td>
                   </tr>
                 }
               </tbody>
