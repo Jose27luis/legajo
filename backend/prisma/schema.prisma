@@ -70,6 +70,7 @@ enum EstadoDocumento {
   DISPONIBLE
   ERROR
   ANULADO
+  SIN_ARCHIVO
 }
 
 enum EstadoLote {
