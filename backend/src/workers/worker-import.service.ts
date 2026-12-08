@@ -1,9 +1,11 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
 import type { SesionActiva } from '../common/session';
-import { aFecha, hoyEnLima, normalizarBusqueda } from '../common/dates';
+import { aFecha, aTexto, hoyEnLima, normalizarBusqueda } from '../common/dates';
+import { nombreTrabajador } from '../common/names';
 import { sinDuplicados } from '../common/unique-violation';
 import { ESTABLECIMIENTOS, SEDE_DIRESA, UNIDADES_DIRESA } from '../organization-catalogs';
 import { GRADOS_INSTRUCCION } from '../education-catalog';
@@ -12,6 +14,7 @@ import type {
   ImportPreviewDto,
   ImportResultDto,
   ImportRowDto,
+  RetireCandidateDto,
   SexoImportacion,
   TipoDocImportacion,
 } from './dto/worker-import.dto';
@@ -23,6 +26,16 @@ const SIN_AREA = 'No especificada';
 const SIN_CARGO = 'No especificado';
 const REGIMEN_POR_DEFECTO = 'OTRO';
 const TIEMPO_TRANSACCION_MS = 120000;
+const COLUMNAS_PADRON = ['id_rrhh', 'codigo_unidad_ejecutora'] as const;
+const OBSERVACION_CESE_PADRON = 'No figura en el padrón INFORHUS';
+
+interface ComparacionPadron {
+  padron: boolean;
+  cesar: RetireCandidateDto[];
+  reaparecen: string[];
+  documentosPadron: string[];
+  observacion: string | null;
+}
 
 const MOTIVOS: ReadonlyArray<[RegExp, MotivoCeseValor]> = [
   [/renuncia/, 'RENUNCIA'],
@@ -315,17 +328,164 @@ export class WorkerImportService {
         avisos,
       });
     });
-    return { validos, completar, observaciones, total: filas.length };
+    const comparacion = await this.compararPadron(filas, leidos);
+    if (comparacion.observacion !== null) {
+      observaciones.unshift(comparacion.observacion);
+    }
+    return {
+      validos,
+      completar,
+      observaciones,
+      total: filas.length,
+      padron: comparacion.padron,
+      cesar: comparacion.cesar,
+      reaparecen: comparacion.reaparecen,
+      documentosPadron: comparacion.documentosPadron,
+    };
+  }
+
+  private async compararPadron(filas: FilaLeida[], leidos: DocumentoLeido[]): Promise<ComparacionPadron> {
+    const encabezados = filas[0] ?? {};
+    if (!COLUMNAS_PADRON.every((columna) => columna in encabezados)) {
+      return { padron: false, cesar: [], reaparecen: [], documentosPadron: [], observacion: null };
+    }
+    const documentosPadron = [...new Set(leidos.map((item) => claveDocumento(item.tipo, item.numero)))];
+    const enPadron = new Set(documentosPadron);
+    const trabajadores = await this.prisma.trabajador.findMany({
+      select: {
+        id: true,
+        estado: true,
+        tipoDocIdentidad: true,
+        numeroDoc: true,
+        nombres: true,
+        apellidoPaterno: true,
+        apellidoMaterno: true,
+        vinculos: {
+          where: { actual: true },
+          take: 1,
+          select: {
+            fechaInicio: true,
+            fechaFin: true,
+            area: { select: { nombre: true } },
+            cargo: { select: { nombre: true } },
+            regimen: { select: { nombre: true } },
+          },
+        },
+      },
+      orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
+    });
+    const activos = trabajadores.filter((trabajador) => trabajador.estado === 'ACTIVO');
+    const figura = (trabajador: { tipoDocIdentidad: TipoDocImportacion; numeroDoc: string }) =>
+      enPadron.has(claveDocumento(trabajador.tipoDocIdentidad, trabajador.numeroDoc));
+    const reaparecen = trabajadores
+      .filter((trabajador) => trabajador.estado === 'CESADO' && figura(trabajador))
+      .map((trabajador) => `${trabajador.tipoDocIdentidad} ${trabajador.numeroDoc} - ${nombreTrabajador(trabajador)}`);
+    if (activos.filter(figura).length * 2 < activos.length) {
+      return {
+        padron: true,
+        cesar: [],
+        reaparecen,
+        documentosPadron,
+        observacion: 'El archivo no parece el padrón completo: contiene menos de la mitad del personal activo. No se propone ningún cese.',
+      };
+    }
+    const hoy = hoyEnLima();
+    const cesar: RetireCandidateDto[] = [];
+    for (const trabajador of activos) {
+      const vinculo = trabajador.vinculos.at(0);
+      if (figura(trabajador) || vinculo === undefined || vinculo.fechaFin !== null || aTexto(vinculo.fechaInicio) > hoy) {
+        continue;
+      }
+      cesar.push({
+        trabajadorId: trabajador.id,
+        tipoDocIdentidad: trabajador.tipoDocIdentidad,
+        numeroDoc: trabajador.numeroDoc,
+        nombre: nombreTrabajador(trabajador),
+        area: vinculo.area.nombre,
+        cargo: vinculo.cargo.nombre,
+        regimen: vinculo.regimen.nombre,
+        fechaIngreso: aTexto(vinculo.fechaInicio),
+      });
+    }
+    return { padron: true, cesar, reaparecen, documentosPadron, observacion: null };
+  }
+
+  private async cesarAusentes(
+    transaccion: Prisma.TransactionClient,
+    ids: string[],
+    documentosPadron: string[],
+    sesion: SesionActiva,
+    cliente: DatosCliente,
+  ): Promise<number> {
+    if (ids.length === 0) {
+      return 0;
+    }
+    const unicos = [...new Set(ids)];
+    await transaccion.$queryRaw`SELECT id FROM trabajador WHERE id IN (${Prisma.join(unicos.map((id) => Prisma.sql`${id}::uuid`))}) FOR UPDATE`;
+    const enPadron = new Set(documentosPadron);
+    const hoy = hoyEnLima();
+    const trabajadores = await transaccion.trabajador.findMany({
+      where: { id: { in: unicos } },
+      select: {
+        id: true,
+        estado: true,
+        tipoDocIdentidad: true,
+        numeroDoc: true,
+        vinculos: { where: { actual: true }, take: 1, select: { id: true, fechaInicio: true, fechaFin: true } },
+      },
+    });
+    const vigentes = trabajadores.filter((trabajador) => {
+      const vinculo = trabajador.vinculos.at(0);
+      return (
+        trabajador.estado === 'ACTIVO' &&
+        !enPadron.has(claveDocumento(trabajador.tipoDocIdentidad, trabajador.numeroDoc)) &&
+        vinculo !== undefined &&
+        vinculo.fechaFin === null &&
+        aTexto(vinculo.fechaInicio) <= hoy
+      );
+    });
+    if (vigentes.length !== unicos.length) {
+      throw new ConflictException('El estado de algunos trabajadores cambió. Vuelve a validar el archivo.');
+    }
+    for (const trabajador of vigentes) {
+      const vinculo = trabajador.vinculos.at(0);
+      if (vinculo === undefined) {
+        continue;
+      }
+      await transaccion.vinculo.update({ where: { id: vinculo.id }, data: { fechaFin: aFecha(hoy), motivoFin: 'OTRA_CAUSA' } });
+      await transaccion.trabajador.update({
+        where: { id: trabajador.id },
+        data: { estado: 'CESADO', movimientoActual: 'SIN_MOVIMIENTO', movimientoFecha: null },
+      });
+      await this.auditoria.registrar(
+        {
+          accion: 'VINCULO_FINALIZAR',
+          entidad: 'vinculo',
+          entidadId: vinculo.id,
+          trabajadorId: trabajador.id,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { motivo: 'OTRA_CAUSA', fechaCese: hoy, origen: 'padron', observacion: OBSERVACION_CESE_PADRON },
+        },
+        transaccion,
+      );
+    }
+    return vigentes.length;
   }
 
   async importar(
     filas: ImportRowDto[],
     completar: FormationImportDto[],
+    cesar: string[],
+    documentosPadron: string[],
     sesion: SesionActiva,
     cliente: DatosCliente,
   ): Promise<ImportResultDto> {
-    if (filas.length === 0 && completar.length === 0) {
-      throw new ConflictException('No hay trabajadores para importar ni datos de formación para completar');
+    if (filas.length === 0 && completar.length === 0 && cesar.length === 0) {
+      throw new ConflictException('No hay trabajadores para importar, datos de formación para completar ni ceses por registrar');
+    }
+    if (cesar.length > 0 && documentosPadron.length === 0) {
+      throw new ConflictException('Para cesar a quienes no figuran se necesita el padrón INFORHUS. Vuelve a validar el archivo.');
     }
     const fueraDeCatalogo = completar.find(
       (item) =>
@@ -492,17 +652,18 @@ export class WorkerImportService {
               );
               completados++;
             }
+            const cesados = await this.cesarAusentes(transaccion, cesar, documentosPadron, sesion, cliente);
             await this.auditoria.registrar(
               {
                 accion: 'TRABAJADORES_IMPORTAR',
                 entidad: 'trabajador',
                 usuarioId: sesion.usuarioId,
                 cliente,
-                detalle: { importados: filas.length, completados, catalogosCreados },
+                detalle: { importados: filas.length, completados, catalogosCreados, cesados },
               },
               transaccion,
             );
-            return { importados: filas.length, completados, catalogosCreados };
+            return { importados: filas.length, completados, catalogosCreados, cesados };
           },
           { timeout: TIEMPO_TRANSACCION_MS, maxWait: 10000 },
         ),
