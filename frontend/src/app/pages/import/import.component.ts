@@ -4,7 +4,7 @@ import type { Subscription } from 'rxjs';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
 import { TEXTO_MOTIVO_CESE, TEXTO_TIPO_PERSONAL, fechaCorta, hoy, tamanoLegible } from '../../core/labels';
-import type { FilaImportacion, ResultadoImportacion, VistaImportacion } from '../../core/models';
+import type { CeseImportacion, FilaImportacion, MotivoCese, ResultadoImportacion, VistaImportacion } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ImportService } from '../../services/import.service';
 
@@ -12,6 +12,8 @@ const TAMANO_MAXIMO = 5 * 1024 * 1024;
 const EXTENSIONES = /\.(csv|xlsx|xls)$/i;
 const POR_PAGINA = 50;
 const MAXIMO_BARRAS = 6;
+const MOTIVO_POR_DEFECTO: MotivoCese = 'OTRA_CAUSA';
+const MOTIVOS_PADRON: readonly MotivoCese[] = ['RENUNCIA', 'FIN_CONTRATO', 'FALLECIMIENTO', 'JUBILACION', 'DESTITUCION', 'OTRA_CAUSA'];
 
 const PLANTILLA = [
   'dni;apellido_paterno;apellido_materno;nombres;tipo_personal;regimen;area;cargo;estado;fecha_ingreso;fecha_cese;motivo_cese',
@@ -88,12 +90,26 @@ export class ImportComponent {
   protected readonly busqueda = signal('');
   protected readonly limite = signal(POR_PAGINA);
   protected readonly elegidos = signal<ReadonlySet<string>>(new Set());
+  protected readonly motivos = signal<ReadonlyMap<string, MotivoCese>>(new Map());
+  protected readonly motivosCese = MOTIVOS_PADRON;
   protected readonly hoy = hoy;
 
-  protected readonly porCesar = computed(() => {
+  protected readonly ceses = computed<CeseImportacion[]>(() => {
     const elegidos = this.elegidos();
-    return (this.vista()?.cesar ?? []).filter((candidato) => elegidos.has(candidato.trabajadorId)).length;
+    const motivos = this.motivos();
+    return (this.vista()?.cesar ?? [])
+      .filter((candidato) => elegidos.has(candidato.trabajadorId))
+      .map((candidato) => ({ trabajadorId: candidato.trabajadorId, motivo: motivos.get(candidato.trabajadorId) ?? MOTIVO_POR_DEFECTO }));
   });
+
+  protected readonly porCesar = computed(() => this.ceses().length);
+
+  protected readonly cesesPorMotivo = computed(() =>
+    MOTIVOS_PADRON.map((motivo) => ({
+      motivo,
+      cantidad: this.ceses().filter((cese) => cese.motivo === motivo).length,
+    })).filter((grupo) => grupo.cantidad > 0),
+  );
 
   protected readonly formato = computed(() => {
     const archivo = this.archivo();
@@ -245,6 +261,22 @@ export class ImportComponent {
     });
   }
 
+  protected motivoDe(trabajadorId: string): MotivoCese {
+    return this.motivos().get(trabajadorId) ?? MOTIVO_POR_DEFECTO;
+  }
+
+  protected elegirMotivo(trabajadorId: string, evento: Event): void {
+    if (!(evento.target instanceof HTMLSelectElement)) {
+      return;
+    }
+    const elegido = evento.target.value;
+    const motivo = MOTIVOS_PADRON.find((valor) => valor === elegido);
+    if (motivo === undefined) {
+      return;
+    }
+    this.motivos.update((actual) => new Map(actual).set(trabajadorId, motivo));
+  }
+
   protected marcarTodos(marcar: boolean): void {
     this.elegidos.set(new Set(marcar ? (this.vista()?.cesar ?? []).map((candidato) => candidato.trabajadorId) : []));
   }
@@ -260,6 +292,7 @@ export class ImportComponent {
     this.archivo.set(null);
     this.vista.set(null);
     this.elegidos.set(new Set());
+    this.motivos.set(new Map());
     this.subida.set(null);
     this.error.set(null);
     this.busqueda.set('');
@@ -273,8 +306,7 @@ export class ImportComponent {
 
   protected async importar(): Promise<void> {
     const vista = this.vista();
-    const elegidos = this.elegidos();
-    const cesar = vista === null ? [] : vista.cesar.filter((candidato) => elegidos.has(candidato.trabajadorId)).map((candidato) => candidato.trabajadorId);
+    const cesar = this.ceses();
     if (vista === null || (vista.validos.length === 0 && vista.completar.length === 0 && cesar.length === 0) || this.importando()) {
       return;
     }
@@ -321,6 +353,7 @@ export class ImportComponent {
         } else {
           this.vista.set(avance.vista);
           this.elegidos.set(new Set(avance.vista.cesar.map((candidato) => candidato.trabajadorId)));
+          this.motivos.set(new Map());
           this.fase.set('revisar');
         }
       },
