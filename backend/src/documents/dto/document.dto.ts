@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { DocumentTypeDto, SectionFieldDto } from '../../catalogs/dto/catalog.dto';
 
 export const NIVELES_ACCESO = ['NORMAL', 'RESTRINGIDO', 'MUY_RESTRINGIDO'] as const;
-export const ESTADOS_DOCUMENTO = ['PROCESANDO', 'DISPONIBLE', 'ERROR', 'ANULADO'] as const;
+export const ESTADOS_DOCUMENTO = ['PROCESANDO', 'DISPONIBLE', 'ERROR', 'ANULADO', 'SIN_ARCHIVO'] as const;
 
 export type NivelAccesoValor = (typeof NIVELES_ACCESO)[number];
 export type EstadoDocumentoValor = (typeof ESTADOS_DOCUMENTO)[number];
@@ -124,6 +124,9 @@ export class DocumentDto {
 
   @ApiProperty()
   editable: boolean;
+
+  @ApiProperty({ description: 'Registrado sin PDF: se le puede adjuntar el archivo' })
+  adjuntable: boolean;
 
   @ApiProperty({ type: [FileVersionDto] })
   versiones: FileVersionDto[];
