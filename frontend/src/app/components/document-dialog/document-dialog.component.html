@@ -30,7 +30,15 @@
         @if (doc.motivoAnulacion; as motivo) {
           <p class="aviso sensible">Anulado: {{ motivo }}</p>
         }
-        @if (accionPendiente() !== null && doc.estado !== 'DISPONIBLE') {
+        @if (doc.estado === 'SIN_ARCHIVO') {
+          <p class="aviso sensible">
+            Registrado sin PDF: sus datos ya cuentan en el historial laboral, pero el legajo aún no tiene el documento.
+            @if (doc.adjuntable) {
+              Adjunta el PDF cuando lo tengas.
+            }
+          </p>
+        }
+        @if (accionPendiente() !== null && doc.estado !== 'DISPONIBLE' && doc.estado !== 'SIN_ARCHIVO') {
           <p class="aviso info">Cuando el PDF termine de procesarse podrás confirmarlo desde aquí.</p>
         }
 
@@ -272,6 +280,13 @@
         </form>
       }
 
+      @case ('adjuntar') {
+        <form id="formulario-adjunto" class="formulario" (submit)="$event.preventDefault(); adjuntar()" novalidate>
+          <p class="aviso info">Elige el PDF de este documento. Se optimiza igual que cualquier PDF y el documento queda registrado.</p>
+          <app-pdf-picker idCampo="adjunto-archivo" [(archivo)]="archivo" [progreso]="progreso()" [deshabilitado]="ocupado()" />
+        </form>
+      }
+
       @case ('anular') {
         <form id="formulario-anulacion" class="formulario" (submit)="$event.preventDefault(); anular()" novalidate>
           <p class="aviso sensible">
@@ -411,6 +426,9 @@
               <button type="button" class="boton chico peligro" (click)="cambiarModo('eliminar')">Eliminar</button>
             }
           </div>
+          @if (doc.adjuntable) {
+            <button type="button" class="boton" (click)="cambiarModo('adjuntar')">Adjuntar PDF</button>
+          }
           @if (doc.reintentable && sesion.tiene('documentos.subir')) {
             <button type="button" class="boton" (click)="reintentar()" [disabled]="ocupado()">Reintentar</button>
           }
@@ -424,7 +442,7 @@
               </button>
             }
             @case ('reingreso') {
-              <button type="button" class="boton principal" (click)="cambiarModo('reingreso')" [disabled]="doc.estado !== 'DISPONIBLE'">
+              <button type="button" class="boton principal" (click)="cambiarModo('reingreso')" [disabled]="doc.estado !== 'DISPONIBLE' && doc.estado !== 'SIN_ARCHIVO'">
                 Confirmar reingreso laboral
               </button>
             }
@@ -459,6 +477,12 @@
           <button type="button" class="boton" (click)="volver()" [disabled]="ocupado()">Cancelar</button>
           <button type="submit" form="formulario-reemplazo" class="boton principal" [disabled]="ocupado()" [attr.aria-busy]="ocupado()">
             {{ progreso() !== null ? 'Subiendo' : ocupado() ? 'Guardando' : 'Confirmar reemplazo' }}
+          </button>
+        }
+        @case ('adjuntar') {
+          <button type="button" class="boton" (click)="volver()" [disabled]="ocupado()">Cancelar</button>
+          <button type="submit" form="formulario-adjunto" class="boton principal" [disabled]="ocupado()" [attr.aria-busy]="ocupado()">
+            {{ progreso() !== null ? 'Subiendo' : ocupado() ? 'Guardando' : 'Adjuntar PDF' }}
           </button>
         }
         @case ('anular') {
