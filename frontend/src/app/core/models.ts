@@ -436,7 +436,7 @@ export interface DatosFamiliar {
 }
 
 export type NivelAcceso = 'NORMAL' | 'RESTRINGIDO' | 'MUY_RESTRINGIDO';
-export type EstadoDocumento = 'PROCESANDO' | 'DISPONIBLE' | 'ERROR' | 'ANULADO';
+export type EstadoDocumento = 'PROCESANDO' | 'DISPONIBLE' | 'ERROR' | 'ANULADO' | 'SIN_ARCHIVO';
 export type ValorCampo = string | number | null;
 
 export interface VersionArchivo {
@@ -474,6 +474,7 @@ export interface Documento {
   motivoModificacion: string | null;
   reintentable: boolean;
   editable: boolean;
+  adjuntable: boolean;
   versiones: VersionArchivo[];
   vinculoId: string | null;
   confirmadoPor: string | null;
