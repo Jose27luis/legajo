@@ -31,6 +31,7 @@ function documento(cambios: Partial<Documento>): Documento {
     motivoModificacion: null,
     reintentable: false,
     editable: true,
+    adjuntable: false,
     versiones: [],
     vinculoId: null,
     confirmadoPor: null,
