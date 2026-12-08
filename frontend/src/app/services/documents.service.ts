@@ -37,8 +37,14 @@ export class DocumentsService {
     return firstValueFrom(this.http.get<Legajo>(`/api/workers/${trabajadorId}/legajo`));
   }
 
-  registrar(trabajadorId: string, subidaId: string, datos: DatosDocumento, vinculoId: string | null = null): Promise<Documento> {
-    return firstValueFrom(this.http.post<Documento>(`/api/workers/${trabajadorId}/documents`, { ...datos, subidaId, vinculoId }));
+  registrar(trabajadorId: string, subidaId: string | null, datos: DatosDocumento, vinculoId: string | null = null): Promise<Documento> {
+    return firstValueFrom(
+      this.http.post<Documento>(`/api/workers/${trabajadorId}/documents`, { ...datos, subidaId, vinculoId, sinArchivo: subidaId === null }),
+    );
+  }
+
+  adjuntar(id: string, subidaId: string): Promise<Documento> {
+    return firstValueFrom(this.http.post<Documento>(`/api/documents/${id}/attach`, { subidaId }));
   }
 
   async simular(trabajadorId: string, datos: DatosDocumento, vinculoId: string | null = null): Promise<string[]> {
