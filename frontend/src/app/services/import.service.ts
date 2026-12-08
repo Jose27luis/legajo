@@ -1,7 +1,7 @@
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, map, type Observable } from 'rxjs';
-import type { FilaImportacion, FormacionImportacion, ResultadoImportacion, VistaImportacion } from '../core/models';
+import type { CeseImportacion, FilaImportacion, FormacionImportacion, ResultadoImportacion, VistaImportacion } from '../core/models';
 
 const BASE = '/api/workers/import';
 
@@ -33,7 +33,7 @@ export class ImportService {
   importar(
     filas: FilaImportacion[],
     completar: FormacionImportacion[],
-    cesar: string[],
+    cesar: CeseImportacion[],
     documentosPadron: string[],
   ): Promise<ResultadoImportacion> {
     return firstValueFrom(this.http.post<ResultadoImportacion>(BASE, { filas, completar, cesar, documentosPadron }));
