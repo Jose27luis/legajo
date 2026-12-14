@@ -13,12 +13,14 @@ import { IconComponent, type NombreIcono } from '../icon/icon.component';
 import { MovementDialogComponent } from '../movement-dialog/movement-dialog.component';
 import { ToastComponent } from '../toast/toast.component';
 
+type Requisito = string | null | ((sesion: SessionService) => boolean);
+
 interface EnlaceMenu {
   ruta: string;
   etiqueta: string;
   icono: NombreIcono;
   exacto: boolean;
-  permiso: string | null;
+  permiso: Requisito;
   activoEn: RegExp | null;
 }
 
@@ -31,7 +33,7 @@ function enlace(
   ruta: string,
   etiqueta: string,
   icono: NombreIcono,
-  permiso: string | null,
+  permiso: Requisito,
   exacto = false,
   activoEn: RegExp | null = null,
 ): EnlaceMenu {
@@ -39,18 +41,26 @@ function enlace(
 }
 
 const RUTA_LEGAJO = /^\/workers\/(?!import)[^/]+/;
+const RUTA_MI_ARCHIVO = /^\/archive\/[^/]+/;
 
 const MENU: readonly GrupoMenu[] = [
   {
     titulo: 'Menú principal',
     enlaces: [
-      enlace('/', 'Panel principal', 'inicio', null, true),
+      enlace('/', 'Panel principal', 'inicio', (sesion) => sesion.usaLegajos(), true),
       enlace('/workers', 'Trabajadores', 'personal', 'personal.ver', true),
       enlace('/legajos', 'Legajos digitales', 'legajo', 'personal.ver', true, RUTA_LEGAJO),
       enlace('/search', 'Buscar documentos', 'buscar', 'documentos.ver'),
       enlace('/alerts', 'Alertas de vencimiento', 'alerta', 'reportes.ver'),
       enlace('/import', 'Importar Excel / CSV', 'carga', 'personal.editar'),
       enlace('/bulk-upload', 'Carga masiva de PDF', 'carga', 'carga_masiva.usar'),
+    ],
+  },
+  {
+    titulo: 'Archivo documental',
+    enlaces: [
+      enlace('/my-archive', 'Mi archivo', 'legajo', (sesion) => sesion.miArchivo() !== null, false, RUTA_MI_ARCHIVO),
+      enlace('/archive', 'Archivo de mi unidad', 'personal', (sesion) => sesion.veArchivo(), true),
     ],
   },
   {
@@ -160,7 +170,7 @@ export class LayoutComponent {
   protected readonly grupos = computed<GrupoMenu[]>(() =>
     MENU.map((grupo) => ({
       titulo: grupo.titulo,
-      enlaces: grupo.enlaces.filter((item) => item.permiso === null || this.sesion.tiene(item.permiso)),
+      enlaces: grupo.enlaces.filter((item) => this.cumple(item.permiso)),
     })).filter((grupo) => grupo.enlaces.length > 0),
   );
 
@@ -184,7 +194,17 @@ export class LayoutComponent {
   }
 
   protected activoPorRuta(item: EnlaceMenu): boolean {
-    return item.activoEn !== null && item.activoEn.test(this.ruta());
+    if (item.activoEn === null || !item.activoEn.test(this.ruta())) {
+      return false;
+    }
+    return item.ruta !== '/my-archive' || this.ruta() === `/archive/${this.sesion.miArchivo() ?? ''}`;
+  }
+
+  private cumple(requisito: Requisito): boolean {
+    if (requisito === null) {
+      return true;
+    }
+    return typeof requisito === 'string' ? this.sesion.tiene(requisito) : requisito(this.sesion);
   }
 
   protected alternarContraido(): void {
