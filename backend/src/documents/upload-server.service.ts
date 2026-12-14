@@ -6,6 +6,7 @@ import { ENTORNO, type Entorno } from '../environment/environment';
 import { SessionService } from '../auth/session.service';
 import { NOMBRE_COOKIE_SESION, type SesionActiva } from '../common/session';
 import { rutaSubida } from './document-queue';
+import { PERMISO_ARCHIVO_GESTIONAR } from '../archive/archive-scope';
 
 const VEINTICUATRO_HORAS_MS = 24 * 60 * 60 * 1000;
 const FIRMA_PDF = '%PDF-';
@@ -96,7 +97,7 @@ export class UploadServerService {
     if (sesion === null) {
       throw new ErrorSubida(401, 'Tu sesión terminó. Vuelve a iniciar sesión.');
     }
-    if (sesion.debeCambiarClave || !sesion.permisos.includes('documentos.subir')) {
+    if (sesion.debeCambiarClave || !(sesion.permisos.includes('documentos.subir') || sesion.permisos.includes(PERMISO_ARCHIVO_GESTIONAR) || sesion.moduloArchivo)) {
       throw new ErrorSubida(403, 'No tienes permiso para subir documentos');
     }
     return sesion;
