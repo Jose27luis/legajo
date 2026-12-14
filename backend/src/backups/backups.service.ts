@@ -67,6 +67,7 @@ const ENCABEZADO_INDICE = [
 ];
 const CARPETA_LEGAJOS = 'legajos';
 const CARPETA_SIN_REGISTRO = 'sin_registro';
+const CARPETA_ARCHIVO_DOCUMENTAL = 'archivo_documental';
 const BOM_UTF8 = Buffer.from([0xef, 0xbb, 0xbf]);
 const LARGO_NOMBRE = 150;
 const CARACTERES_PROHIBIDOS = /[\\/:*?"<>|\p{Cc}]+/gu;
@@ -379,6 +380,48 @@ export class BackupsService implements OnModuleDestroy {
           documento.numero ?? '',
           aTextoOpcional(documento.fechaEmision) ?? '',
           String(archivo.version),
+        ],
+      });
+    }
+    const pdfsArchivo = await this.prisma.archivoDocumentoPdf.findMany({
+      select: {
+        id: true,
+        ruta: true,
+        version: true,
+        nombreOriginal: true,
+        archivoDocumento: {
+          select: {
+            archivoActualId: true,
+            categoria: true,
+            numero: true,
+            fechaEmision: true,
+            trabajador: { select: { numeroDoc: true, nombres: true, apellidoPaterno: true, apellidoMaterno: true } },
+          },
+        },
+      },
+      orderBy: [{ creadoEn: 'asc' }, { version: 'asc' }],
+    });
+    for (const pdf of pdfsArchivo) {
+      const documento = pdf.archivoDocumento;
+      const carpeta = [CARPETA_ARCHIVO_DOCUMENTAL, carpetaTrabajador(documento.trabajador), documento.categoria.toLowerCase()].join('/');
+      const base = nombreOriginal(pdf.nombreOriginal) ?? slug(documento.numero, 80);
+      const sufijo = pdf.id === documento.archivoActualId ? '' : ` (v${pdf.version})`;
+      const propuesto = `${carpeta}/${base}${sufijo}`;
+      const repeticion = (usados.get(propuesto) ?? 0) + 1;
+      usados.set(propuesto, repeticion);
+      const nombre = `${propuesto}${repeticion === 1 ? '' : ` (${repeticion})`}.pdf`;
+      conocidos.set(pdf.ruta, {
+        nombre,
+        fila: [
+          nombre,
+          pdf.ruta,
+          documento.trabajador.numeroDoc,
+          nombreTrabajador(documento.trabajador),
+          CARPETA_ARCHIVO_DOCUMENTAL,
+          documento.categoria,
+          documento.numero,
+          documento.fechaEmision.toISOString().slice(0, 10),
+          String(pdf.version),
         ],
       });
     }
