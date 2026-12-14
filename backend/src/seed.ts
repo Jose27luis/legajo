@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
 import { z } from 'zod';
 import { PrismaClient, type Prisma } from './generated/prisma/client';
+import { ROL_TRABAJADOR } from './common/roles';
 import { CARGOS_INSTITUCIONALES, ESTABLECIMIENTOS, MICROREDES, SEDE_DIRESA, SIN_MICRORED, UNIDADES_DIRESA } from './organization-catalogs';
 import { REGIMENES, REQUISITOS, SECCIONES, SECCIONES_RESTRINGIDAS_POR_ROL, TIPOS_DOCUMENTO } from './seed-catalogs';
 
@@ -40,6 +41,8 @@ const PERMISOS: ReadonlyArray<{ codigo: string; modulo: string; descripcion: str
   { codigo: 'reportes.exportar', modulo: 'reportes', descripcion: 'Exportar reportes' },
   { codigo: 'auditoria.ver', modulo: 'auditoria', descripcion: 'Consultar la auditoría' },
   { codigo: 'backup.gestionar', modulo: 'backup', descripcion: 'Administrar copias de seguridad' },
+  { codigo: 'archivo.ver', modulo: 'archivo', descripcion: 'Ver el archivo documental de cualquier trabajador' },
+  { codigo: 'archivo.gestionar', modulo: 'archivo', descripcion: 'Registrar, corregir, anular y dar seguimiento en cualquier archivo documental' },
 ];
 
 const ROLES: ReadonlyArray<{ nombre: string; descripcion: string; permisos: readonly string[] }> = [
@@ -69,6 +72,11 @@ const ROLES: ReadonlyArray<{ nombre: string; descripcion: string; permisos: read
     nombre: 'Consulta',
     descripcion: 'Solo lectura',
     permisos: ['personal.ver', 'documentos.ver', 'documentos.descargar', 'reportes.ver', 'reportes.exportar'],
+  },
+  {
+    nombre: ROL_TRABAJADOR,
+    descripcion: 'Solo su archivo documental y el de las unidades que se le asignen',
+    permisos: [],
   },
 ];
 
@@ -223,6 +231,12 @@ async function sembrar(): Promise<void> {
           },
         });
       }
+
+      const rolAdministrador = await transaccion.rol.findUniqueOrThrow({ where: { nombre: 'Administrador' } });
+      await transaccion.rolPermiso.createMany({
+        data: PERMISOS.map((permiso) => ({ rolId: rolAdministrador.id, permisoCodigo: permiso.codigo })),
+        skipDuplicates: true,
+      });
 
       if ((await transaccion.usuario.count()) > 0) {
         return;
