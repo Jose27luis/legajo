@@ -1,0 +1,371 @@
+.pagina {
+  display: grid;
+  gap: 16px;
+}
+
+.carga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera {
+  display: grid;
+  gap: 14px;
+}
+
+.fila-titulo,
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  font-size: 24px;
+  font-variation-settings: 'wdth' 112;
+}
+
+h2 {
+  font-size: 17px;
+}
+
+.nombre {
+  margin-top: 4px;
+  color: var(--tinta-media);
+  font-weight: 650;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea-suave);
+}
+
+.datos dt,
+.campos-doc dt {
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.datos dd,
+.campos-doc dd {
+  margin: 2px 0 0;
+  color: var(--tinta);
+  font-size: 13.5px;
+}
+
+.secciones-archivo {
+  display: grid;
+  gap: 10px;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #3f7590 40%, var(--linea));
+  border-radius: 12px;
+  background: var(--hoja);
+  box-shadow: var(--sombra-panel);
+}
+
+.lista li + li {
+  border-top: 1px solid var(--linea-suave);
+}
+
+.seccion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.seccion:hover,
+.seccion:focus-visible {
+  background: var(--superficie-hover);
+}
+
+.icono {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 30px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #3f7590 14%, var(--hoja));
+  color: #3f7590;
+}
+
+.titulo {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.cuenta {
+  color: var(--tinta-media);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.flecha {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detalle {
+  display: grid;
+  gap: 14px;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pestanas {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.pestanas button {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tinta-media);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pestanas button.activa {
+  border-bottom-color: var(--primario);
+  color: var(--primario-oscuro);
+}
+
+.buscador {
+  display: flex;
+  gap: 10px;
+}
+
+.campo-busqueda {
+  position: relative;
+  flex: 1;
+}
+
+.campo-busqueda svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 1.8;
+  transform: translateY(-50%);
+}
+
+.campo-busqueda input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px 0 38px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-control);
+  background: var(--hoja);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.campo-busqueda input:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.cuenta-filtros {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primario);
+  color: var(--sobre-color);
+  font-size: 12px;
+}
+
+.pie-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--tinta-suave);
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--primario-borde);
+  border-radius: 999px;
+  background: var(--primario-tenue);
+  color: var(--primario-texto);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.documentos {
+  display: grid;
+  gap: 10px;
+}
+
+.documento {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-panel);
+  background: var(--hoja);
+}
+
+.documento.resolucion {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+}
+
+.documento.anulado {
+  opacity: 0.7;
+}
+
+.principal {
+  display: grid;
+  gap: 8px;
+}
+
+.linea {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.documento h3 {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.documento.anulado h3 {
+  text-decoration: line-through;
+}
+
+.meta {
+  color: var(--tinta-media);
+  font-size: 13px;
+}
+
+.campos-doc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.observaciones {
+  color: var(--tinta-media);
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.lateral {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--linea-suave);
+}
+
+.lateral h4 {
+  font-size: 13.5px;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.resumen div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--superficie-suave);
+}
+
+.resumen span {
+  color: var(--tinta-suave);
+  font-size: 11.5px;
+}
+
+.resumen strong {
+  font-size: 13px;
+}
+
+label.boton {
+  position: relative;
+}
+
+label.boton.ocupado {
+  cursor: progress;
+}
+
+.vacio {
+  padding: 26px 14px;
+  border: 1px dashed var(--linea-fuerte);
+  border-radius: var(--radio-panel);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.ayuda-filtros {
+  margin-bottom: 12px;
+  color: var(--tinta-media);
+}
+
+@media (max-width: 760px) {
+  .documento.resolucion {
+    grid-template-columns: 1fr;
+  }
+
+  .lateral {
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: 0;
+    border-top: 1px solid var(--linea-suave);
+  }
+}
