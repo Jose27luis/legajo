@@ -33,6 +33,7 @@ export interface Usuario {
   moduloArchivo: boolean;
   trabajador: { id: string; nombre: string; numeroDoc: string } | null;
   areasArchivo: { id: number; nombre: string }[];
+  archivoCompleto: boolean;
 }
 
 export interface DatosUsuario {
