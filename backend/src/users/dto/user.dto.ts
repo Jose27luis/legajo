@@ -55,6 +55,9 @@ export class UserDto {
 
   @ApiProperty({ type: () => [ArchiveAreaDto] })
   areasArchivo: ArchiveAreaDto[];
+
+  @ApiProperty({ description: 'Su rol le da acceso al archivo documental de todo el personal' })
+  archivoCompleto: boolean;
 }
 
 export class LinkedWorkerDto {
