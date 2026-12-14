@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogComponent } from '../../components/dialog/dialog.component';
-import { SearchSelectComponent, type OpcionBuscable } from '../../components/search-select/search-select.component';
+import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../components/search-select/search-select.component';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
+import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
 import { fechaHora, normalizarTexto } from '../../core/format';
-import type { ClaveTemporal, Rol, Usuario } from '../../core/models';
+import type { Area, ClaveTemporal, DatosUsuario, Rol, TrabajadorLote, Usuario } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
+import { CatalogsService } from '../../services/catalogs.service';
 import { UsersService } from '../../services/users.service';
+import { WorkersService } from '../../services/workers.service';
 
 type CampoUsuario = 'usuario' | 'nombreCompleto' | 'correo' | 'rolId';
 
@@ -19,7 +22,7 @@ interface Confirmacion {
 
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent],
+  imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.component.html',
   styleUrl: './users.component.css',
@@ -28,6 +31,8 @@ export class UsersComponent implements OnInit {
   private readonly servicio = inject(UsersService);
   private readonly avisos = inject(ToastService);
   private readonly sesion = inject(SessionService);
+  private readonly catalogos = inject(CatalogsService);
+  private readonly trabajadores = inject(WorkersService);
 
   protected readonly fechaHora = fechaHora;
   protected readonly usuarios = signal<Usuario[]>([]);
@@ -76,6 +81,22 @@ export class UsersComponent implements OnInit {
     rolId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
+  protected readonly moduloLegajos = signal(true);
+  protected readonly moduloArchivo = signal(false);
+  protected readonly trabajadorArchivo = signal<TrabajadorLote | null>(null);
+  protected readonly areasArchivo = signal<number[]>([]);
+  protected readonly areas = signal<Area[]>([]);
+  protected readonly opcionesArea = computed<OpcionBuscable[]>(() => {
+    const elegidas = new Set(this.areasArchivo());
+    return this.areas()
+      .filter((area) => area.activo && !elegidas.has(area.id))
+      .map((area) => ({ valor: area.id, etiqueta: area.nombre, detalle: area.padreNombre }));
+  });
+  protected readonly areasElegidas = computed(() => {
+    const porId = new Map(this.areas().map((area) => [area.id, area]));
+    return this.areasArchivo().map((id) => ({ id, nombre: porId.get(id)?.nombre ?? `Unidad ${id}`, padre: porId.get(id)?.padreNombre ?? null }));
+  });
+
   protected readonly claveGenerada = signal<ClaveTemporal | null>(null);
   protected readonly copiada = signal(false);
 
@@ -90,9 +111,10 @@ export class UsersComponent implements OnInit {
     this.cargando.set(true);
     this.errorCarga.set(null);
     try {
-      const [usuarios, roles] = await Promise.all([this.servicio.listar(), this.servicio.listarRoles()]);
+      const [usuarios, roles, areas] = await Promise.all([this.servicio.listar(), this.servicio.listarRoles(), this.catalogos.areas()]);
       this.usuarios.set(usuarios);
       this.roles.set(roles);
+      this.areas.set(areas);
     } catch (error: unknown) {
       this.errorCarga.set(mensajeDeError(error));
     } finally {
@@ -116,7 +138,62 @@ export class UsersComponent implements OnInit {
     this.errorFormulario.set(null);
     this.formulario.reset({ usuario: '', nombreCompleto: '', correo: '', rolId: operador?.id ?? '' });
     this.formulario.controls.usuario.enable();
+    this.ponerModulos(true, false, null, []);
     this.formularioAbierto.set(true);
+  }
+
+  protected alternarLegajos(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.ponerModulos(evento.target.checked, this.moduloArchivo(), this.trabajadorArchivo(), this.areasArchivo());
+    }
+  }
+
+  protected alternarArchivo(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.moduloArchivo.set(evento.target.checked);
+    }
+  }
+
+  protected async elegirTrabajador(trabajador: TrabajadorLote | null): Promise<void> {
+    this.trabajadorArchivo.set(trabajador);
+    if (trabajador === null || this.areasArchivo().length > 0) {
+      return;
+    }
+    try {
+      const detalle = await this.trabajadores.obtener(trabajador.id);
+      const vigente = detalle.vinculos.find((vinculo) => vinculo.actual);
+      if (vigente !== undefined && this.trabajadorArchivo()?.id === trabajador.id && this.areasArchivo().length === 0) {
+        this.areasArchivo.set([vigente.area.id]);
+      }
+    } catch {
+      return;
+    }
+  }
+
+  protected agregarArea(valor: ValorOpcion): void {
+    if (typeof valor === 'number' && !this.areasArchivo().includes(valor)) {
+      this.areasArchivo.update((lista) => [...lista, valor]);
+    }
+  }
+
+  protected quitarArea(id: number): void {
+    this.areasArchivo.update((lista) => lista.filter((area) => area !== id));
+  }
+
+  protected modulos(usuario: Usuario): string {
+    return [usuario.moduloLegajos ? 'Legajos' : null, usuario.moduloArchivo ? 'Archivo documental' : null]
+      .filter((texto) => texto !== null)
+      .join(' · ');
+  }
+
+  private ponerModulos(legajos: boolean, archivo: boolean, trabajador: TrabajadorLote | null, areas: number[]): void {
+    this.moduloLegajos.set(legajos);
+    this.moduloArchivo.set(archivo);
+    this.trabajadorArchivo.set(trabajador);
+    this.areasArchivo.set(areas);
+    const rol = this.formulario.controls.rolId;
+    rol.setValidators(legajos ? [Validators.required] : []);
+    rol.updateValueAndValidity();
   }
 
   protected editar(usuario: Usuario): void {
@@ -126,9 +203,15 @@ export class UsersComponent implements OnInit {
       usuario: usuario.usuario,
       nombreCompleto: usuario.nombreCompleto,
       correo: usuario.correo,
-      rolId: usuario.rol.id,
+      rolId: usuario.moduloLegajos ? usuario.rol.id : '',
     });
     this.formulario.controls.usuario.disable();
+    this.ponerModulos(
+      usuario.moduloLegajos,
+      usuario.moduloArchivo,
+      usuario.trabajador === null ? null : { id: usuario.trabajador.id, nombre: usuario.trabajador.nombre, numeroDoc: usuario.trabajador.numeroDoc },
+      usuario.areasArchivo.map((area) => area.id),
+    );
     this.formularioAbierto.set(true);
   }
 
@@ -154,10 +237,27 @@ export class UsersComponent implements OnInit {
       this.errorFormulario.set('Revisa los campos marcados.');
       return;
     }
+    if (!this.moduloLegajos() && !this.moduloArchivo()) {
+      this.errorFormulario.set('Activa al menos un módulo.');
+      return;
+    }
+    if (this.moduloArchivo() && this.trabajadorArchivo() === null) {
+      this.errorFormulario.set('El archivo documental necesita el trabajador del padrón.');
+      return;
+    }
     this.guardando.set(true);
     this.errorFormulario.set(null);
     const { usuario, nombreCompleto, correo, rolId } = this.formulario.getRawValue();
-    const datos = { nombreCompleto: nombreCompleto.trim(), correo: correo.trim().toLowerCase(), rolId };
+    const archivo = this.moduloArchivo();
+    const datos: DatosUsuario = {
+      nombreCompleto: nombreCompleto.trim(),
+      correo: correo.trim().toLowerCase(),
+      rolId: this.moduloLegajos() ? rolId : null,
+      moduloLegajos: this.moduloLegajos(),
+      moduloArchivo: archivo,
+      trabajadorId: archivo ? (this.trabajadorArchivo()?.id ?? null) : null,
+      areasArchivo: archivo ? this.areasArchivo() : [],
+    };
     try {
       const actual = this.editando();
       if (actual === null) {
