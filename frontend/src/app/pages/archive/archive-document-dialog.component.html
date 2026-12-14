@@ -1,0 +1,147 @@
+<app-dialog
+  [abierto]="pedido() !== null"
+  [ancho]="true"
+  [titulo]="editando() === null ? 'Registrar documento' : 'Corregir documento'"
+  (cerrar)="alCerrar()"
+>
+  <form id="formulario-archivo" class="campos" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+    <div class="campo">
+      <label for="archivo-categoria">Tipo de documento <span class="obligatorio">*</span></label>
+      <select id="archivo-categoria" formControlName="categoria">
+        @for (categoria of categorias; track categoria) {
+          <option [value]="categoria">{{ textoCategoria[categoria] }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="archivo-procedencia">Procedencia <span class="obligatorio">*</span></label>
+      <select id="archivo-procedencia" formControlName="procedencia">
+        @for (procedencia of procedencias; track procedencia) {
+          <option [value]="procedencia">{{ textoProcedencia[procedencia] }}</option>
+        }
+      </select>
+    </div>
+
+    @if (conClase()) {
+      <div class="campo completo">
+        <label for="archivo-clase">Clase de documento <span class="obligatorio">*</span></label>
+        <select id="archivo-clase" formControlName="clase">
+          @for (clase of clases; track clase) {
+            <option [value]="clase">{{ textoClase[clase] }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="campo">
+      <label for="archivo-numero">Número de documento <span class="obligatorio">*</span></label>
+      <input id="archivo-numero" formControlName="numero" autocomplete="off" [attr.aria-invalid]="invalido('numero')" />
+    </div>
+    <div class="campo">
+      <label for="archivo-fecha">Fecha de emisión <span class="obligatorio">*</span></label>
+      <app-date-picker idCampo="archivo-fecha" formControlName="fechaEmision" [max]="hoy" [invalido]="invalido('fechaEmision')" />
+    </div>
+    <div class="campo completo">
+      <label for="archivo-asunto">Asunto <span class="obligatorio">*</span></label>
+      <input id="archivo-asunto" formControlName="asunto" autocomplete="off" [attr.aria-invalid]="invalido('asunto')" />
+    </div>
+    <div class="campo completo">
+      <label for="archivo-referencia">Referencia (opcional)</label>
+      <input
+        id="archivo-referencia"
+        formControlName="referencia"
+        autocomplete="off"
+        placeholder="Documento o antecedente de referencia"
+        [attr.aria-invalid]="invalido('referencia')"
+      />
+    </div>
+    <div class="campo">
+      <label for="archivo-remitente">Remitente (quien lo envía) <span class="obligatorio">*</span></label>
+      <input id="archivo-remitente" formControlName="remitente" autocomplete="off" [attr.aria-invalid]="invalido('remitente')" />
+    </div>
+    <div class="campo">
+      <label for="archivo-destinatario">Destinatario <span class="obligatorio">*</span></label>
+      <input id="archivo-destinatario" formControlName="destinatario" autocomplete="off" [attr.aria-invalid]="invalido('destinatario')" />
+    </div>
+
+    @if (esRequerimiento()) {
+      <div class="campo">
+        <label for="archivo-meta">Meta <span class="obligatorio">*</span></label>
+        <input id="archivo-meta" formControlName="meta" autocomplete="off" placeholder="Ej. 0032" [attr.aria-invalid]="invalido('meta')" />
+      </div>
+      <div class="campo">
+        <label for="archivo-monto">Monto total (S/) <span class="obligatorio">*</span></label>
+        <input
+          id="archivo-monto"
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          placeholder="0.00"
+          formControlName="monto"
+          [attr.aria-invalid]="invalido('monto')"
+        />
+      </div>
+    }
+
+    @if (esResolucion()) {
+      <div class="campo">
+        <label for="archivo-resolucion">Tipo de resolución <span class="obligatorio">*</span></label>
+        <select id="archivo-resolucion" formControlName="tipoResolucion">
+          @for (tipo of tiposResolucion; track tipo) {
+            <option [value]="tipo">{{ textoResolucion[tipo] }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="archivo-area">Agregar área notificada</label>
+        <app-search-select
+          idCampo="archivo-area"
+          [opciones]="opcionesArea()"
+          [seleccion]="null"
+          sugerencia="Elige del catálogo de dependencias"
+          (cambio)="agregarArea($event)"
+        />
+      </div>
+      <div class="completo notificadas">
+        <p class="subtitulo">Áreas notificadas</p>
+        @for (area of areasElegidas(); track area.id) {
+          <div class="fila-area">
+            <span>{{ area.nombre }}</span>
+            <button type="button" class="boton chico" (click)="quitarArea(area.id)">Quitar</button>
+          </div>
+        } @empty {
+          <p class="vacio">Todavía no agregaste áreas. El avance de cada notificación se marca en el seguimiento.</p>
+        }
+      </div>
+    }
+
+    @if (editando() === null) {
+      <div class="campo completo">
+        <label for="archivo-pdf">Archivo PDF <span class="obligatorio">*</span></label>
+        <app-pdf-picker
+          idCampo="archivo-pdf"
+          [(archivo)]="pdf"
+          [progreso]="progreso()"
+          [deshabilitado]="guardando()"
+          [invalido]="intentado() && pdf() === null"
+        />
+      </div>
+    }
+
+    <div class="campo completo">
+      <label for="archivo-observaciones">Observaciones</label>
+      <textarea id="archivo-observaciones" formControlName="observaciones" rows="3"></textarea>
+    </div>
+
+    @if (error(); as mensaje) {
+      <p class="aviso error completo" role="alert">{{ mensaje }}</p>
+    }
+  </form>
+  <ng-container pie>
+    <button type="button" class="boton" (click)="alCerrar()" [disabled]="guardando()">Cancelar</button>
+    <button type="submit" form="formulario-archivo" class="boton principal" [disabled]="guardando()" [attr.aria-busy]="guardando()">
+      {{ guardando() ? (progreso() !== null ? 'Subiendo PDF' : 'Guardando') : editando() === null ? 'Guardar documento' : 'Guardar cambios' }}
+    </button>
+  </ng-container>
+</app-dialog>
