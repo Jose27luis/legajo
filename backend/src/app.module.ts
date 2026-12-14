@@ -13,6 +13,7 @@ import { SearchModule } from './search/search.module';
 import { ReportsModule } from './reports/reports.module';
 import { BackupsModule } from './backups/backups.module';
 import { HeadshipsModule } from './headships/headships.module';
+import { ArchiveModule } from './archive/archive.module';
 import { HealthController } from './health/health.controller';
 
 @Module({
@@ -31,6 +32,7 @@ import { HealthController } from './health/health.controller';
     ReportsModule,
     BackupsModule,
     HeadshipsModule,
+    ArchiveModule,
   ],
   controllers: [HealthController],
 })
