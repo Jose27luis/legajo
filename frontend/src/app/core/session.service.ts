@@ -58,4 +58,17 @@ export class SessionService {
   tiene(permiso: string): boolean {
     return this.estado()?.permisos.includes(permiso) ?? false;
   }
+
+  veArchivo(): boolean {
+    return (this.estado()?.moduloArchivo ?? false) || this.tiene('archivo.ver') || this.tiene('archivo.gestionar');
+  }
+
+  miArchivo(): string | null {
+    const usuario = this.estado();
+    return usuario !== null && usuario.moduloArchivo ? usuario.trabajadorId : null;
+  }
+
+  usaLegajos(): boolean {
+    return this.estado()?.moduloLegajos ?? false;
+  }
 }
