@@ -7,6 +7,9 @@ export interface UsuarioSesion {
   permisos: string[];
   debeCambiarClave: boolean;
   ultimoAcceso: string | null;
+  moduloLegajos: boolean;
+  moduloArchivo: boolean;
+  trabajadorId: string | null;
 }
 
 export interface Rol {
@@ -26,17 +29,25 @@ export interface Usuario {
   debeCambiarClave: boolean;
   ultimoAcceso: string | null;
   creadoEn: string;
-}
-
-export interface ClaveTemporal {
-  usuario: Usuario;
-  claveTemporal: string;
+  moduloLegajos: boolean;
+  moduloArchivo: boolean;
+  trabajador: { id: string; nombre: string; numeroDoc: string } | null;
+  areasArchivo: { id: number; nombre: string }[];
 }
 
 export interface DatosUsuario {
   nombreCompleto: string;
   correo: string;
-  rolId: string;
+  rolId: string | null;
+  moduloLegajos: boolean;
+  moduloArchivo: boolean;
+  trabajadorId: string | null;
+  areasArchivo: number[];
+}
+
+export interface ClaveTemporal {
+  usuario: Usuario;
+  claveTemporal: string;
 }
 
 export interface NuevoUsuario extends DatosUsuario {
@@ -1019,4 +1030,101 @@ export interface PermisoRolSeccion {
 export interface PermisosSeccion {
   secciones: { numero: number; nombre: string }[];
   roles: PermisoRolSeccion[];
+}
+
+export type CategoriaArchivo = 'RESOLUCION' | 'INFORME' | 'MEMORANDO' | 'OFICIO' | 'ACTA' | 'OTRO';
+export type ProcedenciaArchivo = 'EMITIDO' | 'RECIBIDO';
+export type ClaseArchivo = 'NORMAL' | 'REQUERIMIENTO';
+export type TipoResolucion = 'RAR' | 'RDR';
+export type EstadoSeguimiento = 'PENDIENTE' | 'EN_PROCESO' | 'COMPLETADO';
+
+export interface NotificacionArchivo {
+  areaId: number;
+  area: string;
+  notificadaEn: string | null;
+}
+
+export interface SeguimientoArchivo {
+  entregadoEn: string | null;
+  archivadoEn: string | null;
+  enLegajoEn: string | null;
+  notificaciones: NotificacionArchivo[];
+  estado: EstadoSeguimiento;
+  completados: number;
+  total: number;
+}
+
+export interface DocumentoArchivo {
+  id: string;
+  trabajadorId: string;
+  categoria: CategoriaArchivo;
+  procedencia: ProcedenciaArchivo;
+  clase: ClaseArchivo | null;
+  numero: string;
+  fechaEmision: string;
+  asunto: string;
+  referencia: string | null;
+  remitente: string;
+  destinatario: string;
+  meta: string | null;
+  monto: number | null;
+  tipoResolucion: TipoResolucion | null;
+  observaciones: string | null;
+  estado: EstadoDocumento;
+  detalleError: string | null;
+  motivoAnulacion: string | null;
+  paginas: number | null;
+  version: number | null;
+  seguimiento: SeguimientoArchivo | null;
+  creadoPor: string;
+  creadoEn: string;
+  modificadoPor: string | null;
+  modificadoEn: string | null;
+}
+
+export interface TrabajadorArchivo {
+  id: string;
+  nombre: string;
+  numeroDoc: string;
+  cargo: string | null;
+  area: string | null;
+  direccion: string | null;
+  estado: string;
+}
+
+export interface ResumenTrabajadorArchivo extends TrabajadorArchivo {
+  documentos: number;
+  propio: boolean;
+}
+
+export interface ArchivoTrabajador {
+  trabajador: TrabajadorArchivo;
+  puedeGestionar: boolean;
+  propio: boolean;
+  conteos: { categoria: CategoriaArchivo; total: number }[];
+  documentos: DocumentoArchivo[];
+}
+
+export interface DatosDocumentoArchivo {
+  categoria: CategoriaArchivo;
+  procedencia: ProcedenciaArchivo;
+  clase: ClaseArchivo | null;
+  numero: string;
+  fechaEmision: string;
+  asunto: string;
+  referencia: string | null;
+  remitente: string;
+  destinatario: string;
+  meta: string | null;
+  monto: number | null;
+  tipoResolucion: TipoResolucion | null;
+  observaciones: string | null;
+  areasNotificadas: number[];
+}
+
+export interface DatosSeguimiento {
+  entregado: boolean;
+  archivado: boolean;
+  enLegajo: boolean;
+  notificaciones: { areaId: number; notificada: boolean }[];
 }
