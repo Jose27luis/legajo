@@ -5,10 +5,12 @@ import {
   COLA_DOCUMENTOS,
   TRABAJO_ELIMINAR,
   TRABAJO_PROCESAR,
+  TRABAJO_PROCESAR_ARCHIVO,
   conexionRedis,
   type TrabajoDocumentos,
   type TrabajoEliminar,
   type TrabajoProcesar,
+  type TrabajoProcesarArchivo,
 } from './document-queue';
 
 @Injectable()
@@ -24,6 +26,15 @@ export class DocumentQueueService implements OnModuleDestroy {
 
   async encolar(trabajo: TrabajoProcesar): Promise<void> {
     await this.cola.add(TRABAJO_PROCESAR, trabajo, {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5000 },
+      removeOnComplete: 500,
+      removeOnFail: 1000,
+    });
+  }
+
+  async encolarArchivo(trabajo: TrabajoProcesarArchivo): Promise<void> {
+    await this.cola.add(TRABAJO_PROCESAR_ARCHIVO, trabajo, {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5000 },
       removeOnComplete: 500,
