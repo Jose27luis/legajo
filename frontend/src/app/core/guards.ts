@@ -24,6 +24,19 @@ export function permisoGuard(permiso: string): CanMatchFn {
   };
 }
 
+export const archivoGuard: CanMatchFn = () => {
+  const sesion = inject(SessionService);
+  return sesion.veArchivo() ? true : inject(Router).createUrlTree(['/']);
+};
+
+export const legajosGuard: CanMatchFn = () => {
+  const sesion = inject(SessionService);
+  if (sesion.usaLegajos()) {
+    return true;
+  }
+  return inject(Router).createUrlTree([sesion.veArchivo() ? '/my-archive' : '/profile']);
+};
+
 export const seccionCanonicaGuard: CanActivateFn = (ruta) => {
   const texto = ruta.paramMap.get('numero') ?? '';
   const trabajadorId = ruta.parent?.paramMap.get('id') ?? '';
