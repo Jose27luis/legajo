@@ -12,6 +12,6 @@ import { UploadServerService } from './upload-server.service';
   imports: [AuthModule, LaborModule],
   controllers: [LegajoController, DocumentsController],
   providers: [DocumentsService, DossierService, DocumentQueueService, UploadServerService],
-  exports: [UploadServerService, DocumentsService],
+  exports: [UploadServerService, DocumentsService, DocumentQueueService],
 })
 export class DocumentsModule {}
