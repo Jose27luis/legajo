@@ -9,22 +9,23 @@ import {
   TRABAJO_ELIMINAR,
   TRABAJO_LIMPIAR,
   TRABAJO_PROCESAR,
+  TRABAJO_PROCESAR_ARCHIVO,
   conexionRedis,
   esProcesar,
+  esProcesarArchivo,
   rutaSubida,
   type TrabajoDocumentos,
   type TrabajoEliminar,
   type TrabajoProcesar,
 } from './document-queue';
-import { argumentosGhostscript, ejecutar, hashArchivo } from './pdf-tools';
+import { hashArchivo } from './pdf-tools';
+import { FalloDefinitivo, prepararPdf } from './pdf-pipeline';
 import { bloquearLote, recalcularLote } from '../batches/batch-counters';
+import { ArchiveProcessorService } from '../archive/archive-processor.service';
 
-const UMBRAL_OPTIMIZACION = 0.95;
 const VIGENCIA_SUBIDA_MS = 24 * 60 * 60 * 1000;
 const PREFIJO_COLAS = 'legajos-colas';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-class FalloDefinitivo extends Error {}
 
 @Injectable()
 export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
@@ -34,6 +35,7 @@ export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly archivo: ArchiveProcessorService,
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
@@ -52,6 +54,10 @@ export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
           await this.procesar(trabajo.data);
           return;
         }
+        if (esProcesarArchivo(trabajo.data)) {
+          await this.archivo.procesar(trabajo.data);
+          return;
+        }
         if (trabajo.name === TRABAJO_ELIMINAR) {
           await this.eliminarArchivos(trabajo.data);
         }
@@ -59,7 +65,18 @@ export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
       { connection: conexion, prefix: PREFIJO_COLAS, concurrency: this.entorno.WORKER_CONCURRENCIA },
     );
     this.trabajador.on('failed', (trabajo, error) => {
-      if (trabajo === undefined || trabajo.name !== TRABAJO_PROCESAR || !esProcesar(trabajo.data)) {
+      if (trabajo === undefined) {
+        return;
+      }
+      if (trabajo.name === TRABAJO_PROCESAR_ARCHIVO && esProcesarArchivo(trabajo.data)) {
+        const intentosArchivo = trabajo.opts.attempts ?? 1;
+        this.bitacora.warn(`Archivo documental ${trabajo.data.archivoDocumentoId}: intento ${trabajo.attemptsMade} de ${intentosArchivo} falló (${error.message})`);
+        if (trabajo.attemptsMade >= intentosArchivo) {
+          void this.archivo.marcarFallo(trabajo.data, 'No se pudo procesar el PDF. Puedes reintentar.', false);
+        }
+        return;
+      }
+      if (trabajo.name !== TRABAJO_PROCESAR || !esProcesar(trabajo.data)) {
         return;
       }
       const datos = trabajo.data;
@@ -106,52 +123,10 @@ export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
         );
       }
 
-      const revision = await ejecutar('qpdf', ['--check', original]);
-      if (revision.codigo === 2) {
-        throw new FalloDefinitivo('El PDF está dañado y no se puede abrir');
-      }
-
-      let fuente = original;
-      const clave = await ejecutar('qpdf', ['--requires-password', original]);
-      if (clave.codigo === 0) {
-        throw new FalloDefinitivo('El PDF está protegido con contraseña. Quita la contraseña y súbelo de nuevo.');
-      }
-      if (clave.codigo === 3) {
-        const descifrado = `${trabajo}/descifrado.pdf`;
-        const resultado = await ejecutar('qpdf', ['--decrypt', original, descifrado]);
-        if (resultado.codigo !== 0 && resultado.codigo !== 3) {
-          throw new FalloDefinitivo('No se pudieron quitar las restricciones del PDF');
-        }
-        fuente = descifrado;
-      }
-
-      const optimizado = `${trabajo}/optimizado.pdf`;
-      const ghostscript = await ejecutar(
-        'gs',
-        argumentosGhostscript(fuente, optimizado, this.entorno.OPTIMIZAR_PPP, this.entorno.OPTIMIZAR_GRISES),
-      );
-      if (ghostscript.codigo !== 0) {
-        throw new Error(`Ghostscript terminó con código ${ghostscript.codigo}`);
-      }
-      const tamanoOptimizado = (await stat(optimizado)).size;
-      const usarOptimizado = tamanoOptimizado > 0 && tamanoOptimizado < (await stat(fuente)).size * UMBRAL_OPTIMIZACION;
-
-      const final = `${trabajo}/final.pdf`;
-      const linealizado = await ejecutar('qpdf', [
-        '--linearize',
-        '--object-streams=generate',
-        usarOptimizado ? optimizado : fuente,
-        final,
-      ]);
-      if (linealizado.codigo !== 0 && linealizado.codigo !== 3) {
-        throw new Error(`qpdf terminó con código ${linealizado.codigo}`);
-      }
-      const paginas = Number((await ejecutar('qpdf', ['--show-npages', final])).salida.trim());
-      if (!Number.isInteger(paginas) || paginas < 1) {
-        throw new FalloDefinitivo('El PDF no tiene páginas legibles');
-      }
-      const tamanoFinal = (await stat(final)).size;
-      const hashFinal = await hashArchivo(final);
+      const { final, paginas, tamanoFinal, hashFinal, optimizado: usarOptimizado } = await prepararPdf(original, trabajo, {
+        ppp: this.entorno.OPTIMIZAR_PPP,
+        grises: this.entorno.OPTIMIZAR_GRISES,
+      });
 
       const anterior = await this.prisma.documentoArchivo.aggregate({
         where: { documentoId: documento.id },
@@ -255,13 +230,15 @@ export class DocumentProcessorService implements OnModuleInit, OnModuleDestroy {
   private async limpiarSubidas(): Promise<void> {
     const limite = Date.now() - VIGENCIA_SUBIDA_MS;
     await this.cerrarSubidasIncompletas(new Date(limite));
-    const [documentos, items] = await Promise.all([
+    const [documentos, items, archivados] = await Promise.all([
       this.prisma.documento.findMany({ where: { subidaPendiente: { not: null } }, select: { subidaPendiente: true } }),
       this.prisma.loteItem.findMany({ where: { estado: 'PENDIENTE', subidaId: { not: null } }, select: { subidaId: true } }),
+      this.prisma.archivoDocumento.findMany({ where: { subidaPendiente: { not: null } }, select: { subidaPendiente: true } }),
     ]);
     const pendientes = new Set([
       ...documentos.map((documento) => documento.subidaPendiente),
       ...items.map((item) => item.subidaId),
+      ...archivados.map((documento) => documento.subidaPendiente),
     ]);
     let borradas = 0;
     for (const nombre of await readdir(this.entorno.DIR_SUBIDAS)) {
