@@ -181,7 +181,8 @@ export class UsersComponent implements OnInit {
   }
 
   protected modulos(usuario: Usuario): string {
-    return [usuario.moduloLegajos ? 'Legajos' : null, usuario.moduloArchivo ? 'Archivo documental' : null]
+    const archivo = usuario.archivoCompleto ? 'Archivo documental de todo el personal' : usuario.moduloArchivo ? 'Archivo documental' : null;
+    return [usuario.moduloLegajos ? 'Legajos' : null, archivo]
       .filter((texto) => texto !== null)
       .join(' · ');
   }
