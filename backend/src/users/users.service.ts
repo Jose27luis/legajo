@@ -10,11 +10,24 @@ import type { SesionActiva } from '../common/session';
 import type { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import type { RoleDto, TemporaryPasswordDto, UserDto } from './dto/user.dto';
 import { generarClaveTemporal } from './temporary-password';
+import { ROL_ADMINISTRADOR, ROL_TRABAJADOR } from '../common/roles';
+import { nombreTrabajador } from '../common/names';
 
-const ROL_ADMINISTRADOR = 'Administrador';
-const incluirRol = { rol: true } as const;
+const incluirRol = {
+  rol: true,
+  trabajador: { select: { id: true, numeroDoc: true, nombres: true, apellidoPaterno: true, apellidoMaterno: true } },
+  areasArchivo: { select: { areaId: true, area: { select: { nombre: true } } }, orderBy: { area: { nombre: 'asc' } } },
+} as const satisfies Prisma.UsuarioInclude;
 
 type UsuarioConRol = Prisma.UsuarioGetPayload<{ include: typeof incluirRol }>;
+
+interface ModulosResueltos {
+  rol: { id: string; nombre: string };
+  moduloLegajos: boolean;
+  moduloArchivo: boolean;
+  trabajadorId: string | null;
+  areas: number[];
+}
 
 @Injectable()
 export class UsersService {
@@ -33,12 +46,12 @@ export class UsersService {
   }
 
   async listarRoles(): Promise<RoleDto[]> {
-    const roles = await this.prisma.rol.findMany({ orderBy: { nombre: 'asc' } });
+    const roles = await this.prisma.rol.findMany({ where: { nombre: { not: ROL_TRABAJADOR } }, orderBy: { nombre: 'asc' } });
     return roles.map((rol) => ({ id: rol.id, nombre: rol.nombre, descripcion: rol.descripcion }));
   }
 
   async crear(datos: CreateUserDto, actor: SesionActiva, cliente: DatosCliente): Promise<TemporaryPasswordDto> {
-    await this.exigirRol(datos.rolId);
+    const modulos = await this.resolverModulos(datos, null);
     await this.exigirDisponible(datos.usuario, datos.correo);
     const claveTemporal = generarClaveTemporal();
     const claveHash = await argon2.hash(claveTemporal, { type: argon2.argon2id });
@@ -50,7 +63,11 @@ export class UsersService {
             usuario: datos.usuario,
             nombreCompleto: datos.nombreCompleto,
             correo: datos.correo,
-            rolId: datos.rolId,
+            rolId: modulos.rol.id,
+            moduloLegajos: modulos.moduloLegajos,
+            moduloArchivo: modulos.moduloArchivo,
+            trabajadorId: modulos.trabajadorId,
+            areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
             claveHash,
             debeCambiarClave: true,
           },
@@ -63,7 +80,7 @@ export class UsersService {
             entidadId: usuario.id,
             usuarioId: actor.usuarioId,
             cliente,
-            detalle: { usuario: usuario.usuario, correo: usuario.correo, rol: usuario.rol.nombre },
+            detalle: { usuario: usuario.usuario, correo: usuario.correo, ...this.resumenAcceso(usuario) },
           },
           transaccion,
         );
@@ -75,13 +92,22 @@ export class UsersService {
 
   async editar(id: string, datos: UpdateUserDto, actor: SesionActiva, cliente: DatosCliente): Promise<UserDto> {
     const actual = await this.obtener(id);
-    const nuevoRol = await this.exigirRol(datos.rolId);
-    const cambiaRol = actual.rolId !== nuevoRol.id;
+    const modulos = await this.resolverModulos(datos, actual.id);
+    const cambiaRol = actual.rolId !== modulos.rol.id;
+    const areasAntes = actual.areasArchivo.map((item) => item.areaId).sort((a, b) => a - b);
+    const cambiaAcceso =
+      cambiaRol ||
+      actual.moduloLegajos !== modulos.moduloLegajos ||
+      actual.moduloArchivo !== modulos.moduloArchivo ||
+      actual.trabajadorId !== modulos.trabajadorId ||
+      areasAntes.join(',') !== modulos.areas.join(',');
 
-    if (cambiaRol && actual.id === actor.usuarioId) {
-      throw new BadRequestException('No puedes cambiar tu propio rol');
+    if (cambiaAcceso && actual.id === actor.usuarioId) {
+      throw new BadRequestException('No puedes cambiar tu propio rol ni tus módulos');
     }
-    if (cambiaRol && actual.activo && actual.rol.nombre === ROL_ADMINISTRADOR) {
+    const eraAdministrador = actual.activo && actual.moduloLegajos && actual.rol.nombre === ROL_ADMINISTRADOR;
+    const siguesAdministrador = modulos.moduloLegajos && modulos.rol.nombre === ROL_ADMINISTRADOR;
+    if (eraAdministrador && !siguesAdministrador) {
       await this.exigirOtroAdministrador(actual.id);
     }
     if (datos.correo !== actual.correo) {
@@ -90,9 +116,18 @@ export class UsersService {
 
     const actualizado = await this.ejecutarSinDuplicados(() =>
       this.prisma.$transaction(async (transaccion) => {
+        await transaccion.usuarioAreaArchivo.deleteMany({ where: { usuarioId: id } });
         const usuario = await transaccion.usuario.update({
           where: { id },
-          data: { nombreCompleto: datos.nombreCompleto, correo: datos.correo, rolId: nuevoRol.id },
+          data: {
+            nombreCompleto: datos.nombreCompleto,
+            correo: datos.correo,
+            rolId: modulos.rol.id,
+            moduloLegajos: modulos.moduloLegajos,
+            moduloArchivo: modulos.moduloArchivo,
+            trabajadorId: modulos.trabajadorId,
+            areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
+          },
           include: incluirRol,
         });
         await this.auditoria.registrar(
@@ -103,8 +138,8 @@ export class UsersService {
             usuarioId: actor.usuarioId,
             cliente,
             detalle: {
-              antes: { nombreCompleto: actual.nombreCompleto, correo: actual.correo, rol: actual.rol.nombre },
-              despues: { nombreCompleto: usuario.nombreCompleto, correo: usuario.correo, rol: usuario.rol.nombre },
+              antes: { nombreCompleto: actual.nombreCompleto, correo: actual.correo, ...this.resumenAcceso(actual) },
+              despues: { nombreCompleto: usuario.nombreCompleto, correo: usuario.correo, ...this.resumenAcceso(usuario) },
             },
           },
           transaccion,
@@ -113,10 +148,57 @@ export class UsersService {
       }),
     );
 
-    if (cambiaRol) {
+    if (cambiaAcceso) {
       await this.sesiones.cerrarTodasDeUsuario(id);
     }
     return this.aDto(actualizado);
+  }
+
+  private async resolverModulos(datos: UpdateUserDto, usuarioId: string | null): Promise<ModulosResueltos> {
+    if (!datos.moduloLegajos && !datos.moduloArchivo) {
+      throw new BadRequestException('Activa al menos un módulo: legajos de personal o archivo documental');
+    }
+    const rol = datos.moduloLegajos && datos.rolId !== null ? await this.exigirRol(datos.rolId) : await this.rolTrabajador();
+    if (!datos.moduloArchivo) {
+      return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: false, trabajadorId: null, areas: [] };
+    }
+    if (datos.trabajadorId === null) {
+      throw new BadRequestException('El archivo documental necesita el trabajador del padrón');
+    }
+    const trabajador = await this.prisma.trabajador.findUnique({
+      where: { id: datos.trabajadorId },
+      select: { id: true, usuario: { select: { id: true, usuario: true } } },
+    });
+    if (trabajador === null) {
+      throw new BadRequestException('El trabajador elegido no existe');
+    }
+    if (trabajador.usuario !== null && trabajador.usuario.id !== usuarioId) {
+      throw new ConflictException(`Ese trabajador ya tiene la cuenta «${trabajador.usuario.usuario}»`);
+    }
+    const areas = [...new Set(datos.areasArchivo)].sort((a, b) => a - b);
+    const encontradas = await this.prisma.area.count({ where: { id: { in: areas } } });
+    if (encontradas !== areas.length) {
+      throw new BadRequestException('Alguna de las unidades elegidas no existe');
+    }
+    return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: true, trabajadorId: trabajador.id, areas };
+  }
+
+  private async rolTrabajador(): Promise<{ id: string; nombre: string }> {
+    const rol = await this.prisma.rol.findUnique({ where: { nombre: ROL_TRABAJADOR }, select: { id: true, nombre: true } });
+    if (rol === null) {
+      throw new ConflictException('Falta el rol «Trabajador». Reinicia la API para que se cree.');
+    }
+    return rol;
+  }
+
+  private resumenAcceso(usuario: UsuarioConRol): Record<string, string | boolean | number[] | null> {
+    return {
+      rol: usuario.rol.nombre,
+      moduloLegajos: usuario.moduloLegajos,
+      moduloArchivo: usuario.moduloArchivo,
+      trabajador: usuario.trabajador?.numeroDoc ?? null,
+      areasArchivo: usuario.areasArchivo.map((item) => item.areaId),
+    };
   }
 
   async cambiarEstado(id: string, activo: boolean, actor: SesionActiva, cliente: DatosCliente): Promise<UserDto> {
@@ -127,7 +209,7 @@ export class UsersService {
     if (!activo && actual.id === actor.usuarioId) {
       throw new BadRequestException('No puedes desactivar tu propia cuenta');
     }
-    if (!activo && actual.rol.nombre === ROL_ADMINISTRADOR) {
+    if (!activo && actual.moduloLegajos && actual.rol.nombre === ROL_ADMINISTRADOR) {
       await this.exigirOtroAdministrador(actual.id);
     }
 
@@ -227,7 +309,7 @@ export class UsersService {
 
   private async exigirOtroAdministrador(excluirId: string): Promise<void> {
     const otros = await this.prisma.usuario.count({
-      where: { id: { not: excluirId }, activo: true, rol: { nombre: ROL_ADMINISTRADOR } },
+      where: { id: { not: excluirId }, activo: true, moduloLegajos: true, rol: { nombre: ROL_ADMINISTRADOR } },
     });
     if (otros === 0) {
       throw new BadRequestException('Debe quedar al menos un Administrador activo');
@@ -251,6 +333,13 @@ export class UsersService {
       debeCambiarClave: usuario.debeCambiarClave,
       ultimoAcceso: usuario.ultimoAcceso === null ? null : usuario.ultimoAcceso.toISOString(),
       creadoEn: usuario.creadoEn.toISOString(),
+      moduloLegajos: usuario.moduloLegajos,
+      moduloArchivo: usuario.moduloArchivo,
+      trabajador:
+        usuario.trabajador === null
+          ? null
+          : { id: usuario.trabajador.id, nombre: nombreTrabajador(usuario.trabajador), numeroDoc: usuario.trabajador.numeroDoc },
+      areasArchivo: usuario.areasArchivo.map((item) => ({ id: item.areaId, nombre: item.area.nombre })),
     };
   }
 }
