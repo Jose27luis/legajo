@@ -2,6 +2,8 @@ export const COLA_DOCUMENTOS = 'documentos';
 export const TRABAJO_PROCESAR = 'procesar-documento';
 export const TRABAJO_LIMPIAR = 'limpiar-subidas';
 export const TRABAJO_ELIMINAR = 'eliminar-archivos';
+export const TRABAJO_PROCESAR_ARCHIVO = 'procesar-archivo';
+export const CARPETA_ARCHIVO_DOCUMENTAL = 'archivo';
 
 export interface TrabajoProcesar {
   documentoId: string;
@@ -15,10 +17,21 @@ export interface TrabajoEliminar {
   documentoId: string;
 }
 
-export type TrabajoDocumentos = TrabajoProcesar | TrabajoEliminar;
+export interface TrabajoProcesarArchivo {
+  archivoDocumentoId: string;
+  subidaId: string;
+  nombreOriginal: string;
+  usuarioId: string;
+}
+
+export type TrabajoDocumentos = TrabajoProcesar | TrabajoEliminar | TrabajoProcesarArchivo;
 
 export function esProcesar(trabajo: TrabajoDocumentos): trabajo is TrabajoProcesar {
-  return 'subidaId' in trabajo;
+  return 'documentoId' in trabajo && 'subidaId' in trabajo;
+}
+
+export function esProcesarArchivo(trabajo: TrabajoDocumentos): trabajo is TrabajoProcesarArchivo {
+  return 'archivoDocumentoId' in trabajo;
 }
 
 export interface ConexionRedis {
