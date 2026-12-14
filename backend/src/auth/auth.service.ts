@@ -18,12 +18,13 @@ import { RateLimitService } from './rate-limit.service';
 import type { LoginDto } from './dto/login.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { SessionUserDto } from './dto/session-user.dto';
+import { areasConDependientes } from '../archive/archive-scope';
 
 const MAXIMO_INTENTOS_FALLIDOS = 5;
 const MINUTOS_DE_BLOQUEO = 15;
 const MENSAJE_CREDENCIALES = 'Usuario o contraseña incorrectos';
 
-const incluirPermisos = { rol: { include: { permisos: true } } } as const;
+const incluirPermisos = { rol: { include: { permisos: true } }, areasArchivo: { select: { areaId: true } } } as const;
 
 type UsuarioConPermisos = Prisma.UsuarioGetPayload<{ include: typeof incluirPermisos }>;
 
@@ -117,6 +118,10 @@ export class AuthService implements OnModuleInit {
       rol: usuario.rol.nombre,
       permisos,
       debeCambiarClave: usuario.debeCambiarClave,
+      moduloLegajos: usuario.moduloLegajos,
+      moduloArchivo: usuario.moduloArchivo,
+      trabajadorId: usuario.moduloArchivo ? usuario.trabajadorId : null,
+      areasArchivo: usuario.moduloArchivo ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId)) : [],
     });
     return { sesion, usuario: this.aUsuarioSesion(usuario, permisos) };
   }
@@ -232,6 +237,9 @@ export class AuthService implements OnModuleInit {
   }
 
   private permisosDe(usuario: UsuarioConPermisos): string[] {
+    if (!usuario.moduloLegajos) {
+      return [];
+    }
     return usuario.rol.permisos.map((permiso) => permiso.permisoCodigo).sort();
   }
 
@@ -245,6 +253,9 @@ export class AuthService implements OnModuleInit {
       permisos,
       debeCambiarClave: usuario.debeCambiarClave,
       ultimoAcceso: usuario.ultimoAcceso === null ? null : usuario.ultimoAcceso.toISOString(),
+      moduloLegajos: usuario.moduloLegajos,
+      moduloArchivo: usuario.moduloArchivo,
+      trabajadorId: usuario.moduloArchivo ? usuario.trabajadorId : null,
     };
   }
 }
