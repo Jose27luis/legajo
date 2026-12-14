@@ -1,0 +1,101 @@
+<app-dialog [abierto]="documento() !== null" [ancho]="true" titulo="Seguimiento de resolución" (cerrar)="alCerrar()">
+  @if (documento(); as actual) {
+    <div class="cabeza">
+      <div>
+        <p class="numero">{{ actual.numero }} · {{ actual.asunto }}</p>
+        <p class="meta">
+          {{ fechaCorta(actual.fechaEmision) }} · {{ textoProcedencia[actual.procedencia] }}
+          @if (actual.tipoResolucion !== null) {
+            · {{ textoResolucion[actual.tipoResolucion] }}
+          }
+        </p>
+        <p class="meta">Remitente: {{ actual.remitente }} · Destinatario: {{ actual.destinatario }}</p>
+      </div>
+      <span class="pastilla" [class.ambar]="avance().estado === 'PENDIENTE'" [class.azul]="avance().estado === 'EN_PROCESO'" [class.verde]="avance().estado === 'COMPLETADO'">
+        {{ textoSeguimiento[avance().estado] }}
+      </span>
+    </div>
+
+    <div class="tira">
+      <div>
+        <span>Áreas notificadas</span><strong>{{ avance().notificadas }} de {{ avance().total }}</strong>
+      </div>
+      <div>
+        <span>Interesado</span><strong>{{ marcas().entregado ? 'Entregado' : 'Pendiente' }}</strong>
+      </div>
+      <div>
+        <span>Archivo</span><strong>{{ marcas().archivado ? 'Archivado' : 'Pendiente' }}</strong>
+      </div>
+      <div>
+        <span>Legajo</span><strong>{{ marcas().enLegajo ? 'Registrado' : 'Pendiente' }}</strong>
+      </div>
+    </div>
+
+    <div class="rejilla">
+      <section class="panel">
+        <h3>Áreas notificadas</h3>
+        @for (area of notificaciones(); track area.areaId) {
+          <div class="fila">
+            <label class="casilla">
+              <input type="checkbox" [checked]="area.notificada" [disabled]="!editable() || guardando()" (change)="alternarArea(area.areaId, $event)" />
+              <span class="texto">
+                <strong>{{ area.nombre }}</strong>
+                @if (fechaNotificacion(area.areaId); as fecha) {
+                  <span>Notificada el {{ fecha }}</span>
+                }
+              </span>
+            </label>
+            @if (editable()) {
+              <button type="button" class="boton chico" (click)="quitarArea(area.areaId)" [disabled]="guardando()">Quitar</button>
+            }
+          </div>
+        } @empty {
+          <p class="vacio">No hay áreas por notificar.</p>
+        }
+        @if (editable()) {
+          <app-search-select
+            idCampo="seguimiento-area"
+            [opciones]="opcionesArea()"
+            [seleccion]="null"
+            sugerencia="Agregar área"
+            (cambio)="agregarArea($event)"
+          />
+        }
+      </section>
+
+      <section class="panel">
+        <h3>Estado del documento</h3>
+        @for (paso of pasos; track paso.clave) {
+          <label class="casilla">
+            <input type="checkbox" [checked]="marcas()[paso.clave]" [disabled]="!editable() || guardando()" (change)="alternarPaso(paso.clave, $event)" />
+            <span class="texto">
+              <strong>{{ paso.texto }}</strong>
+              @if (fechaDe(paso.clave); as fecha) {
+                <span>Desde el {{ fecha }}</span>
+              }
+            </span>
+          </label>
+        }
+      </section>
+    </div>
+
+    @if (actual.observaciones !== null) {
+      <section class="panel">
+        <h3>Observaciones</h3>
+        <p class="observaciones">{{ actual.observaciones }}</p>
+      </section>
+    }
+
+    @if (error(); as mensaje) {
+      <p class="aviso error" role="alert">{{ mensaje }}</p>
+    }
+  }
+  <ng-container pie>
+    <button type="button" class="boton" (click)="alCerrar()" [disabled]="guardando()">{{ editable() ? 'Cancelar' : 'Cerrar' }}</button>
+    @if (editable()) {
+      <button type="button" class="boton principal" (click)="guardar()" [disabled]="guardando() || !cambiado()" [attr.aria-busy]="guardando()">
+        {{ guardando() ? 'Guardando' : 'Guardar seguimiento' }}
+      </button>
+    }
+  </ng-container>
+</app-dialog>
