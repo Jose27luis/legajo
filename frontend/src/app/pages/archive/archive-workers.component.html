@@ -1,0 +1,58 @@
+<div class="pagina">
+  <header class="encabezado">
+    <p class="antetitulo">Archivo documental</p>
+    <h1>{{ veTodo() ? 'Archivo documental del personal' : 'Archivo de mi unidad' }}</h1>
+    <p>
+      @if (veTodo()) {
+        Busca a un trabajador por nombre o documento para abrir su archivo.
+      } @else {
+        Trabajadores de las unidades asignadas a tu cuenta. Su archivo se consulta en solo lectura.
+      }
+    </p>
+  </header>
+
+  <section class="tarjeta">
+    <div class="campo buscador">
+      <label for="buscar-archivo">Buscar trabajador</label>
+      <input id="buscar-archivo" type="search" autocomplete="off" placeholder="Nombre o número de documento" [value]="texto()" (input)="escribir($event)" />
+    </div>
+
+    @if (error(); as mensaje) {
+      <div class="aviso error" role="alert">
+        {{ mensaje }}
+        <button type="button" class="boton chico" (click)="trabajadores.reload()">Reintentar</button>
+      </div>
+    } @else if (trabajadores.isLoading() && lista().length === 0) {
+      <app-skeleton forma="lista" [cantidad]="5" texto="Cargando trabajadores" />
+    } @else if (esperaBusqueda()) {
+      <p class="vacio">Escribe al menos parte del nombre o del documento.</p>
+    } @else {
+      <ul class="lista">
+        @for (trabajador of lista(); track trabajador.id) {
+          <li>
+            <a class="fila" [routerLink]="['/archive', trabajador.id]">
+              <span class="persona">
+                <strong>
+                  {{ trabajador.nombre }}
+                  @if (trabajador.propio) {
+                    <span class="pastilla azul">Mi archivo</span>
+                  }
+                </strong>
+                <small>{{ trabajador.numeroDoc }} · {{ trabajador.cargo ?? 'Sin cargo' }}</small>
+              </span>
+              <span class="unidad">
+                {{ trabajador.area ?? 'Sin área' }}
+                @if (trabajador.direccion !== null) {
+                  <small>{{ trabajador.direccion }}</small>
+                }
+              </span>
+              <span class="cuenta">{{ trabajador.documentos }} {{ trabajador.documentos === 1 ? 'documento' : 'documentos' }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="vacio">Ningún trabajador coincide con la búsqueda.</li>
+        }
+      </ul>
+    }
+  </section>
+</div>
