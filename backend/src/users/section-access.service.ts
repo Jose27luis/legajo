@@ -5,8 +5,7 @@ import { SessionService } from '../auth/session.service';
 import type { DatosCliente } from '../common/client';
 import type { SesionActiva } from '../common/session';
 import type { RoleSectionAccessDto, SectionAccessDto } from './dto/section-access.dto';
-
-const ROL_ADMINISTRADOR = 'Administrador';
+import { ROL_ADMINISTRADOR, ROL_TRABAJADOR } from '../common/roles';
 
 @Injectable()
 export class SectionAccessService {
@@ -20,6 +19,7 @@ export class SectionAccessService {
     const [secciones, roles] = await Promise.all([
       this.prisma.seccion.findMany({ where: { numero: { gt: 1 } }, select: { numero: true, nombre: true }, orderBy: { numero: 'asc' } }),
       this.prisma.rol.findMany({
+        where: { nombre: { not: ROL_TRABAJADOR } },
         select: { id: true, nombre: true, restricciones: { select: { seccion: { select: { numero: true } } } } },
         orderBy: { nombre: 'asc' },
       }),
