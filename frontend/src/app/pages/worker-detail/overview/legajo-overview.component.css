@@ -101,3 +101,22 @@
 .restringida .cuenta {
   color: var(--tinta-suave);
 }
+
+.complementaria {
+  margin: 8px 0 0;
+  color: var(--titulo);
+  font-size: 15px;
+}
+
+.archivo {
+  --tono: #3f7590;
+  border-color: color-mix(in srgb, var(--tono) 40%, var(--linea));
+}
+
+.archivo .titulo small {
+  display: block;
+  margin-top: 2px;
+  color: var(--tinta-media);
+  font-size: 12.5px;
+  font-weight: 500;
+}
