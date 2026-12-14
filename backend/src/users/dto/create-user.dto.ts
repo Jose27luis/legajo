@@ -1,6 +1,21 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, IsUUID, Length, Matches } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsInt,
+  IsOptional,
+  IsPositive,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
+
+export const MAXIMO_AREAS_ARCHIVO = 50;
 
 const normalizar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
@@ -18,9 +33,33 @@ export class UpdateUserDto {
   @Length(3, 120, { message: 'El correo no puede superar los 120 caracteres' })
   correo: string;
 
-  @ApiProperty({ format: 'uuid' })
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'Rol de legajos; no va si el módulo de legajos está apagado' })
+  @ValidateIf((datos: UpdateUserDto) => datos.moduloLegajos)
   @IsUUID('4', { message: 'Selecciona un rol' })
-  rolId: string;
+  rolId: string | null = null;
+
+  @ApiPropertyOptional({ default: true, description: 'Módulo de legajos de personal' })
+  @IsOptional()
+  @IsBoolean()
+  moduloLegajos: boolean = true;
+
+  @ApiPropertyOptional({ default: false, description: 'Módulo de archivo documental' })
+  @IsOptional()
+  @IsBoolean()
+  moduloArchivo: boolean = false;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'Trabajador dueño del archivo documental' })
+  @ValidateIf((datos: UpdateUserDto) => datos.moduloArchivo)
+  @IsUUID('4', { message: 'Elige el trabajador del padrón' })
+  trabajadorId: string | null = null;
+
+  @ApiPropertyOptional({ type: [Number], description: 'Áreas, oficinas o direcciones cuyo archivo puede consultar' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_AREAS_ARCHIVO, { message: `Elige hasta ${MAXIMO_AREAS_ARCHIVO} unidades` })
+  @IsInt({ each: true })
+  @IsPositive({ each: true })
+  areasArchivo: number[] = [];
 }
 
 export class CreateUserDto extends UpdateUserDto {
