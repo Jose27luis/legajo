@@ -24,6 +24,15 @@ export class SessionUserDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   ultimoAcceso: string | null;
+
+  @ApiProperty({ description: 'Módulo de legajos de personal activo' })
+  moduloLegajos: boolean;
+
+  @ApiProperty({ description: 'Módulo de archivo documental activo' })
+  moduloArchivo: boolean;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Trabajador dueño del archivo documental del usuario' })
+  trabajadorId: string | null;
 }
 
 export class MessageDto {
