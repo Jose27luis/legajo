@@ -1,0 +1,596 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import type { DatosCliente } from '../common/client';
+import type { SesionActiva } from '../common/session';
+import { nombreTrabajador } from '../common/names';
+import { DocumentQueueService } from '../documents/document-queue.service';
+import { UploadServerService } from '../documents/upload-server.service';
+import {
+  CATEGORIAS_ARCHIVO,
+  CATEGORIAS_CON_CLASE,
+  type CreateArchiveDocumentDto,
+  type ReplaceArchivePdfDto,
+  type SaveArchiveDocumentDto,
+  type TrackingInputDto,
+  type VoidArchiveDocumentDto,
+} from './dto/archive-input.dto';
+import type {
+  ArchiveDocumentDto,
+  ArchiveOverviewDto,
+  ArchiveTrackingDto,
+  ArchiveWorkerDto,
+  ArchiveWorkerSummaryDto,
+} from './dto/archive.dto';
+import { esDueno, puedeGestionar, puedeVer, tieneAccesoAlArchivo, veTodo } from './archive-scope';
+
+const LIMITE_TRABAJADORES = 100;
+
+const incluirArchivo = {
+  archivoActual: { select: { version: true, paginas: true, ruta: true } },
+  notificaciones: { select: { areaId: true, notificadaEn: true, area: { select: { nombre: true } } }, orderBy: { area: { nombre: 'asc' } } },
+  creadoPor: { select: { nombreCompleto: true } },
+  modificadoPor: { select: { nombreCompleto: true } },
+} as const satisfies Prisma.ArchivoDocumentoInclude;
+
+const incluirTrabajador = {
+  vinculos: {
+    where: { actual: true },
+    take: 1,
+    select: {
+      areaId: true,
+      cargo: { select: { nombre: true } },
+      area: { select: { nombre: true, padre: { select: { nombre: true } } } },
+    },
+  },
+} as const satisfies Prisma.TrabajadorInclude;
+
+type DocumentoArchivo = Prisma.ArchivoDocumentoGetPayload<{ include: typeof incluirArchivo }>;
+type TrabajadorConVinculo = Prisma.TrabajadorGetPayload<{ include: typeof incluirTrabajador }>;
+
+interface DatosNormalizados {
+  categoria: SaveArchiveDocumentDto['categoria'];
+  procedencia: SaveArchiveDocumentDto['procedencia'];
+  clase: SaveArchiveDocumentDto['clase'];
+  numero: string;
+  fechaEmision: Date;
+  asunto: string;
+  referencia: string | null;
+  remitente: string;
+  destinatario: string;
+  meta: string | null;
+  monto: Prisma.Decimal | null;
+  tipoResolucion: SaveArchiveDocumentDto['tipoResolucion'];
+  observaciones: string | null;
+}
+
+export interface PdfParaEntregar {
+  ruta: string;
+  nombre: string;
+}
+
+@Injectable()
+export class ArchiveService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditoria: AuditService,
+    private readonly cola: DocumentQueueService,
+    private readonly subidas: UploadServerService,
+  ) {}
+
+  async trabajadores(consulta: string | null, sesion: SesionActiva): Promise<ArchiveWorkerSummaryDto[]> {
+    this.exigirAcceso(sesion);
+    const texto = consulta?.trim() ?? '';
+    const filtroTexto: Prisma.TrabajadorWhereInput =
+      texto === ''
+        ? {}
+        : {
+            OR: [
+              { numeroDoc: { contains: texto } },
+              ...texto
+                .split(' ')
+                .filter((parte) => parte !== '')
+                .map((parte) => ({
+                  OR: [
+                    { nombres: { contains: parte, mode: 'insensitive' as const } },
+                    { apellidoPaterno: { contains: parte, mode: 'insensitive' as const } },
+                    { apellidoMaterno: { contains: parte, mode: 'insensitive' as const } },
+                  ],
+                })),
+            ],
+          };
+    const alcance: Prisma.TrabajadorWhereInput = veTodo(sesion)
+      ? {}
+      : {
+          OR: [
+            ...(sesion.trabajadorId === null ? [] : [{ id: sesion.trabajadorId }]),
+            { vinculos: { some: { actual: true, areaId: { in: sesion.areasArchivo } } } },
+          ],
+        };
+    if (veTodo(sesion) && texto === '') {
+      return [];
+    }
+    const trabajadores = await this.prisma.trabajador.findMany({
+      where: { AND: [alcance, filtroTexto] },
+      include: { ...incluirTrabajador, _count: { select: { archivo: { where: { estado: { not: 'ANULADO' } } } } } },
+      orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
+      take: LIMITE_TRABAJADORES,
+    });
+    return trabajadores.map((trabajador) => ({
+      ...this.aTrabajadorDto(trabajador),
+      documentos: trabajador._count.archivo,
+      propio: esDueno(trabajador.id, sesion),
+    }));
+  }
+
+  async resumen(trabajadorId: string, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveOverviewDto> {
+    const trabajador = await this.cargarTrabajadorVisible(trabajadorId, sesion, cliente);
+    const documentos = await this.prisma.archivoDocumento.findMany({
+      where: { trabajadorId },
+      include: incluirArchivo,
+      orderBy: [{ fechaEmision: 'desc' }, { creadoEn: 'desc' }],
+    });
+    const vigentes = documentos.filter((documento) => documento.estado !== 'ANULADO');
+    return {
+      trabajador: this.aTrabajadorDto(trabajador),
+      puedeGestionar: puedeGestionar(trabajadorId, sesion),
+      propio: esDueno(trabajadorId, sesion),
+      conteos: CATEGORIAS_ARCHIVO.map((categoria) => ({
+        categoria,
+        total: vigentes.filter((documento) => documento.categoria === categoria).length,
+      })),
+      documentos: documentos.map((documento) => this.aDto(documento)),
+    };
+  }
+
+  async registrar(
+    trabajadorId: string,
+    datos: CreateArchiveDocumentDto,
+    sesion: SesionActiva,
+    cliente: DatosCliente,
+  ): Promise<ArchiveDocumentDto> {
+    await this.exigirTrabajador(trabajadorId);
+    this.exigirGestion(trabajadorId, sesion);
+    const normalizados = this.normalizar(datos);
+    const areas = await this.validarAreas(normalizados.categoria === 'RESOLUCION' ? datos.areasNotificadas : []);
+    const nombreOriginal = await this.exigirSubida(datos.subidaId, sesion);
+
+    const creado = await this.prisma.$transaction(async (transaccion) => {
+      const documento = await transaccion.archivoDocumento.create({
+        data: {
+          ...normalizados,
+          trabajadorId,
+          estado: 'PROCESANDO',
+          subidaPendiente: datos.subidaId,
+          creadoPorId: sesion.usuarioId,
+          notificaciones: { create: areas.map((areaId) => ({ areaId })) },
+        },
+        include: incluirArchivo,
+      });
+      await this.auditoria.registrar(
+        {
+          accion: 'ARCHIVO_REGISTRAR',
+          entidad: 'archivo_documento',
+          entidadId: documento.id,
+          trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { ...this.resumenAuditoria(documento), archivo: nombreOriginal },
+        },
+        transaccion,
+      );
+      return documento;
+    });
+    await this.cola.encolarArchivo({ archivoDocumentoId: creado.id, subidaId: datos.subidaId, nombreOriginal, usuarioId: sesion.usuarioId });
+    return this.aDto(creado);
+  }
+
+  async editar(id: string, datos: SaveArchiveDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
+    const actual = await this.cargarGestionable(id, sesion);
+    const normalizados = this.normalizar(datos);
+    const esResolucion = normalizados.categoria === 'RESOLUCION';
+    const areas = await this.validarAreas(esResolucion ? datos.areasNotificadas : []);
+    const notificadas = new Map(actual.notificaciones.map((item) => [item.areaId, item.notificadaEn]));
+
+    const actualizado = await this.prisma.$transaction(async (transaccion) => {
+      await transaccion.archivoNotificacion.deleteMany({ where: { archivoDocumentoId: id, areaId: { notIn: areas } } });
+      await transaccion.archivoNotificacion.createMany({
+        data: areas.filter((areaId) => !notificadas.has(areaId)).map((areaId) => ({ archivoDocumentoId: id, areaId })),
+        skipDuplicates: true,
+      });
+      const documento = await transaccion.archivoDocumento.update({
+        where: { id },
+        data: {
+          ...normalizados,
+          ...(esResolucion ? {} : { entregadoEn: null, archivadoEn: null, enLegajoEn: null }),
+          modificadoPorId: sesion.usuarioId,
+          modificadoEn: new Date(),
+        },
+        include: incluirArchivo,
+      });
+      await this.auditoria.registrar(
+        {
+          accion: 'ARCHIVO_EDITAR',
+          entidad: 'archivo_documento',
+          entidadId: id,
+          trabajadorId: actual.trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { antes: this.resumenAuditoria(actual), despues: this.resumenAuditoria(documento) },
+        },
+        transaccion,
+      );
+      return documento;
+    });
+    return this.aDto(actualizado);
+  }
+
+  async seguimiento(id: string, datos: TrackingInputDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
+    const actual = await this.cargarGestionable(id, sesion);
+    if (actual.categoria !== 'RESOLUCION') {
+      throw new BadRequestException('El seguimiento solo aplica a resoluciones');
+    }
+    const areas = await this.validarAreas(datos.notificaciones.map((item) => item.areaId));
+    if (areas.length !== datos.notificaciones.length) {
+      throw new BadRequestException('Hay áreas repetidas en el seguimiento');
+    }
+    const ahora = new Date();
+    const marcar = (marcado: boolean, antes: Date | null) => (marcado ? (antes ?? ahora) : null);
+    const previas = new Map(actual.notificaciones.map((item) => [item.areaId, item.notificadaEn]));
+
+    const actualizado = await this.prisma.$transaction(async (transaccion) => {
+      await transaccion.archivoNotificacion.deleteMany({ where: { archivoDocumentoId: id } });
+      await transaccion.archivoNotificacion.createMany({
+        data: datos.notificaciones.map((item) => ({
+          archivoDocumentoId: id,
+          areaId: item.areaId,
+          notificadaEn: marcar(item.notificada, previas.get(item.areaId) ?? null),
+        })),
+      });
+      const documento = await transaccion.archivoDocumento.update({
+        where: { id },
+        data: {
+          entregadoEn: marcar(datos.entregado, actual.entregadoEn),
+          archivadoEn: marcar(datos.archivado, actual.archivadoEn),
+          enLegajoEn: marcar(datos.enLegajo, actual.enLegajoEn),
+          modificadoPorId: sesion.usuarioId,
+          modificadoEn: ahora,
+        },
+        include: incluirArchivo,
+      });
+      await this.auditoria.registrar(
+        {
+          accion: 'ARCHIVO_SEGUIMIENTO',
+          entidad: 'archivo_documento',
+          entidadId: id,
+          trabajadorId: actual.trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { antes: this.resumenSeguimiento(actual), despues: this.resumenSeguimiento(documento) },
+        },
+        transaccion,
+      );
+      return documento;
+    });
+    return this.aDto(actualizado);
+  }
+
+  async anular(id: string, datos: VoidArchiveDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
+    const actual = await this.cargarGestionable(id, sesion);
+    const actualizado = await this.prisma.$transaction(async (transaccion) => {
+      const cambiados = await transaccion.archivoDocumento.updateMany({
+        where: { id, estado: { not: 'ANULADO' } },
+        data: {
+          estado: 'ANULADO',
+          motivoAnulacion: datos.motivo,
+          subidaPendiente: null,
+          modificadoPorId: sesion.usuarioId,
+          modificadoEn: new Date(),
+        },
+      });
+      if (cambiados.count === 0) {
+        throw new ConflictException('El documento ya fue anulado');
+      }
+      await this.auditoria.registrar(
+        {
+          accion: 'ARCHIVO_ANULAR',
+          entidad: 'archivo_documento',
+          entidadId: id,
+          trabajadorId: actual.trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { numero: actual.numero, categoria: actual.categoria, motivo: datos.motivo },
+        },
+        transaccion,
+      );
+      return transaccion.archivoDocumento.findUniqueOrThrow({ where: { id }, include: incluirArchivo });
+    });
+    if (actual.subidaPendiente !== null) {
+      await this.subidas.almacen.remove(actual.subidaPendiente).catch(() => undefined);
+    }
+    return this.aDto(actualizado);
+  }
+
+  async reemplazar(id: string, datos: ReplaceArchivePdfDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
+    const actual = await this.cargarGestionable(id, sesion);
+    if (actual.estado === 'PROCESANDO') {
+      throw new BadRequestException('Espera a que termine de procesarse el PDF anterior');
+    }
+    const nombreOriginal = await this.exigirSubida(datos.subidaId, sesion);
+    const actualizado = await this.prisma.$transaction(async (transaccion) => {
+      const cambiados = await transaccion.archivoDocumento.updateMany({
+        where: { id, estado: { in: ['DISPONIBLE', 'ERROR'] } },
+        data: { estado: 'PROCESANDO', subidaPendiente: datos.subidaId, detalleError: null, modificadoPorId: sesion.usuarioId, modificadoEn: new Date() },
+      });
+      if (cambiados.count === 0) {
+        throw new ConflictException('El documento cambió mientras lo editabas. Vuelve a abrirlo.');
+      }
+      await this.auditoria.registrar(
+        {
+          accion: 'ARCHIVO_REEMPLAZAR',
+          entidad: 'archivo_documento',
+          entidadId: id,
+          trabajadorId: actual.trabajadorId,
+          usuarioId: sesion.usuarioId,
+          cliente,
+          detalle: { numero: actual.numero, versionAnterior: actual.archivoActual?.version ?? null, archivo: nombreOriginal },
+        },
+        transaccion,
+      );
+      return transaccion.archivoDocumento.findUniqueOrThrow({ where: { id }, include: incluirArchivo });
+    });
+    await this.cola.encolarArchivo({ archivoDocumentoId: id, subidaId: datos.subidaId, nombreOriginal, usuarioId: sesion.usuarioId });
+    return this.aDto(actualizado);
+  }
+
+  async pdf(id: string, descarga: boolean, sesion: SesionActiva, cliente: DatosCliente): Promise<PdfParaEntregar> {
+    const documento = await this.cargarVisible(id, sesion, cliente);
+    if (documento.archivoActual === null) {
+      throw new NotFoundException('El documento todavía no tiene un PDF disponible');
+    }
+    await this.auditoria.registrar({
+      accion: descarga ? 'ARCHIVO_DESCARGAR' : 'ARCHIVO_VER',
+      entidad: 'archivo_documento',
+      entidadId: id,
+      trabajadorId: documento.trabajadorId,
+      usuarioId: sesion.usuarioId,
+      cliente,
+      detalle: { version: documento.archivoActual.version },
+    });
+    const nombre = `${documento.categoria}-${documento.numero}`.replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 120);
+    return { ruta: documento.archivoActual.ruta, nombre: `${nombre}.pdf` };
+  }
+
+  private normalizar(datos: SaveArchiveDocumentDto): DatosNormalizados {
+    const conClase = CATEGORIAS_CON_CLASE.includes(datos.categoria);
+    const clase = conClase ? datos.clase : null;
+    const requerimiento = clase === 'REQUERIMIENTO';
+    if (conClase && clase === null) {
+      throw new BadRequestException('Indica si es un documento normal o un requerimiento');
+    }
+    if (requerimiento && (datos.meta === null || datos.monto === null)) {
+      throw new BadRequestException('Un requerimiento necesita meta y monto');
+    }
+    const esResolucion = datos.categoria === 'RESOLUCION';
+    if (esResolucion && datos.tipoResolucion === null) {
+      throw new BadRequestException('Elige el tipo de resolución');
+    }
+    const fechaEmision = new Date(`${datos.fechaEmision}T00:00:00.000Z`);
+    if (Number.isNaN(fechaEmision.getTime()) || fechaEmision.toISOString().slice(0, 10) !== datos.fechaEmision) {
+      throw new BadRequestException('La fecha de emisión no es válida');
+    }
+    return {
+      categoria: datos.categoria,
+      procedencia: datos.procedencia,
+      clase,
+      numero: datos.numero,
+      fechaEmision,
+      asunto: datos.asunto,
+      referencia: datos.referencia,
+      remitente: datos.remitente,
+      destinatario: datos.destinatario,
+      meta: requerimiento ? datos.meta : null,
+      monto: requerimiento && datos.monto !== null ? new Prisma.Decimal(datos.monto.toFixed(2)) : null,
+      tipoResolucion: esResolucion ? datos.tipoResolucion : null,
+      observaciones: datos.observaciones,
+    };
+  }
+
+  private async validarAreas(ids: number[]): Promise<number[]> {
+    const unicas = [...new Set(ids)];
+    if (unicas.length === 0) {
+      return [];
+    }
+    const encontradas = await this.prisma.area.count({ where: { id: { in: unicas } } });
+    if (encontradas !== unicas.length) {
+      throw new BadRequestException('Alguna de las áreas elegidas no existe');
+    }
+    return unicas;
+  }
+
+  private async exigirSubida(subidaId: string, sesion: SesionActiva): Promise<string> {
+    const subida = await this.subidas.obtener(subidaId);
+    if (subida === null || subida.metadata?.['usuario'] !== sesion.usuarioId) {
+      throw new BadRequestException('No se encontró el archivo subido. Vuelve a seleccionarlo.');
+    }
+    if (subida.size === undefined || subida.offset !== subida.size) {
+      throw new BadRequestException('El archivo todavía no termina de subirse');
+    }
+    const [enLegajo, enArchivo] = await Promise.all([
+      this.prisma.documento.count({ where: { subidaPendiente: subidaId } }),
+      this.prisma.archivoDocumento.count({ where: { subidaPendiente: subidaId } }),
+    ]);
+    if (enLegajo + enArchivo > 0) {
+      throw new ConflictException('Ese archivo ya está registrado en un documento');
+    }
+    return subida.metadata['filename'] ?? 'documento.pdf';
+  }
+
+  private exigirAcceso(sesion: SesionActiva): void {
+    if (!tieneAccesoAlArchivo(sesion)) {
+      throw new ForbiddenException('No tienes acceso al archivo documental');
+    }
+  }
+
+  private exigirGestion(trabajadorId: string, sesion: SesionActiva): void {
+    if (!puedeGestionar(trabajadorId, sesion)) {
+      throw new ForbiddenException('Solo puedes registrar y corregir documentos en tu propio archivo');
+    }
+  }
+
+  private async exigirTrabajador(trabajadorId: string): Promise<void> {
+    const existe = await this.prisma.trabajador.count({ where: { id: trabajadorId } });
+    if (existe === 0) {
+      throw new NotFoundException('El trabajador no existe');
+    }
+  }
+
+  private async cargarTrabajadorVisible(trabajadorId: string, sesion: SesionActiva, cliente: DatosCliente): Promise<TrabajadorConVinculo> {
+    this.exigirAcceso(sesion);
+    const trabajador = await this.prisma.trabajador.findUnique({ where: { id: trabajadorId }, include: incluirTrabajador });
+    if (trabajador === null) {
+      throw new NotFoundException('El trabajador no existe');
+    }
+    await this.exigirVisible(trabajador.id, trabajador.vinculos[0]?.areaId ?? null, sesion, cliente);
+    return trabajador;
+  }
+
+  private async cargarVisible(id: string, sesion: SesionActiva, cliente: DatosCliente): Promise<DocumentoArchivo> {
+    this.exigirAcceso(sesion);
+    const documento = await this.prisma.archivoDocumento.findUnique({ where: { id }, include: incluirArchivo });
+    if (documento === null) {
+      throw new NotFoundException('El documento no existe');
+    }
+    const vinculo = await this.prisma.vinculo.findFirst({
+      where: { trabajadorId: documento.trabajadorId, actual: true },
+      select: { areaId: true },
+    });
+    await this.exigirVisible(documento.trabajadorId, vinculo?.areaId ?? null, sesion, cliente);
+    return documento;
+  }
+
+  private async cargarGestionable(id: string, sesion: SesionActiva): Promise<DocumentoArchivo> {
+    this.exigirAcceso(sesion);
+    const documento = await this.prisma.archivoDocumento.findUnique({ where: { id }, include: incluirArchivo });
+    if (documento === null) {
+      throw new NotFoundException('El documento no existe');
+    }
+    this.exigirGestion(documento.trabajadorId, sesion);
+    if (documento.estado === 'ANULADO') {
+      throw new BadRequestException('Un documento anulado no se modifica');
+    }
+    return documento;
+  }
+
+  private async exigirVisible(trabajadorId: string, areaId: number | null, sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
+    if (puedeVer(trabajadorId, areaId, sesion)) {
+      return;
+    }
+    await this.auditoria.registrar({
+      accion: 'ACCESO_DENEGADO',
+      entidad: 'archivo_documento',
+      trabajadorId,
+      usuarioId: sesion.usuarioId,
+      cliente,
+      detalle: { motivo: 'fuera_de_alcance' },
+    });
+    throw new ForbiddenException('Ese trabajador no está en las unidades que puedes consultar');
+  }
+
+  private aTrabajadorDto(trabajador: TrabajadorConVinculo): ArchiveWorkerDto {
+    const vinculo = trabajador.vinculos.at(0);
+    return {
+      id: trabajador.id,
+      nombre: nombreTrabajador(trabajador),
+      numeroDoc: trabajador.numeroDoc,
+      cargo: vinculo?.cargo.nombre ?? null,
+      area: vinculo?.area.nombre ?? null,
+      direccion: vinculo?.area.padre?.nombre ?? null,
+      estado: trabajador.estado,
+    };
+  }
+
+  private aSeguimiento(documento: DocumentoArchivo): ArchiveTrackingDto {
+    const pasos = [documento.entregadoEn, documento.archivadoEn, documento.enLegajoEn, ...documento.notificaciones.map((item) => item.notificadaEn)];
+    const completados = pasos.filter((paso) => paso !== null).length;
+    return {
+      entregadoEn: documento.entregadoEn?.toISOString() ?? null,
+      archivadoEn: documento.archivadoEn?.toISOString() ?? null,
+      enLegajoEn: documento.enLegajoEn?.toISOString() ?? null,
+      notificaciones: documento.notificaciones.map((item) => ({
+        areaId: item.areaId,
+        area: item.area.nombre,
+        notificadaEn: item.notificadaEn?.toISOString() ?? null,
+      })),
+      estado: completados === 0 ? 'PENDIENTE' : completados === pasos.length ? 'COMPLETADO' : 'EN_PROCESO',
+      completados,
+      total: pasos.length,
+    };
+  }
+
+  private aDto(documento: DocumentoArchivo): ArchiveDocumentDto {
+    return {
+      id: documento.id,
+      trabajadorId: documento.trabajadorId,
+      categoria: documento.categoria,
+      procedencia: documento.procedencia,
+      clase: documento.clase,
+      numero: documento.numero,
+      fechaEmision: documento.fechaEmision.toISOString().slice(0, 10),
+      asunto: documento.asunto,
+      referencia: documento.referencia,
+      remitente: documento.remitente,
+      destinatario: documento.destinatario,
+      meta: documento.meta,
+      monto: documento.monto === null ? null : documento.monto.toNumber(),
+      tipoResolucion: documento.tipoResolucion,
+      observaciones: documento.observaciones,
+      estado: documento.estado,
+      detalleError: documento.detalleError,
+      motivoAnulacion: documento.motivoAnulacion,
+      paginas: documento.archivoActual?.paginas ?? null,
+      version: documento.archivoActual?.version ?? null,
+      seguimiento: documento.categoria === 'RESOLUCION' ? this.aSeguimiento(documento) : null,
+      creadoPor: documento.creadoPor.nombreCompleto,
+      creadoEn: documento.creadoEn.toISOString(),
+      modificadoPor: documento.modificadoPor?.nombreCompleto ?? null,
+      modificadoEn: documento.modificadoEn?.toISOString() ?? null,
+    };
+  }
+
+  private resumenAuditoria(documento: DocumentoArchivo): Record<string, string | number | null> {
+    return {
+      categoria: documento.categoria,
+      procedencia: documento.procedencia,
+      clase: documento.clase,
+      numero: documento.numero,
+      fechaEmision: documento.fechaEmision.toISOString().slice(0, 10),
+      asunto: documento.asunto,
+      referencia: documento.referencia,
+      remitente: documento.remitente,
+      destinatario: documento.destinatario,
+      meta: documento.meta,
+      monto: documento.monto === null ? null : documento.monto.toFixed(2),
+      tipoResolucion: documento.tipoResolucion,
+      observaciones: documento.observaciones,
+      areasNotificadas: documento.notificaciones.map((item) => item.area.nombre).join(', '),
+    };
+  }
+
+  private resumenSeguimiento(documento: DocumentoArchivo): Record<string, boolean | string> {
+    return {
+      entregado: documento.entregadoEn !== null,
+      archivado: documento.archivadoEn !== null,
+      enLegajo: documento.enLegajoEn !== null,
+      notificadas: documento.notificaciones
+        .filter((item) => item.notificadaEn !== null)
+        .map((item) => item.area.nombre)
+        .join(', '),
+      pendientes: documento.notificaciones
+        .filter((item) => item.notificadaEn === null)
+        .map((item) => item.area.nombre)
+        .join(', '),
+    };
+  }
+}
