@@ -11,10 +11,11 @@ import type { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import type { RoleDto, TemporaryPasswordDto, UserDto } from './dto/user.dto';
 import { generarClaveTemporal } from './temporary-password';
 import { ROL_ADMINISTRADOR, ROL_TRABAJADOR } from '../common/roles';
+import { PERMISO_ARCHIVO_GESTIONAR, PERMISO_ARCHIVO_VER } from '../archive/archive-scope';
 import { nombreTrabajador } from '../common/names';
 
 const incluirRol = {
-  rol: true,
+  rol: { include: { permisos: { where: { permisoCodigo: { in: [PERMISO_ARCHIVO_VER, PERMISO_ARCHIVO_GESTIONAR] } } } } },
   trabajador: { select: { id: true, numeroDoc: true, nombres: true, apellidoPaterno: true, apellidoMaterno: true } },
   areasArchivo: { select: { areaId: true, area: { select: { nombre: true } } }, orderBy: { area: { nombre: 'asc' } } },
 } as const satisfies Prisma.UsuarioInclude;
@@ -327,6 +328,7 @@ export class UsersService {
       nombreCompleto: usuario.nombreCompleto,
       correo: usuario.correo,
       rol: { id: usuario.rol.id, nombre: usuario.rol.nombre },
+      archivoCompleto: usuario.moduloLegajos && usuario.rol.permisos.length > 0,
       activo: usuario.activo,
       bloqueadoHasta:
         usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > new Date() ? usuario.bloqueadoHasta.toISOString() : null,
