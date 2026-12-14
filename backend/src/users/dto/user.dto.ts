@@ -43,6 +43,37 @@ export class UserDto {
 
   @ApiProperty({ format: 'date-time' })
   creadoEn: string;
+
+  @ApiProperty()
+  moduloLegajos: boolean;
+
+  @ApiProperty()
+  moduloArchivo: boolean;
+
+  @ApiProperty({ type: () => LinkedWorkerDto, nullable: true })
+  trabajador: LinkedWorkerDto | null;
+
+  @ApiProperty({ type: () => [ArchiveAreaDto] })
+  areasArchivo: ArchiveAreaDto[];
+}
+
+export class LinkedWorkerDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty()
+  nombre: string;
+
+  @ApiProperty()
+  numeroDoc: string;
+}
+
+export class ArchiveAreaDto {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty()
+  nombre: string;
 }
 
 export class TemporaryPasswordDto {
