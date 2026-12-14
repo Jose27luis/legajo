@@ -1,5 +1,10 @@
 import type {
+  CategoriaArchivo,
+  ClaseArchivo,
   Documento,
+  EstadoSeguimiento,
+  ProcedenciaArchivo,
+  TipoResolucion,
   EstadoDocumento,
   EstadoItemLote,
   EstadoLote,
@@ -368,4 +373,59 @@ export function diasRestantes(dias: number): string {
     return 'Vence hoy';
   }
   return `Faltan ${absoluto} ${plural}`;
+}
+
+export const CATEGORIAS_ARCHIVO: readonly CategoriaArchivo[] = ['RESOLUCION', 'INFORME', 'MEMORANDO', 'OFICIO', 'ACTA', 'OTRO'];
+export const CATEGORIAS_CON_CLASE: readonly CategoriaArchivo[] = ['INFORME', 'MEMORANDO'];
+
+export const TEXTO_CATEGORIA_ARCHIVO: Record<CategoriaArchivo, string> = {
+  RESOLUCION: 'Resoluciones',
+  INFORME: 'Informes',
+  MEMORANDO: 'Memorandos',
+  OFICIO: 'Oficios',
+  ACTA: 'Actas',
+  OTRO: 'Otros',
+};
+
+export const TEXTO_CATEGORIA_SINGULAR: Record<CategoriaArchivo, string> = {
+  RESOLUCION: 'Resolución',
+  INFORME: 'Informe',
+  MEMORANDO: 'Memorando',
+  OFICIO: 'Oficio',
+  ACTA: 'Acta',
+  OTRO: 'Otro documento',
+};
+
+export const TEXTO_PROCEDENCIA: Record<ProcedenciaArchivo, string> = {
+  EMITIDO: 'Emitido',
+  RECIBIDO: 'Recibido',
+};
+
+export const TEXTO_CLASE_ARCHIVO: Record<ClaseArchivo, string> = {
+  NORMAL: 'Normal',
+  REQUERIMIENTO: 'De requerimiento',
+};
+
+export const TEXTO_TIPO_RESOLUCION: Record<TipoResolucion, string> = {
+  RAR: 'R.A.R.',
+  RDR: 'R.D.R.',
+};
+
+export const TEXTO_SEGUIMIENTO: Record<EstadoSeguimiento, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROCESO: 'En proceso',
+  COMPLETADO: 'Completado',
+};
+
+export const CLASE_SEGUIMIENTO: Record<EstadoSeguimiento, string> = {
+  PENDIENTE: 'ambar',
+  EN_PROCESO: 'azul',
+  COMPLETADO: 'verde',
+};
+
+export function montoSoles(valor: number | null): string {
+  if (valor === null) {
+    return '';
+  }
+  return new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(valor);
 }
