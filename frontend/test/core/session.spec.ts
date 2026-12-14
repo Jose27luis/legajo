@@ -16,6 +16,9 @@ const USUARIO: UsuarioSesion = {
   permisos: ['personal.ver', 'documentos.ver'],
   debeCambiarClave: false,
   ultimoAcceso: null,
+  moduloLegajos: true,
+  moduloArchivo: false,
+  trabajadorId: null,
 };
 
 describe('SessionService', () => {
