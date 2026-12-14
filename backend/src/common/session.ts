@@ -8,6 +8,10 @@ export interface SesionActiva {
   debeCambiarClave: boolean;
   creadaEn: string;
   seccionesRestringidas: number[];
+  moduloLegajos: boolean;
+  moduloArchivo: boolean;
+  trabajadorId: string | null;
+  areasArchivo: number[];
 }
 
 export interface SolicitudConSesion extends Request {
