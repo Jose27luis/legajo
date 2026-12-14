@@ -1,6 +1,14 @@
 import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { autenticadoGuard, claveAlDiaGuard, invitadoGuard, permisoGuard, seccionCanonicaGuard } from './core/guards';
+import {
+  archivoGuard,
+  autenticadoGuard,
+  claveAlDiaGuard,
+  invitadoGuard,
+  legajosGuard,
+  permisoGuard,
+  seccionCanonicaGuard,
+} from './core/guards';
 import { SessionService } from './core/session.service';
 
 export const routes: Routes = [
@@ -25,7 +33,28 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'Inicio - Legajos de Personal',
+        canMatch: [legajosGuard],
         loadComponent: () => import('./pages/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'my-archive',
+        canMatch: [archivoGuard],
+        redirectTo: () => {
+          const propio = inject(SessionService).miArchivo();
+          return propio === null ? '/archive' : `/archive/${propio}`;
+        },
+      },
+      {
+        path: 'archive',
+        title: 'Archivo documental - Legajos de Personal',
+        canMatch: [archivoGuard],
+        loadComponent: () => import('./pages/archive/archive-workers.component').then((m) => m.ArchiveWorkersComponent),
+      },
+      {
+        path: 'archive/:trabajadorId',
+        title: 'Archivo Documental del Trabajador - Legajos de Personal',
+        canMatch: [archivoGuard],
+        loadComponent: () => import('./pages/archive/archive.component').then((m) => m.ArchiveComponent),
       },
       {
         path: 'workers',
