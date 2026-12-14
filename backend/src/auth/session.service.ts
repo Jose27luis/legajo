@@ -13,6 +13,10 @@ const esquemaSesion = z.object({
   permisos: z.array(z.string()),
   debeCambiarClave: z.boolean(),
   creadaEn: z.string(),
+  moduloLegajos: z.boolean().default(true),
+  moduloArchivo: z.boolean().default(false),
+  trabajadorId: z.uuid().nullable().default(null),
+  areasArchivo: z.array(z.number().int()).default([]),
 });
 
 const FORMATO_SID = /^[A-Za-z0-9_-]{43}$/;
@@ -75,6 +79,10 @@ export class SessionService {
       permisos: sesion.permisos,
       debeCambiarClave: sesion.debeCambiarClave,
       creadaEn: sesion.creadaEn,
+      moduloLegajos: sesion.moduloLegajos,
+      moduloArchivo: sesion.moduloArchivo,
+      trabajadorId: sesion.trabajadorId,
+      areasArchivo: sesion.areasArchivo,
     };
     await this.redis.cliente.set(claveSesion(sesion.sid), JSON.stringify(guardada), 'EX', this.duracionSegundos);
   }
