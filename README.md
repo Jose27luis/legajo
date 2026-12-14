@@ -388,6 +388,39 @@ Nivel de acceso por documento: **Restringido** (Administrador y Operador) o **Mu
 | Auditoría | Registrar quién realizó cada acción |
 | Backup | Copias de seguridad |
 | Catálogos | Secciones, tipos de documento, documentos obligatorios, regímenes, áreas y cargos (lo administra el rol Administrador). Cada área es una dependencia, una microred o un EESS |
+| Archivo documental | Resoluciones, informes, memorandos, oficios, actas y otros documentos que el trabajador emite o recibe en sus funciones |
+
+## Archivo documental
+
+Se abre desde el legajo, en «Documentación complementaria», debajo de las 12 secciones, y desde el menú «Archivo documental». No forma parte del legajo: guarda lo que el trabajador produce y recibe en su puesto.
+
+Secciones: Resoluciones, Informes, Memorandos, Oficios, Actas y Otros. Cada una se filtra por Todos, Emitidos o Recibidos, con búsqueda rápida y filtros avanzados por número, fecha, remitente, destinatario, asunto, referencia, clase, meta, monto, tipo de resolución, área notificada y estado del seguimiento.
+
+| Campo | Cuándo se pide |
+|---|---|
+| Procedencia, número, fecha de emisión, asunto, remitente, destinatario y PDF | Siempre |
+| Referencia y observaciones | Opcionales |
+| Clase (normal o de requerimiento) | Informes y memorandos |
+| Meta y monto total | Informes y memorandos de requerimiento |
+| Tipo de resolución (R.A.R. o R.D.R.) y áreas notificadas | Resoluciones |
+
+La base de datos rechaza las combinaciones que no corresponden: una resolución sin tipo, un oficio con meta o un requerimiento sin monto.
+
+Seguimiento de una resolución: cada área notificada se marca cuando recibe la notificación, y además se marcan la entrega al interesado, el archivo y el registro en el legajo. Cada marca guarda su fecha. El estado es Pendiente si no hay nada marcado, Completado si está todo y En proceso en los demás casos. Desde el seguimiento se agregan o quitan áreas.
+
+El PDF pasa por el mismo procesamiento que los del legajo: se revisa, se quita la contraseña de restricciones, se optimiza y se cuentan los folios. Un PDF que ya está en el archivo del mismo trabajador se rechaza. Corregir los datos no cambia el PDF; para cambiarlo se sube una nueva versión y la anterior se conserva. Los documentos no se borran: se anulan con motivo.
+
+Quién ve y quién registra:
+
+| Usuario | Ve | Registra, corrige, anula y da seguimiento |
+|---|---|---|
+| Con el módulo Archivo documental | Su propio archivo y el de los trabajadores de las unidades que le asignaron | Solo en su propio archivo |
+| Con `archivo.ver` | El archivo de cualquier trabajador | No |
+| Con `archivo.gestionar` | El archivo de cualquier trabajador | En cualquier archivo |
+
+Una unidad asignada incluye a las que dependen de ella. Un trabajador pertenece a la unidad de su vínculo actual. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
+
+En la auditoría quedan el registro, la corrección (antes y después), la anulación, la nueva versión del PDF, el seguimiento y cada vez que se abre o descarga un PDF. Las copias de seguridad incluyen estos PDF en la carpeta `archivo_documental`, ordenados por trabajador y sección.
 
 ## Modelo de datos
 
@@ -426,6 +459,15 @@ erDiagram
     USUARIO |o--o{ BACKUP_EJECUCION : "lanza manualmente"
     USUARIO ||--o{ CODIGO_RECUPERACION : solicita
 
+    TRABAJADOR |o--o| USUARIO : "es dueño del archivo de"
+    USUARIO ||--o{ USUARIO_AREA_ARCHIVO : consulta
+    AREA ||--o{ USUARIO_AREA_ARCHIVO : "visible para"
+    TRABAJADOR ||--o{ ARCHIVO_DOCUMENTO : "archivo de"
+    ARCHIVO_DOCUMENTO ||--o{ ARCHIVO_DOCUMENTO_PDF : versiones
+    ARCHIVO_DOCUMENTO ||--o{ ARCHIVO_NOTIFICACION : notifica
+    AREA ||--o{ ARCHIVO_NOTIFICACION : recibe
+    USUARIO ||--o{ ARCHIVO_DOCUMENTO : registra
+
     USUARIO {
         uuid id PK
         varchar usuario UK
@@ -433,6 +475,9 @@ erDiagram
         varchar correo UK "para iniciar sesión y recuperar la clave"
         text clave_hash "argon2id"
         uuid rol_id FK
+        bool modulo_legajos
+        bool modulo_archivo
+        uuid trabajador_id FK "UK, dueño del archivo documental"
         bool activo
         int intentos_fallidos
         timestamptz bloqueado_hasta
@@ -653,6 +698,50 @@ erDiagram
         bool verificado
         text error
     }
+    USUARIO_AREA_ARCHIVO {
+        uuid usuario_id PK
+        int area_id PK
+    }
+    ARCHIVO_DOCUMENTO {
+        uuid id PK
+        uuid trabajador_id FK
+        varchar categoria "RESOLUCION, INFORME, MEMORANDO, OFICIO, ACTA, OTRO"
+        varchar procedencia "EMITIDO o RECIBIDO"
+        varchar clase "NORMAL o REQUERIMIENTO, solo informes y memorandos"
+        varchar numero
+        date fecha_emision
+        varchar asunto
+        varchar referencia
+        varchar remitente
+        varchar destinatario
+        varchar meta "solo requerimientos"
+        numeric monto "solo requerimientos"
+        varchar tipo_resolucion "RAR o RDR, solo resoluciones"
+        varchar observaciones
+        timestamptz entregado_en
+        timestamptz archivado_en
+        timestamptz en_legajo_en
+        varchar estado "PROCESANDO, DISPONIBLE, ERROR, ANULADO"
+        varchar motivo_anulacion
+        uuid archivo_actual_id FK
+        uuid creado_por FK
+        uuid modificado_por FK
+    }
+    ARCHIVO_DOCUMENTO_PDF {
+        uuid id PK
+        uuid archivo_documento_id FK
+        int version
+        varchar ruta
+        char hash_original
+        char hash_final
+        int paginas
+        uuid subido_por FK
+    }
+    ARCHIVO_NOTIFICACION {
+        uuid archivo_documento_id PK
+        int area_id PK
+        timestamptz notificada_en
+    }
 ```
 
 Restricciones e índices que se crean con SQL en las migraciones:
@@ -672,6 +761,8 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `ix_auditoria_legajo` | B-tree sobre `(trabajador_id, fecha DESC)` | Historial de un legajo |
 | `ix_auditoria_usuario` | B-tree sobre `(usuario_id, fecha DESC)` | Actividad de un usuario |
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
+| `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
+| `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo` | CHECK sobre `usuario` | El archivo documental exige trabajador y toda cuenta tiene al menos un módulo |
 | `tg_documento_archivo_inmutable` | Trigger `BEFORE UPDATE OR DELETE` | Las versiones de archivo no se modifican: se agrega una nueva. Solo se borran al eliminar el documento, dentro de la transacción que activa `legajos.eliminar_documento` |
 
 ## Ciclos de vida
@@ -1343,7 +1434,14 @@ flowchart TD
 
 ## Roles y permisos
 
-Roles en Usuarios > Roles. La semilla crea estos tres; se pueden crear otros.
+Roles en Usuarios > Roles. La semilla crea estos tres y el rol de sistema «Trabajador», sin permisos, que se asigna a las cuentas que solo usan el archivo documental. En cada arranque el Administrador recibe los permisos nuevos.
+
+Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla:
+
+- **Legajos de personal**: lo que permita su rol. Apagado, la cuenta no recibe ningún permiso de rol.
+- **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y las unidades que puede consultar.
+
+Debe quedar al menos un módulo activo. Una cuenta solo con el archivo entra directo a «Mi archivo» y su menú muestra solo el archivo y su perfil.
 
 | Permiso | Administrador | Operador | Consulta |
 |---|---|---|---|
@@ -1364,12 +1462,14 @@ Roles en Usuarios > Roles. La semilla crea estos tres; se pueden crear otros.
 | `reportes.exportar` | Sí | Sí | Sí |
 | `auditoria.ver` | Sí | No | No |
 | `backup.gestionar` | Sí | No | No |
+| `archivo.ver` | Sí | No | No |
+| `archivo.gestionar` | Sí | No | No |
 
 Reglas:
 
 - El Operador edita o reclasifica solo lo que subió en las últimas 48 horas. Después, el Administrador.
 - Editar los datos de un documento, reemplazarlo o anularlo exige un motivo, que queda en la auditoría.
-- Nadie se quita a sí mismo `usuarios.gestionar` y siempre queda un Administrador activo.
+- Nadie se quita a sí mismo `usuarios.gestionar` ni cambia sus propios módulos, y siempre queda un Administrador activo con el módulo de legajos.
 - Los usuarios se desactivan, no se borran.
 
 ## Pantallas
