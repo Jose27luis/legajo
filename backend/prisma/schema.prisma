@@ -117,16 +117,18 @@ enum TipoArea {
 }
 
 model Area {
-  id       Int               @id @default(autoincrement())
-  nombre   String              @db.VarChar(140)
-  padreId  Int?                @map("padre_id")
-  tipo     TipoArea            @default(DEPENDENCIA)
-  activo   Boolean             @default(true)
-  padre    Area?             @relation("AreaDependencia", fields: [padreId], references: [id], onDelete: Restrict)
-  hijas    Area[]              @relation("AreaDependencia")
-  vinculos Vinculo[]
-  salidas  MovimientoLaboral[] @relation("MovimientoOrigen")
-  llegadas MovimientoLaboral[] @relation("MovimientoDestino")
+  id                    Int                   @id @default(autoincrement())
+  nombre                String                @db.VarChar(140)
+  padreId               Int?                  @map("padre_id")
+  tipo                  TipoArea              @default(DEPENDENCIA)
+  activo                Boolean               @default(true)
+  padre                 Area?                 @relation("AreaDependencia", fields: [padreId], references: [id], onDelete: Restrict)
+  hijas                 Area[]                @relation("AreaDependencia")
+  vinculos              Vinculo[]
+  salidas               MovimientoLaboral[]   @relation("MovimientoOrigen")
+  llegadas              MovimientoLaboral[]   @relation("MovimientoDestino")
+  usuariosArchivo       UsuarioAreaArchivo[]
+  notificacionesArchivo ArchivoNotificacion[]
 
   @@map("area")
 }
@@ -141,37 +143,39 @@ model Cargo {
 }
 
 model Trabajador {
-  id               String              @id @default(uuid()) @db.Uuid
-  tipoDocIdentidad TipoDocIdentidad    @default(DNI) @map("tipo_doc_identidad")
-  numeroDoc        String              @map("numero_doc") @db.VarChar(12)
-  apellidoPaterno  String              @map("apellido_paterno") @db.VarChar(80)
-  apellidoMaterno  String?             @map("apellido_materno") @db.VarChar(80)
-  nombres          String              @db.VarChar(100)
-  nombreBusqueda   String?             @map("nombre_busqueda")
-  fechaNacimiento  DateTime?           @map("fecha_nacimiento") @db.Date
-  sexo             String?             @db.Char(1)
-  estadoCivil      String?             @map("estado_civil") @db.VarChar(20)
-  direccion        String?             @db.VarChar(200)
-  departamento     String?             @db.VarChar(60)
-  provincia        String?             @db.VarChar(60)
-  distrito         String?             @db.VarChar(60)
-  telefono         String?             @db.VarChar(20)
-  correo           String?             @db.VarChar(120)
-  gradoInstruccion String?             @map("grado_instruccion") @db.VarChar(40)
-  profesion        String?             @db.VarChar(120)
-  condicionProfesion String?           @map("condicion_profesion") @db.VarChar(40)
-  fechaIngreso     DateTime            @map("fecha_ingreso") @db.Date
-  estado           EstadoTrabajador    @default(ACTIVO)
-  movimientoActual Movimiento          @default(SIN_MOVIMIENTO) @map("movimiento_actual")
-  movimientoFecha  DateTime?           @map("movimiento_fecha") @db.Date
-  creadoEn         DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn    DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
-  vinculos         Vinculo[]
-  familiares       Familiar[]
-  documentos       Documento[]
-  auditorias       Auditoria[]
-  itemsLote        LoteItem[]
-  movimientos      MovimientoLaboral[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  tipoDocIdentidad   TipoDocIdentidad    @default(DNI) @map("tipo_doc_identidad")
+  numeroDoc          String              @map("numero_doc") @db.VarChar(12)
+  apellidoPaterno    String              @map("apellido_paterno") @db.VarChar(80)
+  apellidoMaterno    String?             @map("apellido_materno") @db.VarChar(80)
+  nombres            String              @db.VarChar(100)
+  nombreBusqueda     String?             @map("nombre_busqueda")
+  fechaNacimiento    DateTime?           @map("fecha_nacimiento") @db.Date
+  sexo               String?             @db.Char(1)
+  estadoCivil        String?             @map("estado_civil") @db.VarChar(20)
+  direccion          String?             @db.VarChar(200)
+  departamento       String?             @db.VarChar(60)
+  provincia          String?             @db.VarChar(60)
+  distrito           String?             @db.VarChar(60)
+  telefono           String?             @db.VarChar(20)
+  correo             String?             @db.VarChar(120)
+  gradoInstruccion   String?             @map("grado_instruccion") @db.VarChar(40)
+  profesion          String?             @db.VarChar(120)
+  condicionProfesion String?             @map("condicion_profesion") @db.VarChar(40)
+  fechaIngreso       DateTime            @map("fecha_ingreso") @db.Date
+  estado             EstadoTrabajador    @default(ACTIVO)
+  movimientoActual   Movimiento          @default(SIN_MOVIMIENTO) @map("movimiento_actual")
+  movimientoFecha    DateTime?           @map("movimiento_fecha") @db.Date
+  creadoEn           DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn      DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  vinculos           Vinculo[]
+  familiares         Familiar[]
+  documentos         Documento[]
+  auditorias         Auditoria[]
+  itemsLote          LoteItem[]
+  movimientos        MovimientoLaboral[]
+  usuario            Usuario?            @relation("UsuarioTrabajador")
+  archivo            ArchivoDocumento[]
 
   @@unique([tipoDocIdentidad, numeroDoc], map: "ux_trabajador_doc")
   @@index([estado, movimientoActual], map: "ix_trabajador_estado")
@@ -326,30 +330,148 @@ model RolPermiso {
 }
 
 model Usuario {
-  id                    String              @id @default(uuid()) @db.Uuid
-  usuario               String              @unique @db.VarChar(30)
-  nombreCompleto        String              @map("nombre_completo") @db.VarChar(120)
-  correo                String              @unique @db.VarChar(120)
-  claveHash             String              @map("clave_hash")
-  rolId                 String              @map("rol_id") @db.Uuid
-  activo                Boolean             @default(true)
-  intentosFallidos      Int                 @default(0) @map("intentos_fallidos")
-  bloqueadoHasta        DateTime?           @map("bloqueado_hasta") @db.Timestamptz(3)
-  debeCambiarClave      Boolean             @default(true) @map("debe_cambiar_clave")
-  ultimoAcceso          DateTime?           @map("ultimo_acceso") @db.Timestamptz(3)
-  creadoEn              DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
-  actualizadoEn         DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
-  rol                   Rol                 @relation(fields: [rolId], references: [id], onDelete: Restrict)
+  id                    String                @id @default(uuid()) @db.Uuid
+  usuario               String                @unique @db.VarChar(30)
+  nombreCompleto        String                @map("nombre_completo") @db.VarChar(120)
+  correo                String                @unique @db.VarChar(120)
+  claveHash             String                @map("clave_hash")
+  rolId                 String                @map("rol_id") @db.Uuid
+  activo                Boolean               @default(true)
+  intentosFallidos      Int                   @default(0) @map("intentos_fallidos")
+  bloqueadoHasta        DateTime?             @map("bloqueado_hasta") @db.Timestamptz(3)
+  debeCambiarClave      Boolean               @default(true) @map("debe_cambiar_clave")
+  ultimoAcceso          DateTime?             @map("ultimo_acceso") @db.Timestamptz(3)
+  creadoEn              DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
+  actualizadoEn         DateTime              @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  rol                   Rol                   @relation(fields: [rolId], references: [id], onDelete: Restrict)
   auditorias            Auditoria[]
-  documentosCreados     Documento[]         @relation("DocumentoCreador")
-  documentosModificados Documento[]         @relation("DocumentoModificador")
+  documentosCreados     Documento[]           @relation("DocumentoCreador")
+  documentosModificados Documento[]           @relation("DocumentoModificador")
   archivosSubidos       DocumentoArchivo[]
   lotes                 LoteCarga[]
   respaldos             BackupEjecucion[]
   movimientos           MovimientoLaboral[]
-  confirmaciones        Documento[]         @relation("DocumentoConfirmador")
+  confirmaciones        Documento[]           @relation("DocumentoConfirmador")
+  trabajadorId          String?               @unique @map("trabajador_id") @db.Uuid
+  moduloLegajos         Boolean               @default(true) @map("modulo_legajos")
+  moduloArchivo         Boolean               @default(false) @map("modulo_archivo")
+  trabajador            Trabajador?           @relation("UsuarioTrabajador", fields: [trabajadorId], references: [id], onDelete: Restrict)
+  areasArchivo          UsuarioAreaArchivo[]
+  archivosCreados       ArchivoDocumento[]    @relation("ArchivoCreador")
+  archivosModificados   ArchivoDocumento[]    @relation("ArchivoModificador")
+  archivoPdfsSubidos    ArchivoDocumentoPdf[]
 
   @@map("usuario")
+}
+
+model UsuarioAreaArchivo {
+  usuarioId String  @map("usuario_id") @db.Uuid
+  areaId    Int     @map("area_id")
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  area      Area    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  @@id([usuarioId, areaId])
+  @@index([areaId], map: "ix_usuario_area_archivo_area")
+  @@map("usuario_area_archivo")
+}
+
+enum CategoriaArchivo {
+  RESOLUCION
+  INFORME
+  MEMORANDO
+  OFICIO
+  ACTA
+  OTRO
+}
+
+enum ProcedenciaArchivo {
+  EMITIDO
+  RECIBIDO
+}
+
+enum ClaseArchivo {
+  NORMAL
+  REQUERIMIENTO
+}
+
+enum TipoResolucion {
+  RAR
+  RDR
+}
+
+model ArchivoDocumento {
+  id              String                @id @default(uuid()) @db.Uuid
+  trabajadorId    String                @map("trabajador_id") @db.Uuid
+  categoria       CategoriaArchivo
+  procedencia     ProcedenciaArchivo
+  clase           ClaseArchivo?
+  numero          String                @db.VarChar(60)
+  fechaEmision    DateTime              @map("fecha_emision") @db.Date
+  asunto          String                @db.VarChar(300)
+  referencia      String?               @db.VarChar(300)
+  remitente       String                @db.VarChar(200)
+  destinatario    String                @db.VarChar(200)
+  meta            String?               @db.VarChar(20)
+  monto           Decimal?              @db.Decimal(12, 2)
+  tipoResolucion  TipoResolucion?       @map("tipo_resolucion")
+  observaciones   String?               @db.VarChar(500)
+  entregadoEn     DateTime?             @map("entregado_en") @db.Timestamptz(3)
+  archivadoEn     DateTime?             @map("archivado_en") @db.Timestamptz(3)
+  enLegajoEn      DateTime?             @map("en_legajo_en") @db.Timestamptz(3)
+  estado          EstadoDocumento       @default(PROCESANDO)
+  detalleError    String?               @map("detalle_error") @db.VarChar(300)
+  motivoAnulacion String?               @map("motivo_anulacion") @db.VarChar(500)
+  subidaPendiente String?               @map("subida_pendiente") @db.VarChar(64)
+  archivoActualId String?               @unique @map("archivo_actual_id") @db.Uuid
+  creadoPorId     String                @map("creado_por") @db.Uuid
+  creadoEn        DateTime              @default(now()) @map("creado_en") @db.Timestamptz(3)
+  modificadoPorId String?               @map("modificado_por") @db.Uuid
+  modificadoEn    DateTime?             @map("modificado_en") @db.Timestamptz(3)
+  actualizadoEn   DateTime              @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  trabajador      Trabajador            @relation(fields: [trabajadorId], references: [id], onDelete: Restrict)
+  creadoPor       Usuario               @relation("ArchivoCreador", fields: [creadoPorId], references: [id], onDelete: Restrict)
+  modificadoPor   Usuario?              @relation("ArchivoModificador", fields: [modificadoPorId], references: [id], onDelete: Restrict)
+  archivoActual   ArchivoDocumentoPdf?  @relation("PdfActual", fields: [archivoActualId], references: [id], onDelete: Restrict)
+  pdfs            ArchivoDocumentoPdf[] @relation("PdfsDelArchivo")
+  notificaciones  ArchivoNotificacion[]
+
+  @@index([trabajadorId, categoria, fechaEmision], map: "ix_archivo_documento_trabajador")
+  @@index([estado], map: "ix_archivo_documento_estado")
+  @@map("archivo_documento")
+}
+
+model ArchivoDocumentoPdf {
+  id                 String            @id @default(uuid()) @db.Uuid
+  archivoDocumentoId String            @map("archivo_documento_id") @db.Uuid
+  version            Int
+  ruta               String            @db.VarChar(200)
+  nombreOriginal     String            @map("nombre_original") @db.VarChar(200)
+  tamanoOriginal     BigInt            @map("tamano_original")
+  tamanoFinal        BigInt            @map("tamano_final")
+  hashOriginal       String            @map("hash_original") @db.Char(64)
+  hashFinal          String            @map("hash_final") @db.Char(64)
+  paginas            Int
+  optimizado         Boolean
+  subidoPorId        String            @map("subido_por") @db.Uuid
+  creadoEn           DateTime          @default(now()) @map("creado_en") @db.Timestamptz(3)
+  archivoDocumento   ArchivoDocumento  @relation("PdfsDelArchivo", fields: [archivoDocumentoId], references: [id], onDelete: Restrict)
+  actualDe           ArchivoDocumento? @relation("PdfActual")
+  subidoPor          Usuario           @relation(fields: [subidoPorId], references: [id], onDelete: Restrict)
+
+  @@unique([archivoDocumentoId, version], map: "ux_archivo_documento_pdf_version")
+  @@index([hashOriginal], map: "ix_archivo_documento_pdf_hash")
+  @@map("archivo_documento_pdf")
+}
+
+model ArchivoNotificacion {
+  archivoDocumentoId String           @map("archivo_documento_id") @db.Uuid
+  areaId             Int              @map("area_id")
+  notificadaEn       DateTime?        @map("notificada_en") @db.Timestamptz(3)
+  archivoDocumento   ArchivoDocumento @relation(fields: [archivoDocumentoId], references: [id], onDelete: Cascade)
+  area               Area             @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  @@id([archivoDocumentoId, areaId])
+  @@map("archivo_notificacion")
 }
 
 model Documento {
