@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ESTADOS_DOCUMENTO, type EstadoDocumentoValor } from '../../documents/dto/document.dto';
+import { ESTADOS, type EstadoValor } from '../../workers/dto/worker.dto';
 import {
   CATEGORIAS_ARCHIVO,
   CLASES_ARCHIVO,
@@ -144,8 +145,8 @@ export class ArchiveWorkerDto {
   @ApiProperty({ type: String, nullable: true })
   direccion: string | null;
 
-  @ApiProperty()
-  estado: string;
+  @ApiProperty({ enum: ESTADOS })
+  estado: EstadoValor;
 }
 
 export class ArchiveCategoryCountDto {
