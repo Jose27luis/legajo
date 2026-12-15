@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { TIPOS_AREA, TIPOS_CAMPO, type DocumentFormDto, type SectionFieldDto, type TipoAreaValor } from './dto/catalog.dto';
 
 export const TEXTO_TIPO_AREA: Record<TipoAreaValor, string> = {
+  DIRECCION: 'una dirección',
+  OFICINA: 'una oficina',
+  AREA: 'un área',
   DEPENDENCIA: 'una dependencia',
   MICRORED: 'una microred',
   EESS: 'un EESS',
