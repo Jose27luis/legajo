@@ -422,6 +422,13 @@ Quién ve y quién registra:
 
 Un área a cargo incluye a las que dependen de ella. Un trabajador pertenece al área de su vínculo actual y también a su área interna, si la tiene. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
 
+Quien tiene `archivo.gestionar` (el Administrador y los Gestores del archivo) ve dos pestañas más en la pantalla del archivo:
+
+- **Accesos**: las cuentas que entran al archivo, con su rol y sus áreas. «Dar acceso» elige una cuenta existente o crea una nueva para un trabajador del padrón, con contraseña temporal, y fija el trabajador dueño del archivo, el rol y, para el jefe de área, las áreas a su cargo. Dar o cambiar este acceso no toca los permisos de legajos de la cuenta. A una cuenta que también usa legajos se le puede quitar el archivo; una cuenta que solo usa el archivo se desactiva en Usuarios. Nadie cambia su propio acceso.
+- **Áreas**: cada dirección y oficina con sus áreas internas y cuántos trabajadores tiene cada una. «Agregar área» registra un área nueva dentro de la oficina, porque no todas las áreas de la DIRESA están en el catálogo, y «Trabajadores» marca al personal de la oficina que trabaja en ella. Así, un jefe con el Área de Legajos a su cargo ve solo el archivo de quienes están en esa área.
+
+Las áreas son las mismas del catálogo general: lo que se crea aquí también aparece en la pantalla de áreas de legajos. El contrato y el legajo del trabajador no cambian.
+
 En la auditoría quedan el registro, la corrección (antes y después), la anulación, la nueva versión del PDF, el seguimiento y cada vez que se abre o descarga un PDF. Las copias de seguridad incluyen estos PDF en la carpeta `archivo_documental`, ordenados por trabajador y sección.
 
 ## Modelo de datos
