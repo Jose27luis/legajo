@@ -173,6 +173,20 @@ export class AreaDto {
 
   @ApiProperty({ description: 'Trabajadores asignados a esta área interna' })
   trabajadoresInternos: number;
+
+  @ApiProperty({ type: () => AreaResponsibleDto, nullable: true, description: 'Trabajador responsable del área, solo informativo' })
+  responsable: AreaResponsibleDto | null;
+}
+
+export class AreaResponsibleDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty()
+  nombre: string;
+
+  @ApiProperty()
+  numeroDoc: string;
 }
 
 export class InternalAreaWorkerDto {
