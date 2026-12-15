@@ -2,7 +2,7 @@
   <div class="barra">
     <div class="campo buscador">
       <label for="buscar-acceso">Buscar cuenta</label>
-      <input id="buscar-acceso" type="search" autocomplete="off" placeholder="Nombre, usuario o documento" [value]="busqueda()" (input)="buscar($event)" />
+      <input id="buscar-acceso" type="search" autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
     </div>
     <button type="button" class="boton principal" (click)="darAcceso()" [disabled]="cargando()">Dar acceso</button>
   </div>
