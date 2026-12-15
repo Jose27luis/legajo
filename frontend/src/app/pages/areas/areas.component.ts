@@ -6,7 +6,7 @@ import { SkeletonComponent } from '../../components/skeleton/skeleton.component'
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
 import { TEXTO_TIPO_AREA, TIPOS_AREA } from '../../core/labels';
-import type { Area, TipoArea } from '../../core/models';
+import type { Area, TipoArea, TrabajadorAreaInterna } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { CatalogsService } from '../../services/catalogs.service';
 
@@ -53,6 +53,17 @@ export class AreasComponent implements OnInit {
   protected readonly editando = signal<Area | null>(null);
   protected readonly guardando = signal(false);
   protected readonly errorFormulario = signal<string | null>(null);
+  protected readonly conTrabajadores = signal<Area | null>(null);
+  protected readonly personal = signal<TrabajadorAreaInterna[]>([]);
+  protected readonly marcados = signal<ReadonlySet<string>>(new Set());
+  protected readonly filtroTrabajador = signal('');
+  protected readonly cargandoTrabajadores = signal(false);
+  protected readonly guardandoTrabajadores = signal(false);
+  protected readonly errorTrabajadores = signal<string | null>(null);
+  protected readonly trabajadoresVisibles = computed(() => {
+    const termino = normalizarTexto(this.filtroTrabajador());
+    return this.personal().filter((trabajador) => termino === '' || normalizarTexto(`${trabajador.nombre} ${trabajador.numeroDoc}`).includes(termino));
+  });
   protected readonly porEliminar = signal<Area | null>(null);
   protected readonly eliminando = signal(false);
   protected readonly errorEliminar = signal<string | null>(null);
@@ -182,6 +193,69 @@ export class AreasComponent implements OnInit {
 
   protected admiteAreas(area: Area): boolean {
     return area.activo && TIPOS_CON_AREAS.includes(area.tipo);
+  }
+
+  protected agrupaTrabajadores(area: Area): boolean {
+    return area.activo && area.padreId !== null && area.tipo !== 'EESS' && area.tipo !== 'MICRORED';
+  }
+
+  protected async abrirTrabajadores(area: Area): Promise<void> {
+    this.conTrabajadores.set(area);
+    this.personal.set([]);
+    this.marcados.set(new Set());
+    this.filtroTrabajador.set('');
+    this.errorTrabajadores.set(null);
+    this.cargandoTrabajadores.set(true);
+    try {
+      const lista = await this.servicio.trabajadoresDeArea(area.id);
+      this.personal.set(lista);
+      this.marcados.set(new Set(lista.filter((trabajador) => trabajador.areaInternaId === area.id).map((trabajador) => trabajador.id)));
+    } catch (error: unknown) {
+      this.errorTrabajadores.set(mensajeDeError(error));
+    } finally {
+      this.cargandoTrabajadores.set(false);
+    }
+  }
+
+  protected buscarTrabajador(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.filtroTrabajador.set(evento.target.value);
+    }
+  }
+
+  protected alternarTrabajador(id: string): void {
+    this.marcados.update((actuales) => {
+      const nuevos = new Set(actuales);
+      if (!nuevos.delete(id)) {
+        nuevos.add(id);
+      }
+      return nuevos;
+    });
+  }
+
+  protected cerrarTrabajadores(): void {
+    if (!this.guardandoTrabajadores()) {
+      this.conTrabajadores.set(null);
+    }
+  }
+
+  protected async guardarTrabajadores(): Promise<void> {
+    const area = this.conTrabajadores();
+    if (area === null) {
+      return;
+    }
+    this.guardandoTrabajadores.set(true);
+    this.errorTrabajadores.set(null);
+    try {
+      await this.servicio.asignarTrabajadores(area.id, [...this.marcados()]);
+      this.areas.set(await this.servicio.areas());
+      this.conTrabajadores.set(null);
+      this.avisos.exito(`Trabajadores de ${area.nombre} guardados`);
+    } catch (error: unknown) {
+      this.errorTrabajadores.set(mensajeDeError(error));
+    } finally {
+      this.guardandoTrabajadores.set(false);
+    }
   }
 
   protected nuevo(): void {
