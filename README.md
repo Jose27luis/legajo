@@ -387,14 +387,16 @@ Nivel de acceso por documento: **Restringido** (Administrador y Operador) o **Mu
 | Reportes | Listados y documentos faltantes |
 | Auditoría | Registrar quién realizó cada acción |
 | Backup | Copias de seguridad |
-| Catálogos | Secciones, tipos de documento, documentos obligatorios, regímenes, áreas y cargos (lo administra el rol Administrador). Cada área es una dependencia, una microred o un EESS |
+| Catálogos | Secciones, tipos de documento, documentos obligatorios, regímenes, áreas y cargos (lo administra el rol Administrador). Cada área es una dirección, una oficina, un área, otra dependencia, una microred o un EESS |
 | Archivo documental | Resoluciones, informes, memorandos, oficios, actas y otros documentos que el trabajador emite o recibe en sus funciones |
 
 ## Archivo documental
 
 Se abre desde el legajo, en «Documentación complementaria», debajo de las 12 secciones, y desde el menú «Archivo documental». No forma parte del legajo: guarda lo que el trabajador produce y recibe en su puesto.
 
-Secciones: Resoluciones, Informes, Memorandos, Oficios, Actas y Otros. Cada una se filtra por Todos, Emitidos o Recibidos, con búsqueda rápida y filtros avanzados por número, fecha, remitente, destinatario, asunto, referencia, clase, meta, monto, tipo de resolución, área notificada y estado del seguimiento.
+Secciones: Resoluciones, Informes, Memorandos, Oficios, Actas y Otros. Cada una se filtra por Todos, Emitidos o Recibidos, con búsqueda rápida y filtros avanzados por estado del documento (registrado, procesando, con error o anulado), número, fecha, remitente, destinatario, asunto, referencia, clase, meta, monto, tipo de resolución, área notificada y estado del seguimiento. Cada documento muestra su estado y la sección cuenta cuántos hay en cada uno.
+
+La lista de trabajadores del archivo muestra si cada uno está activo o cesado, y se filtra por estado (por defecto, activos) y por unidad.
 
 | Campo | Cuándo se pide |
 |---|---|
@@ -512,7 +514,7 @@ erDiagram
         int id PK
         varchar nombre
         int padre_id FK "dependencia superior"
-        varchar tipo "DEPENDENCIA, MICRORED o EESS"
+        varchar tipo "DIRECCION, OFICINA, AREA, DEPENDENCIA, MICRORED o EESS"
         bool activo
     }
     CARGO {
@@ -800,6 +802,7 @@ Motivos de cese: `RENUNCIA`, `JUBILACION`, `FALLECIMIENTO`, `FIN_CONTRATO`, `DES
 - El padrón nominal INFORHUS manda sobre quién sigue laborando. Al importar el padrón completo, reconocido por sus columnas «ID RRHH» y «Código Unidad Ejecutora», el sistema lo compara con el personal: los ACTIVOS cuyo documento no figura en el archivo se listan con casilla, todos marcados, antes de confirmar. Se desmarca a quien sea un ingreso reciente que aún no aparece en INFORHUS. Al confirmar, los marcados quedan CESADOS con la fecha de ese día y el motivo elegido en cada fila (renuncia, fin de contrato, fallecimiento, jubilación, destitución u otra causa; por defecto otra causa), sin PDF de la sección 11, y la auditoría guarda el cese (`VINCULO_FINALIZAR`, origen padrón, «No figura en el padrón INFORHUS»). Si el archivo contiene menos de la mitad del personal activo, no se propone ningún cese porque no parece el padrón completo. Un CSV o la plantilla nunca cesan a nadie. Quienes figuran en el padrón pero están CESADOS solo se informan: su reingreso se registra desde la ficha. Un cese por padrón equivocado se corrige con un reingreso.
 - Los períodos respetan el orden de las fechas. Un contrato que empieza antes del período vigente y tiene fecha de fin es un período anterior: crea su propio período cerrado por fin de contrato, con el régimen, cargo y área del contrato, y nunca toca los datos ni las fechas del período vigente. Si sus fechas se cruzan con cualquier período del historial, el contrato se rechaza con el detalle del cruce. Un contrato que empieza el mismo día que el período vigente es su sustento; uno que empieza después abre un período nuevo como renovación. Las adendas de un período anterior lo extienden como máximo hasta el día antes del período siguiente.
 - Editar el inicio de un contrato no mueve su período. Si el nuevo inicio queda fuera del período que el contrato sustenta, la edición se rechaza: el documento se elimina y se vuelve a subir con las fechas correctas, y al eliminarlo el período anterior se restaura como indica la regla de eliminación.
+- Las áreas forman un árbol: una dirección u oficina tiene sus áreas debajo (por ejemplo, la Oficina de Personal con las áreas de Remuneraciones, Legajos y Asistencia). La pantalla de áreas las muestra así, con un botón para desplegar cada una y otro para agregarle un área; al buscar o filtrar por tipo se ve la lista plana con su dependencia. Direcciones, oficinas, áreas y demás dependencias son lugares de trabajo.
 - Una microred agrupa EESS y no es un lugar de trabajo: no se elige como área de un vínculo, de un contrato ni como destino de un movimiento, y la importación de trabajadores rechaza las filas que la indican. Los campos de área de cada formulario solo ofrecen los tipos de área que les corresponden.
 - Editar el régimen, el cargo o el área de dependencia (EESS) de un contrato actualiza su período en la Sección 01, siempre que sea el contrato más reciente de ese período. Las adendas no cambian estos datos del período.
 - La fecha de ingreso de la ficha es el inicio del período actual. Al editarla en la ficha, el período actual pasa a empezar en esa fecha. Si la fecha se cruza con un período cerrado del historial o queda después del fin del período actual, la edición se rechaza.
@@ -1442,6 +1445,8 @@ Al crear o editar una cuenta, el administrador activa sus accesos con interrupto
 - **Su propio archivo**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta. Debajo se eligen las unidades que puede consultar en solo lectura.
 - **Ver el archivo de todo el personal**: da `archivo.ver` a esa cuenta, aunque su rol no lo tenga. Con este acceso ya no se eligen unidades.
 - **Registrar y corregir en todos los archivos**: da `archivo.gestionar`. Al activarlo se activa también el anterior.
+
+La lista de usuarios muestra el rol, los accesos y el estado de cada cuenta, y se filtra por estado (activas, inactivas o bloqueadas) y por acceso.
 
 Debe quedar al menos un acceso activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
 
