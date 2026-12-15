@@ -70,6 +70,7 @@ export class ArchiveAccessController {
   @ApiOperation({ summary: 'Registra un área interna dentro de una oficina o dirección' })
   @ApiResponse({ status: 201, type: AreaDto })
   async crearArea(@Body() datos: InternalAreaInputDto, @SesionActual() sesion: SesionActiva, @Req() solicitud: Request): Promise<AreaDto> {
+    await this.areasInternas.exigirOficina(datos.padreId);
     return this.organizacion.crearArea({ nombre: datos.nombre, padreId: datos.padreId, tipo: 'AREA', activo: true }, sesion, datosCliente(solicitud));
   }
 
