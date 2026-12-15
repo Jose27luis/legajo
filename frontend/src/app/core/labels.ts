@@ -61,12 +61,15 @@ export const TEXTO_TIPO_PERSONAL: Record<TipoPersonal, string> = {
 };
 
 export const TEXTO_TIPO_AREA: Record<TipoArea, string> = {
+  DIRECCION: 'Dirección',
+  OFICINA: 'Oficina',
+  AREA: 'Área',
   DEPENDENCIA: 'Dependencia',
   MICRORED: 'Microred',
   EESS: 'EESS',
 };
 
-export const TIPOS_AREA: readonly TipoArea[] = ['DEPENDENCIA', 'MICRORED', 'EESS'];
+export const TIPOS_AREA: readonly TipoArea[] = ['DIRECCION', 'OFICINA', 'AREA', 'DEPENDENCIA', 'MICRORED', 'EESS'];
 
 export const MOVIMIENTOS: readonly Movimiento[] = [
   'SIN_MOVIMIENTO',
