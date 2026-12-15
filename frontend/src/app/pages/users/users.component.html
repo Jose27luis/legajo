@@ -191,7 +191,7 @@
         <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
         <span class="interruptor-texto">
           <b>Archivo documental</b>
-          <small>Su propio archivo y, en solo lectura, el de las unidades que elijas.</small>
+          <small>Su propio archivo y lo que permita su rol en el archivo.</small>
         </span>
       </label>
       @if (moduloArchivo()) {
@@ -205,7 +205,20 @@
           <span class="ayuda">Dueño del archivo que esta cuenta registra y corrige.</span>
         </div>
         <div class="campo">
-          <label for="usuario-areas">Unidades que puede consultar</label>
+          <label for="usuario-rol-archivo">Rol en el archivo</label>
+          <app-search-select
+            idCampo="usuario-rol-archivo"
+            [opciones]="opcionesRolArchivo"
+            [seleccion]="rolArchivo()"
+            descripcion="ayuda-rol-archivo"
+            (cambio)="elegirRolArchivo($event)"
+          />
+          <span id="ayuda-rol-archivo" class="ayuda">{{ ayudaRolArchivo[rolArchivo()] }}</span>
+        </div>
+      }
+      @if (moduloArchivo() && rolArchivo() === 'JEFE_AREA') {
+        <div class="campo">
+          <label for="usuario-areas">Áreas a su cargo</label>
           <app-search-select
             idCampo="usuario-areas"
             [opciones]="opcionesArea()"
@@ -231,7 +244,7 @@
               }
             </ul>
           } @else {
-            <p class="nota">Sin unidades: solo verá su propio archivo.</p>
+            <p class="nota">Elige al menos un área.</p>
           }
         </div>
       }
