@@ -170,6 +170,32 @@ export class AreaDto {
 
   @ApiProperty()
   activo: boolean;
+
+  @ApiProperty({ description: 'Trabajadores asignados a esta área interna' })
+  trabajadoresInternos: number;
+}
+
+export class InternalAreaWorkerDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty()
+  nombre: string;
+
+  @ApiProperty()
+  numeroDoc: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  cargo: string | null;
+
+  @ApiProperty()
+  area: string;
+
+  @ApiProperty({ type: Number, nullable: true })
+  areaInternaId: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  areaInterna: string | null;
 }
 
 export class PositionDto {
