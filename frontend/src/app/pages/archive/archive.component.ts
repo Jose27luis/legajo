@@ -21,7 +21,7 @@ import {
   fechaCorta,
   montoSoles,
 } from '../../core/labels';
-import type { Area, CategoriaArchivo, DocumentoArchivo, ProcedenciaArchivo } from '../../core/models';
+import type { Area, CategoriaArchivo, DocumentoArchivo, EstadoDocumento, ProcedenciaArchivo } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { ArchiveService } from '../../services/archive.service';
@@ -32,6 +32,7 @@ import { ArchiveTrackingDialogComponent } from './archive-tracking-dialog.compon
 
 type Pestana = 'TODOS' | ProcedenciaArchivo;
 type ClaveFiltro =
+  | 'estado'
   | 'numero'
   | 'fechaEmision'
   | 'remitente'
@@ -53,7 +54,16 @@ interface DefinicionFiltro {
   alcance: 'todos' | 'con-clase' | 'resolucion';
 }
 
+const ESTADOS_ARCHIVO: readonly EstadoDocumento[] = ['DISPONIBLE', 'PROCESANDO', 'ERROR', 'ANULADO'];
+
 const FILTROS: readonly DefinicionFiltro[] = [
+  {
+    clave: 'estado',
+    etiqueta: 'Estado del documento',
+    tipo: 'opciones',
+    opciones: ESTADOS_ARCHIVO.map((estado) => ({ valor: estado, texto: TEXTO_ESTADO_DOCUMENTO[estado] })),
+    alcance: 'todos',
+  },
   { clave: 'numero', etiqueta: 'Número', tipo: 'texto', opciones: [], alcance: 'todos' },
   { clave: 'fechaEmision', etiqueta: 'Fecha de emisión', tipo: 'fecha', opciones: [], alcance: 'todos' },
   { clave: 'remitente', etiqueta: 'Remitente', tipo: 'texto', opciones: [], alcance: 'todos' },
@@ -104,6 +114,8 @@ function contiene(valor: string | null, buscado: string): boolean {
 
 function cumpleFiltro(documento: DocumentoArchivo, clave: ClaveFiltro, valor: string): boolean {
   switch (clave) {
+    case 'estado':
+      return documento.estado === valor;
     case 'fechaEmision':
       return documento.fechaEmision === valor;
     case 'clase':
@@ -234,6 +246,16 @@ export class ArchiveComponent implements OnInit {
             contiene(valor, busqueda),
           )),
     );
+  });
+
+  protected readonly porEstado = computed(() => {
+    const datos = this.datos();
+    const categoria = this.categoria();
+    const documentos = (datos?.documentos ?? []).filter((documento) => documento.categoria === categoria);
+    return ESTADOS_ARCHIVO.flatMap((estado) => {
+      const total = documentos.filter((documento) => documento.estado === estado).length;
+      return total === 0 ? [] : [{ estado, total, texto: `${total} ${TEXTO_ESTADO_DOCUMENTO[estado].toLowerCase()}` }];
+    });
   });
 
   ngOnInit(): void {
