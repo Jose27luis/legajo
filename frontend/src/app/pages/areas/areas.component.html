@@ -102,7 +102,7 @@
                     <button type="button" class="boton chico" (click)="nuevaAreaEn(area)">Agregar área</button>
                   }
                   @if (agrupaTrabajadores(area)) {
-                    <button type="button" class="boton chico" (click)="abrirTrabajadores(area)">Trabajadores</button>
+                    <button type="button" class="boton chico" (click)="conTrabajadores.set(area)">Trabajadores</button>
                   }
                   <button type="button" class="boton chico" (click)="editar(area)">Editar</button>
                   <button type="button" class="boton chico" [class.peligro]="area.activo" (click)="alternarActivo(area)">
@@ -194,52 +194,4 @@
   </ng-container>
 </app-dialog>
 
-<app-dialog [abierto]="conTrabajadores() !== null" [titulo]="'Trabajadores de ' + (conTrabajadores()?.nombre ?? '')" (cerrar)="cerrarTrabajadores()">
-  @if (conTrabajadores(); as area) {
-    <p class="explicacion">Personal de {{ area.padreNombre }}. Marca a quienes trabajan en esta área.</p>
-    <div class="campo">
-      <label for="buscar-trabajador-area">Buscar</label>
-      <input id="buscar-trabajador-area" type="search" autocomplete="off" [value]="filtroTrabajador()" (input)="buscarTrabajador($event)" />
-    </div>
-    @if (cargandoTrabajadores()) {
-      <app-skeleton forma="lista" [cantidad]="4" texto="Cargando trabajadores" />
-    } @else {
-      <ul class="personal">
-        @for (trabajador of trabajadoresVisibles(); track trabajador.id) {
-          <li>
-            <label class="persona">
-              <input type="checkbox" [checked]="marcados().has(trabajador.id)" (change)="alternarTrabajador(trabajador.id)" />
-              <span>
-                <strong>{{ trabajador.nombre }}</strong>
-                <small>
-                  {{ trabajador.numeroDoc }} · {{ trabajador.cargo ?? 'Sin cargo' }}
-                  @if (trabajador.areaInterna !== null && trabajador.areaInternaId !== area.id) {
-                    · Hoy en {{ trabajador.areaInterna }}
-                  }
-                </small>
-              </span>
-            </label>
-          </li>
-        } @empty {
-          <li class="vacio">No hay trabajadores activos en {{ area.padreNombre }}.</li>
-        }
-      </ul>
-      <p class="conteo">{{ marcados().size }} {{ marcados().size === 1 ? 'marcado' : 'marcados' }}</p>
-    }
-    @if (errorTrabajadores(); as mensaje) {
-      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
-    }
-  }
-  <ng-container pie>
-    <button type="button" class="boton" (click)="cerrarTrabajadores()" [disabled]="guardandoTrabajadores()">Cancelar</button>
-    <button
-      type="button"
-      class="boton principal"
-      (click)="guardarTrabajadores()"
-      [disabled]="guardandoTrabajadores() || cargandoTrabajadores()"
-      [attr.aria-busy]="guardandoTrabajadores()"
-    >
-      {{ guardandoTrabajadores() ? 'Guardando' : 'Guardar' }}
-    </button>
-  </ng-container>
-</app-dialog>
+<app-internal-area-workers [area]="conTrabajadores()" (cerrar)="conTrabajadores.set(null)" (guardado)="trabajadoresGuardados()" />
