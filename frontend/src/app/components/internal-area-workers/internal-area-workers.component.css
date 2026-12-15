@@ -1,0 +1,54 @@
+.explicacion {
+  margin-bottom: 12px;
+  color: var(--tinta-media);
+  line-height: 1.55;
+}
+
+.personal {
+  display: grid;
+  max-height: 360px;
+  margin: 12px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-control);
+}
+
+.personal li + li {
+  border-top: 1px solid var(--linea-suave);
+}
+
+.persona {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.persona input {
+  margin-top: 3px;
+}
+
+.persona span {
+  display: grid;
+  gap: 2px;
+}
+
+.persona small {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+
+.personal .vacio {
+  padding: 14px 12px;
+  color: var(--tinta-suave);
+}
+
+.conteo {
+  padding-top: 8px;
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
