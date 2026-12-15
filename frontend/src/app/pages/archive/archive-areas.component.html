@@ -1,0 +1,68 @@
+<section class="tarjeta">
+  <div class="campo buscador">
+    <label for="buscar-oficina">Buscar oficina o área</label>
+    <input id="buscar-oficina" type="search" autocomplete="off" placeholder="Por ejemplo, Oficina de Personal" [value]="busqueda()" (input)="buscar($event)" />
+  </div>
+
+  @if (errorCarga(); as mensaje) {
+    <div class="aviso error" role="alert">
+      {{ mensaje }}
+      <button type="button" class="boton chico" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (cargando()) {
+    <app-skeleton forma="lista" [cantidad]="5" texto="Cargando áreas" />
+  } @else {
+    <ul class="oficinas">
+      @for (grupo of oficinas(); track grupo.oficina.id) {
+        <li class="oficina">
+          <div class="cabecera">
+            <span class="nombre">
+              <strong>{{ grupo.oficina.nombre }}</strong>
+              <small>
+                {{ textoTipo[grupo.oficina.tipo] }}
+                @if (grupo.oficina.padreNombre !== null) {
+                  · {{ grupo.oficina.padreNombre }}
+                }
+              </small>
+            </span>
+            <button type="button" class="boton chico" (click)="agregarEn(grupo.oficina)">Agregar área</button>
+          </div>
+          @if (grupo.areas.length > 0) {
+            <ul class="areas">
+              @for (area of grupo.areas; track area.id) {
+                <li>
+                  <span class="nombre-area">{{ area.nombre }}</span>
+                  <span class="cantidad">{{ area.trabajadoresInternos }} {{ area.trabajadoresInternos === 1 ? 'trabajador' : 'trabajadores' }}</span>
+                  <button type="button" class="boton chico" (click)="conTrabajadores.set(area)">Trabajadores</button>
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      } @empty {
+        <li class="vacio">Ninguna oficina o área coincide con la búsqueda.</li>
+      }
+    </ul>
+  }
+</section>
+
+<app-dialog [abierto]="padreNuevo() !== null" [angosto]="true" [titulo]="'Nueva área en ' + (padreNuevo()?.nombre ?? '')" (cerrar)="cerrarNuevo()">
+  <form id="formulario-area-interna" class="formulario" (submit)="$event.preventDefault(); crear()" novalidate>
+    <div class="campo">
+      <label for="nombre-area-interna">Nombre del área</label>
+      <input id="nombre-area-interna" type="text" autocomplete="off" maxlength="140" placeholder="Por ejemplo, Área de Legajos" [value]="nombreNuevo()" (input)="escribirNombre($event)" />
+    </div>
+    <p class="nota">Después marca con «Trabajadores» al personal de la oficina que trabaja en esta área. Su contrato y su legajo no cambian.</p>
+    @if (errorNuevo(); as mensaje) {
+      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
+    }
+  </form>
+  <ng-container pie>
+    <button type="button" class="boton" (click)="cerrarNuevo()" [disabled]="creando()">Cancelar</button>
+    <button type="submit" form="formulario-area-interna" class="boton principal" [disabled]="creando()" [attr.aria-busy]="creando()">
+      {{ creando() ? 'Creando' : 'Crear área' }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-internal-area-workers [area]="conTrabajadores()" (cerrar)="conTrabajadores.set(null)" (guardado)="trabajadoresGuardados()" />
