@@ -44,7 +44,12 @@ const incluirTrabajador = {
       area: { select: { nombre: true, padre: { select: { nombre: true } } } },
     },
   },
+  areaInterna: { select: { nombre: true } },
 } as const satisfies Prisma.TrabajadorInclude;
+
+function unidadesDe(areaVinculo: number | null, areaInterna: number | null): number[] {
+  return [areaVinculo, areaInterna].filter((area) => area !== null);
+}
 
 type DocumentoArchivo = Prisma.ArchivoDocumentoGetPayload<{ include: typeof incluirArchivo }>;
 type TrabajadorConVinculo = Prisma.TrabajadorGetPayload<{ include: typeof incluirTrabajador }>;
@@ -106,6 +111,7 @@ export class ArchiveService {
           OR: [
             ...(sesion.trabajadorId === null ? [] : [{ id: sesion.trabajadorId }]),
             { vinculos: { some: { actual: true, areaId: { in: sesion.areasArchivo } } } },
+            { areaInternaId: { in: sesion.areasArchivo } },
           ],
         };
     if (veTodo(sesion) && texto === '') {
@@ -452,7 +458,7 @@ export class ArchiveService {
     if (trabajador === null) {
       throw new NotFoundException('El trabajador no existe');
     }
-    await this.exigirVisible(trabajador.id, trabajador.vinculos[0]?.areaId ?? null, sesion, cliente);
+    await this.exigirVisible(trabajador.id, unidadesDe(trabajador.vinculos[0]?.areaId ?? null, trabajador.areaInternaId), sesion, cliente);
     return trabajador;
   }
 
@@ -462,11 +468,11 @@ export class ArchiveService {
     if (documento === null) {
       throw new NotFoundException('El documento no existe');
     }
-    const vinculo = await this.prisma.vinculo.findFirst({
-      where: { trabajadorId: documento.trabajadorId, actual: true },
-      select: { areaId: true },
+    const trabajador = await this.prisma.trabajador.findUniqueOrThrow({
+      where: { id: documento.trabajadorId },
+      select: { areaInternaId: true, vinculos: { where: { actual: true }, take: 1, select: { areaId: true } } },
     });
-    await this.exigirVisible(documento.trabajadorId, vinculo?.areaId ?? null, sesion, cliente);
+    await this.exigirVisible(documento.trabajadorId, unidadesDe(trabajador.vinculos[0]?.areaId ?? null, trabajador.areaInternaId), sesion, cliente);
     return documento;
   }
 
@@ -483,8 +489,8 @@ export class ArchiveService {
     return documento;
   }
 
-  private async exigirVisible(trabajadorId: string, areaId: number | null, sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
-    if (puedeVer(trabajadorId, areaId, sesion)) {
+  private async exigirVisible(trabajadorId: string, unidades: number[], sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
+    if (puedeVer(trabajadorId, unidades, sesion)) {
       return;
     }
     await this.auditoria.registrar({
@@ -505,8 +511,8 @@ export class ArchiveService {
       nombre: nombreTrabajador(trabajador),
       numeroDoc: trabajador.numeroDoc,
       cargo: vinculo?.cargo.nombre ?? null,
-      area: vinculo?.area.nombre ?? null,
-      direccion: vinculo?.area.padre?.nombre ?? null,
+      area: trabajador.areaInterna?.nombre ?? vinculo?.area.nombre ?? null,
+      direccion: trabajador.areaInterna === null ? (vinculo?.area.padre?.nombre ?? null) : (vinculo?.area.nombre ?? null),
       estado: trabajador.estado,
     };
   }
