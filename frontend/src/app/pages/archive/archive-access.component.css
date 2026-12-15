@@ -1,0 +1,155 @@
+.tarjeta {
+  display: grid;
+  gap: 14px;
+}
+
+.barra {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.buscador {
+  flex: 1 1 320px;
+  max-width: 420px;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--linea-suave);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.persona,
+.rol,
+.areas {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.persona small,
+.rol small {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+
+.rol .pastilla {
+  justify-self: start;
+}
+
+.areas {
+  color: var(--tinta-media);
+  font-size: 13px;
+}
+
+.acciones {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.vacio {
+  padding: 18px 16px;
+  color: var(--tinta-suave);
+}
+
+.formulario {
+  display: grid;
+  gap: 14px;
+}
+
+.nueva {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--radio-control);
+  background: var(--superficie-suave);
+}
+
+.unidades {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unidades li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--linea-suave);
+  border-radius: 8px;
+  background: var(--hoja);
+  font-size: 13.5px;
+}
+
+.unidades small {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+
+.nota {
+  color: var(--tinta-suave);
+  font-size: 13px;
+}
+
+.texto-dialogo {
+  color: var(--tinta-media);
+  line-height: 1.6;
+}
+
+.clave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--primario-borde);
+  border-radius: 11px;
+  background: var(--superficie-hover);
+}
+
+.clave output {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .fila {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .acciones {
+    justify-content: flex-start;
+  }
+}
