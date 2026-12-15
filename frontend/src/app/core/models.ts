@@ -59,6 +59,18 @@ export interface NuevoUsuario extends DatosUsuario {
   usuario: string;
 }
 
+export interface AccesoArchivo {
+  rolArchivo: RolArchivo;
+  trabajadorId: string;
+  areasArchivo: number[];
+}
+
+export interface CuentaArchivo extends AccesoArchivo {
+  usuario: string;
+  nombreCompleto: string;
+  correo: string;
+}
+
 export type TipoCampo = 'texto' | 'fecha' | 'numero' | 'seleccion' | 'parrafo' | 'regimen' | 'area' | 'cargo' | 'contrato';
 export type AccionDocumento = 'NINGUNA' | 'VINCULO' | 'MOVIMIENTO' | 'CESE';
 
