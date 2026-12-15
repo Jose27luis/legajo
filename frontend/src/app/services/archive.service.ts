@@ -64,8 +64,12 @@ export class ArchiveService {
     return firstValueFrom(this.http.post<ClaveTemporal>('/api/archive/access', datos));
   }
 
-  crearArea(nombre: string, padreId: number): Promise<Area> {
-    return firstValueFrom(this.http.post<Area>('/api/archive/areas', { nombre, padreId }));
+  crearArea(nombre: string, padreId: number, responsableId: string | null): Promise<Area> {
+    return firstValueFrom(this.http.post<Area>('/api/archive/areas', { nombre, padreId, responsableId }));
+  }
+
+  editarArea(id: number, nombre: string, responsableId: string | null): Promise<Area> {
+    return firstValueFrom(this.http.patch<Area>(`/api/archive/areas/${id}`, { nombre, responsableId }));
   }
 
   trabajadoresArea(areaId: number): Promise<TrabajadorAreaInterna[]> {
