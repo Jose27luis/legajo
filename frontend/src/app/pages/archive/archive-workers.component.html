@@ -11,6 +11,27 @@
     </p>
   </header>
 
+  @if (gestiona()) {
+    <div class="pestanas" role="tablist" aria-label="Archivo documental">
+      @for (opcion of pestanas; track opcion.valor) {
+        <button
+          type="button"
+          role="tab"
+          [class.activa]="pestana() === opcion.valor"
+          [attr.aria-selected]="pestana() === opcion.valor"
+          (click)="pestana.set(opcion.valor)"
+        >
+          {{ opcion.texto }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (gestiona() && pestana() === 'accesos') {
+    <app-archive-access />
+  } @else if (gestiona() && pestana() === 'areas') {
+    <app-archive-areas />
+  } @else {
   <section class="tarjeta">
     <div class="campo buscador">
       <label for="buscar-archivo">Buscar trabajador</label>
@@ -55,4 +76,5 @@
       </ul>
     }
   </section>
+  }
 </div>
