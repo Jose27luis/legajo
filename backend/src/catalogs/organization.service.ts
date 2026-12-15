@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Area, type Regimen } from '../generated/prisma/client';
+import { Prisma, type Regimen } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
@@ -18,7 +18,9 @@ export function aRegimenDto(regimen: Regimen): RegimeDto {
   };
 }
 
-function aAreaDto(area: Area & { padre: Area | null }): AreaDto {
+const incluirArea = { padre: true, _count: { select: { trabajadoresInternos: true } } } as const satisfies Prisma.AreaInclude;
+
+function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>): AreaDto {
   return {
     id: area.id,
     nombre: area.nombre,
@@ -26,6 +28,7 @@ function aAreaDto(area: Area & { padre: Area | null }): AreaDto {
     padreNombre: area.padre?.nombre ?? null,
     tipo: area.tipo,
     activo: area.activo,
+    trabajadoresInternos: area._count.trabajadoresInternos,
   };
 }
 
@@ -65,7 +68,7 @@ export class OrganizationService {
   }
 
   async listarAreas(): Promise<AreaDto[]> {
-    const areas = await this.prisma.area.findMany({ include: { padre: true }, orderBy: { nombre: 'asc' } });
+    const areas = await this.prisma.area.findMany({ include: incluirArea, orderBy: { nombre: 'asc' } });
     return areas.map(aAreaDto);
   }
 
@@ -77,7 +80,7 @@ export class OrganizationService {
         this.prisma.$transaction(async (transaccion) => {
           const area = await transaccion.area.create({
             data: { nombre: datos.nombre, padreId, tipo: datos.tipo, activo: datos.activo },
-            include: { padre: true },
+            include: incluirArea,
           });
           await this.registrar('CATALOGO_CREAR', 'area', area.id, actor, cliente, { nombre: area.nombre, padreId, tipo: area.tipo }, transaccion);
           return area;
@@ -97,7 +100,7 @@ export class OrganizationService {
           const area = await transaccion.area.update({
             where: { id },
             data: { nombre: datos.nombre, padreId, tipo: datos.tipo, activo: datos.activo },
-            include: { padre: true },
+            include: incluirArea,
           });
           await this.registrar(
             'CATALOGO_EDITAR',
