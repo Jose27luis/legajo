@@ -131,6 +131,8 @@ model Area {
   padreId               Int?                  @map("padre_id")
   tipo                  TipoArea              @default(DEPENDENCIA)
   activo                Boolean               @default(true)
+  responsableId         String?               @map("responsable_id") @db.Uuid
+  responsable           Trabajador?           @relation("AreaResponsable", fields: [responsableId], references: [id], onDelete: SetNull)
   padre                 Area?                 @relation("AreaDependencia", fields: [padreId], references: [id], onDelete: Restrict)
   hijas                 Area[]                @relation("AreaDependencia")
   vinculos              Vinculo[]
@@ -140,6 +142,7 @@ model Area {
   trabajadoresInternos  Trabajador[]          @relation("AreaInterna")
   notificacionesArchivo ArchivoNotificacion[]
 
+  @@index([responsableId], map: "ix_area_responsable")
   @@map("area")
 }
 
@@ -180,6 +183,7 @@ model Trabajador {
   creadoEn           DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
   actualizadoEn      DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
   areaInterna        Area?               @relation("AreaInterna", fields: [areaInternaId], references: [id], onDelete: SetNull)
+  areasResponsable   Area[]              @relation("AreaResponsable")
   vinculos           Vinculo[]
   familiares         Familiar[]
   documentos         Documento[]
