@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePickerComponent } from '../../../components/date-picker/date-picker.component';
@@ -7,7 +7,7 @@ import { LinkFieldsComponent } from '../../../components/link-fields/link-fields
 import { crearCamposVinculo, leerCamposVinculo, reiniciarCamposVinculo } from '../../../components/link-fields/link-form';
 import { LinkHistoryComponent } from '../../../components/link-history/link-history.component';
 import { ReentryDialogComponent } from '../../../components/reentry-dialog/reentry-dialog.component';
-import { SearchSelectComponent, type OpcionBuscable } from '../../../components/search-select/search-select.component';
+import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../../components/search-select/search-select.component';
 import { UbigeoFieldsComponent } from '../../../components/ubigeo-fields/ubigeo-fields.component';
 import { crearCamposUbigeo, leerCamposUbigeo, ubicarEnLista } from '../../../components/ubigeo-fields/ubigeo-form';
 import { EducationFieldsComponent } from '../../../components/education-fields/education-fields.component';
@@ -31,6 +31,7 @@ import {
 import type { Documento, Familiar, MotivoCambio, MovimientoLaboral, TipoDocIdentidad, TrabajadorDetalle } from '../../../core/models';
 import { SessionService } from '../../../core/session.service';
 import { ToastService } from '../../../core/toast.service';
+import { CatalogsService } from '../../../services/catalogs.service';
 import { UbigeoService } from '../../../services/ubigeo.service';
 import { WorkersService } from '../../../services/workers.service';
 import { WorkerContext } from '../worker-context';
@@ -84,6 +85,7 @@ const OPCIONES_MOTIVO_CAMBIO: readonly OpcionBuscable[] = MOTIVOS_CAMBIO.map((mo
 export class WorkerRecordComponent {
   private readonly servicio = inject(WorkersService);
   private readonly ubigeo = inject(UbigeoService);
+  private readonly catalogos = inject(CatalogsService);
   private readonly avisos = inject(ToastService);
   protected readonly contexto = inject(WorkerContext);
   protected readonly sesion = inject(SessionService);
@@ -105,6 +107,39 @@ export class WorkerRecordComponent {
   protected readonly hoy = hoy();
 
   readonly nuevo = input<string>();
+
+  protected readonly areas = resource({ loader: () => this.catalogos.areas() });
+  protected readonly guardandoAreaInterna = signal(false);
+
+  protected opcionesAreaInterna(oficinaId: number): OpcionBuscable[] {
+    const areas = this.areas.hasValue() ? this.areas.value() : [];
+    const internas: OpcionBuscable[] = [];
+    const recorrer = (padreId: number, prefijo: string): void => {
+      areas
+        .filter((area) => area.padreId === padreId && area.activo && area.tipo !== 'EESS' && area.tipo !== 'MICRORED')
+        .sort((a, b) => a.nombre.localeCompare(b.nombre))
+        .forEach((area) => {
+          internas.push({ valor: area.id, etiqueta: `${prefijo}${area.nombre}` });
+          recorrer(area.id, `${prefijo}${area.nombre} › `);
+        });
+    };
+    recorrer(oficinaId, '');
+    return [{ valor: null, etiqueta: 'Sin área interna' }, ...internas];
+  }
+
+  protected async cambiarAreaInterna(trabajadorId: string, valor: ValorOpcion): Promise<void> {
+    const areaId = typeof valor === 'number' ? valor : null;
+    this.guardandoAreaInterna.set(true);
+    try {
+      await this.servicio.asignarAreaInterna(trabajadorId, areaId);
+      this.contexto.detalle.reload();
+      this.avisos.exito('Área interna guardada');
+    } catch (error: unknown) {
+      this.avisos.error(mensajeDeError(error));
+    } finally {
+      this.guardandoAreaInterna.set(false);
+    }
+  }
 
   protected readonly tono = tonoSeccion(1);
   protected readonly paraReingreso = signal<TrabajadorDetalle | null>(null);
