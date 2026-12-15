@@ -81,6 +81,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.asignados {
+  display: grid;
+  max-height: 380px;
+  margin: 12px 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-control);
+}
+
+.asignados li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+}
+
+.asignados li + li {
+  border-top: 1px solid var(--linea-suave);
+}
+
 .vacio {
   padding: 18px 16px;
   color: var(--tinta-suave);
