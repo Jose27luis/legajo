@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
+  AccesoArchivo,
   ArchivoTrabajador,
+  Area,
+  ClaveTemporal,
+  CuentaArchivo,
+  TrabajadorAreaInterna,
+  Usuario,
   DatosDocumentoArchivo,
   DatosSeguimiento,
   DocumentoArchivo,
@@ -40,6 +46,34 @@ export class ArchiveService {
 
   reemplazar(id: string, subidaId: string): Promise<DocumentoArchivo> {
     return firstValueFrom(this.http.post<DocumentoArchivo>(`/api/archive/documents/${id}/replace`, { subidaId }));
+  }
+
+  accesos(): Promise<Usuario[]> {
+    return firstValueFrom(this.http.get<Usuario[]>('/api/archive/access'));
+  }
+
+  asignarAcceso(usuarioId: string, datos: AccesoArchivo): Promise<Usuario> {
+    return firstValueFrom(this.http.put<Usuario>(`/api/archive/access/${usuarioId}`, datos));
+  }
+
+  quitarAcceso(usuarioId: string): Promise<Usuario> {
+    return firstValueFrom(this.http.delete<Usuario>(`/api/archive/access/${usuarioId}`));
+  }
+
+  crearCuenta(datos: CuentaArchivo): Promise<ClaveTemporal> {
+    return firstValueFrom(this.http.post<ClaveTemporal>('/api/archive/access', datos));
+  }
+
+  crearArea(nombre: string, padreId: number): Promise<Area> {
+    return firstValueFrom(this.http.post<Area>('/api/archive/areas', { nombre, padreId }));
+  }
+
+  trabajadoresArea(areaId: number): Promise<TrabajadorAreaInterna[]> {
+    return firstValueFrom(this.http.get<TrabajadorAreaInterna[]>(`/api/archive/areas/${areaId}/workers`));
+  }
+
+  asignarTrabajadoresArea(areaId: number, trabajadorIds: string[]): Promise<TrabajadorAreaInterna[]> {
+    return firstValueFrom(this.http.put<TrabajadorAreaInterna[]>(`/api/archive/areas/${areaId}/workers`, { trabajadorIds }));
   }
 
   urlPdf(id: string, descarga = false): string {
