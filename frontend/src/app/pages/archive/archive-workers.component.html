@@ -12,22 +12,9 @@
   </header>
 
   <section class="tarjeta">
-    <div class="filtros">
-      <div class="campo buscador">
-        <label for="buscar-archivo">Buscar trabajador</label>
-        <input id="buscar-archivo" type="search" autocomplete="off" placeholder="Nombre o número de documento" [value]="texto()" (input)="escribir($event)" />
-      </div>
-      <div class="campo filtro">
-        <label for="archivo-estado">Estado</label>
-        <app-search-select idCampo="archivo-estado" [opciones]="opcionesEstado" [seleccion]="estado()" (cambio)="filtrarEstado($event)" />
-      </div>
-      <div class="campo filtro">
-        <label for="archivo-unidad">Unidad</label>
-        <app-search-select idCampo="archivo-unidad" [opciones]="opcionesUnidad()" [seleccion]="unidad()" (cambio)="filtrarUnidad($event)" />
-      </div>
-      @if (encontrados().length > 0) {
-        <span class="conteo">{{ conteo().activos }} activos · {{ conteo().cesados }} cesados</span>
-      }
+    <div class="campo buscador">
+      <label for="buscar-archivo">Buscar trabajador</label>
+      <input id="buscar-archivo" type="search" autocomplete="off" placeholder="Nombre o número de documento" [value]="texto()" (input)="escribir($event)" />
     </div>
 
     @if (error(); as mensaje) {
@@ -47,9 +34,6 @@
               <span class="persona">
                 <strong>
                   {{ trabajador.nombre }}
-                  <span class="pastilla" [class.verde]="trabajador.estado === 'ACTIVO'" [class.gris]="trabajador.estado === 'CESADO'">
-                    {{ textoEstado[trabajador.estado] }}
-                  </span>
                   @if (trabajador.propio) {
                     <span class="pastilla azul">Mi archivo</span>
                   }
