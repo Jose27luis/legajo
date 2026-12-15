@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsPositive, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { APLICA_A, TIPOS_AREA, TIPOS_PERSONAL, type AplicaAValor, type TipoAreaValor, type TipoPersonalValor } from './catalog.dto';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
@@ -105,12 +105,30 @@ export class AreaInputDto {
   padreId: number | null = null;
 
   @ApiProperty({ enum: TIPOS_AREA })
-  @IsIn(TIPOS_AREA, { message: 'Elige si el área es una dependencia, una microred o un EESS' })
+  @IsIn(TIPOS_AREA, { message: 'Elige el tipo: dirección, oficina, área, dependencia, microred o EESS' })
   tipo: TipoAreaValor;
 
   @ApiProperty()
   @IsBoolean()
   activo: boolean;
+}
+
+export const MAXIMO_TRABAJADORES_AREA = 500;
+
+export class InternalAreaWorkersInputDto {
+  @ApiProperty({ type: [String], description: 'Trabajadores que quedan en esta área interna' })
+  @IsArray()
+  @ArrayMaxSize(MAXIMO_TRABAJADORES_AREA)
+  @IsUUID('4', { each: true })
+  trabajadorIds: string[];
+}
+
+export class WorkerInternalAreaInputDto {
+  @ApiProperty({ type: Number, nullable: true, description: 'Área interna, o null para quitarla' })
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  areaId: number | null = null;
 }
 
 export class PositionInputDto {
