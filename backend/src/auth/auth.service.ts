@@ -121,7 +121,7 @@ export class AuthService implements OnModuleInit {
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
       trabajadorId: usuario.moduloArchivo ? usuario.trabajadorId : null,
-      areasArchivo: usuario.moduloArchivo ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId)) : [],
+      areasArchivo: usuario.moduloArchivo && usuario.rolArchivo === 'JEFE_AREA' ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId)) : [],
     });
     return { sesion, usuario: this.aUsuarioSesion(usuario, permisos) };
   }
@@ -238,10 +238,8 @@ export class AuthService implements OnModuleInit {
 
   private permisosDe(usuario: UsuarioConPermisos): string[] {
     const permisos = new Set(usuario.moduloLegajos ? usuario.rol.permisos.map((permiso) => permiso.permisoCodigo) : []);
-    if (usuario.archivoVerTodo || usuario.archivoGestionarTodo) {
+    if (usuario.moduloArchivo && usuario.rolArchivo === 'GESTOR') {
       permisos.add(PERMISO_ARCHIVO_VER);
-    }
-    if (usuario.archivoGestionarTodo) {
       permisos.add(PERMISO_ARCHIVO_GESTIONAR);
     }
     return [...permisos].sort();
