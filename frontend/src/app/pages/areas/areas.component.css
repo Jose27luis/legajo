@@ -33,6 +33,61 @@
   font-weight: 600;
 }
 
+.rama {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desplegar,
+.hueco {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.desplegar {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  background: var(--hoja);
+  cursor: pointer;
+}
+
+.desplegar::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--tinta-media);
+  border-bottom: 2px solid var(--tinta-media);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.desplegar.abierta::before {
+  transform: rotate(45deg);
+}
+
+.desplegar:focus-visible {
+  outline: none;
+  box-shadow: var(--foco);
+}
+
+.cantidad {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--superficie-suave);
+  color: var(--tinta-media);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-raiz .nombre {
+  font-weight: 700;
+}
+
 .formulario {
   display: grid;
   gap: 14px;
