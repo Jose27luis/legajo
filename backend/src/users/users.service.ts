@@ -22,6 +22,12 @@ const incluirRol = {
 
 type UsuarioConRol = Prisma.UsuarioGetPayload<{ include: typeof incluirRol }>;
 
+export interface AccesoArchivo {
+  rolArchivo: RolArchivoValor;
+  trabajadorId: string;
+  areasArchivo: number[];
+}
+
 interface ModulosResueltos {
   rol: { id: string; nombre: string };
   moduloLegajos: boolean;
@@ -286,6 +292,46 @@ export class UsersService {
 
     await this.sesiones.cerrarTodasDeUsuario(id);
     return { usuario: this.aDto(actualizado), claveTemporal };
+  }
+
+  async listarActivos(): Promise<UserDto[]> {
+    const usuarios = await this.prisma.usuario.findMany({ where: { activo: true }, include: incluirRol, orderBy: { nombreCompleto: 'asc' } });
+    return usuarios.map((usuario) => this.aDto(usuario));
+  }
+
+  async asignarArchivo(id: string, archivo: AccesoArchivo, actor: SesionActiva, cliente: DatosCliente): Promise<UserDto> {
+    const actual = await this.obtener(id);
+    return this.editar(id, { ...this.datosActuales(actual), moduloArchivo: true, ...archivo }, actor, cliente);
+  }
+
+  async quitarArchivo(id: string, actor: SesionActiva, cliente: DatosCliente): Promise<UserDto> {
+    const actual = await this.obtener(id);
+    if (!actual.moduloLegajos) {
+      throw new BadRequestException('Esta cuenta solo usa el archivo; desactívala en Usuarios');
+    }
+    return this.editar(id, { ...this.datosActuales(actual), moduloArchivo: false, rolArchivo: null, trabajadorId: null, areasArchivo: [] }, actor, cliente);
+  }
+
+  async crearCuentaArchivo(
+    cuenta: { usuario: string; nombreCompleto: string; correo: string },
+    archivo: AccesoArchivo,
+    actor: SesionActiva,
+    cliente: DatosCliente,
+  ): Promise<TemporaryPasswordDto> {
+    return this.crear({ ...cuenta, rolId: null, moduloLegajos: false, moduloArchivo: true, ...archivo }, actor, cliente);
+  }
+
+  private datosActuales(actual: UsuarioConRol): UpdateUserDto {
+    return {
+      nombreCompleto: actual.nombreCompleto,
+      correo: actual.correo,
+      rolId: actual.moduloLegajos ? actual.rolId : null,
+      moduloLegajos: actual.moduloLegajos,
+      moduloArchivo: actual.moduloArchivo,
+      rolArchivo: actual.rolArchivo,
+      trabajadorId: actual.trabajadorId,
+      areasArchivo: actual.areasArchivo.map((item) => item.areaId),
+    };
   }
 
   private async obtener(id: string): Promise<UsuarioConRol> {
