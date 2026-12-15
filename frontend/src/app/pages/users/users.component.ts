@@ -6,7 +6,8 @@ import { SkeletonComponent } from '../../components/skeleton/skeleton.component'
 import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
 import { fechaHora, normalizarTexto } from '../../core/format';
-import type { Area, ClaveTemporal, DatosUsuario, Rol, TrabajadorLote, Usuario } from '../../core/models';
+import { ROLES_ARCHIVO, TEXTO_ROL_ARCHIVO } from '../../core/labels';
+import type { Area, ClaveTemporal, DatosUsuario, Rol, RolArchivo, TrabajadorLote, Usuario } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { CatalogsService } from '../../services/catalogs.service';
@@ -19,6 +20,14 @@ interface Confirmacion {
   tipo: 'desactivar' | 'restablecer';
   usuario: Usuario;
 }
+
+const OPCIONES_ROL_ARCHIVO: readonly OpcionBuscable[] = ROLES_ARCHIVO.map((rol) => ({ valor: rol, etiqueta: TEXTO_ROL_ARCHIVO[rol] }));
+
+const AYUDA_ROL_ARCHIVO: Record<RolArchivo, string> = {
+  TRABAJADOR: 'Solo su propio archivo.',
+  JEFE_AREA: 'Su archivo y, en solo lectura, el del personal de las áreas a su cargo.',
+  GESTOR: 'Ve, registra y corrige en el archivo de todo el personal.',
+};
 
 @Component({
   selector: 'app-users',
@@ -83,6 +92,9 @@ export class UsersComponent implements OnInit {
 
   protected readonly moduloLegajos = signal(true);
   protected readonly moduloArchivo = signal(false);
+  protected readonly rolArchivo = signal<RolArchivo>('TRABAJADOR');
+  protected readonly opcionesRolArchivo = OPCIONES_ROL_ARCHIVO;
+  protected readonly ayudaRolArchivo = AYUDA_ROL_ARCHIVO;
   protected readonly trabajadorArchivo = signal<TrabajadorLote | null>(null);
   protected readonly areasArchivo = signal<number[]>([]);
   protected readonly areas = signal<Area[]>([]);
@@ -139,6 +151,7 @@ export class UsersComponent implements OnInit {
     this.formulario.reset({ usuario: '', nombreCompleto: '', correo: '', rolId: operador?.id ?? '' });
     this.formulario.controls.usuario.enable();
     this.ponerModulos(true, false, null, []);
+    this.rolArchivo.set('TRABAJADOR');
     this.formularioAbierto.set(true);
   }
 
@@ -180,8 +193,16 @@ export class UsersComponent implements OnInit {
     this.areasArchivo.update((lista) => lista.filter((area) => area !== id));
   }
 
+  protected elegirRolArchivo(valor: ValorOpcion): void {
+    this.rolArchivo.set(ROLES_ARCHIVO.find((rol) => rol === valor) ?? 'TRABAJADOR');
+  }
+
   protected modulos(usuario: Usuario): string {
-    const archivo = usuario.archivoCompleto ? 'Archivo documental de todo el personal' : usuario.moduloArchivo ? 'Archivo documental' : null;
+    const archivo = usuario.archivoCompleto
+      ? 'Archivo documental de todo el personal'
+      : usuario.moduloArchivo && usuario.rolArchivo !== null
+        ? `Archivo: ${TEXTO_ROL_ARCHIVO[usuario.rolArchivo]}`
+        : null;
     return [usuario.moduloLegajos ? 'Legajos' : null, archivo]
       .filter((texto) => texto !== null)
       .join(' · ');
@@ -213,6 +234,7 @@ export class UsersComponent implements OnInit {
       usuario.trabajador === null ? null : { id: usuario.trabajador.id, nombre: usuario.trabajador.nombre, numeroDoc: usuario.trabajador.numeroDoc },
       usuario.areasArchivo.map((area) => area.id),
     );
+    this.rolArchivo.set(usuario.rolArchivo ?? 'TRABAJADOR');
     this.formularioAbierto.set(true);
   }
 
@@ -246,6 +268,11 @@ export class UsersComponent implements OnInit {
       this.errorFormulario.set('El archivo documental necesita el trabajador del padrón.');
       return;
     }
+    const jefe = this.moduloArchivo() && this.rolArchivo() === 'JEFE_AREA';
+    if (jefe && this.areasArchivo().length === 0) {
+      this.errorFormulario.set('El jefe de área necesita al menos un área a su cargo.');
+      return;
+    }
     this.guardando.set(true);
     this.errorFormulario.set(null);
     const { usuario, nombreCompleto, correo, rolId } = this.formulario.getRawValue();
@@ -256,8 +283,9 @@ export class UsersComponent implements OnInit {
       rolId: this.moduloLegajos() ? rolId : null,
       moduloLegajos: this.moduloLegajos(),
       moduloArchivo: archivo,
+      rolArchivo: archivo ? this.rolArchivo() : null,
       trabajadorId: archivo ? (this.trabajadorArchivo()?.id ?? null) : null,
-      areasArchivo: archivo ? this.areasArchivo() : [],
+      areasArchivo: jefe ? this.areasArchivo() : [],
     };
     try {
       const actual = this.editando();
