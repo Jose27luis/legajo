@@ -425,7 +425,7 @@ Un área a cargo incluye a las que dependen de ella. Un trabajador pertenece al 
 Quien tiene `archivo.gestionar` (el Administrador y los Gestores del archivo) ve dos pestañas más en la pantalla del archivo:
 
 - **Accesos**: las cuentas que entran al archivo, con su rol y sus áreas. «Dar acceso» elige una cuenta existente o crea una nueva para un trabajador del padrón, con contraseña temporal, y fija el trabajador dueño del archivo, el rol y, para el jefe de área, las áreas a su cargo. Dar o cambiar este acceso no toca los permisos de legajos de la cuenta. A una cuenta que también usa legajos se le puede quitar el archivo; una cuenta que solo usa el archivo se desactiva en Usuarios. Nadie cambia su propio acceso.
-- **Áreas**: cada dirección y oficina con sus áreas internas y cuántos trabajadores tiene cada una. «Agregar área» registra un área nueva dentro de la oficina, porque no todas las áreas de la DIRESA están en el catálogo, y «Trabajadores» marca al personal de la oficina que trabaja en ella. Así, un jefe con el Área de Legajos a su cargo ve solo el archivo de quienes están en esa área.
+- **Áreas**: cada dirección y oficina registrada con sus áreas internas, el responsable y cuántos trabajadores tiene cada una. «Nueva área» pide la oficina, el nombre del área y el responsable; «Agregar área» hace lo mismo con la oficina ya elegida. Las direcciones y oficinas no se crean aquí: son las del catálogo. El responsable es un trabajador activo del padrón y es solo un dato: no le da acceso al archivo, que se da en Accesos. «Editar» cambia el nombre o el responsable, y «Trabajadores» marca al personal de la oficina que trabaja en el área. Así, un jefe con el Área de Legajos a su cargo ve solo el archivo de quienes están en esa área.
 
 Las áreas son las mismas del catálogo general: lo que se crea aquí también aparece en la pantalla de áreas de legajos. El contrato y el legajo del trabajador no cambian.
 
@@ -524,6 +524,7 @@ erDiagram
         int padre_id FK "dependencia superior"
         varchar tipo "DIRECCION, OFICINA, AREA, DEPENDENCIA, MICRORED o EESS"
         bool activo
+        uuid responsable_id FK "trabajador responsable, informativo"
     }
     CARGO {
         int id PK
@@ -774,6 +775,7 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
 | `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
 | `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_rol_archivo` | CHECK sobre `usuario` | El archivo documental exige trabajador y rol en el archivo, y toda cuenta tiene al menos un módulo |
+| `area_responsable_id_fkey`, `ix_area_responsable` | FK `ON DELETE SET NULL` e índice B-tree sobre `area.responsable_id` | Si se elimina el trabajador, el área queda sin responsable |
 | `tg_vinculo_area_interna` | Trigger `AFTER INSERT OR UPDATE OF area_id, actual` sobre `vinculo` | Si el vínculo actual pasa a un área que no contiene el área interna del trabajador, el área interna se quita |
 | `tg_documento_archivo_inmutable` | Trigger `BEFORE UPDATE OR DELETE` | Las versiones de archivo no se modifican: se agrega una nueva. Solo se borran al eliminar el documento, dentro de la transacción que activa `legajos.eliminar_documento` |
 
