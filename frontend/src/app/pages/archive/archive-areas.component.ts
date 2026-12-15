@@ -7,7 +7,7 @@ import { WorkerPickerComponent } from '../../components/worker-picker/worker-pic
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
 import { TEXTO_TIPO_AREA } from '../../core/labels';
-import type { Area, TipoArea, TrabajadorLote } from '../../core/models';
+import type { Area, TipoArea, TrabajadorAreaInterna, TrabajadorLote } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ArchiveService } from '../../services/archive.service';
 import { CatalogsService } from '../../services/catalogs.service';
@@ -66,6 +66,12 @@ export class ArchiveAreasComponent implements OnInit {
       .sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.nombre.localeCompare(b.nombre))
       .map((oficina) => ({ valor: oficina.id, etiqueta: oficina.nombre, detalle: TEXTO_TIPO_AREA[oficina.tipo] })),
   );
+
+  protected readonly viendo = signal<Area | null>(null);
+  protected readonly asignados = signal<TrabajadorAreaInterna[]>([]);
+  protected readonly cargandoAsignados = signal(false);
+  protected readonly errorAsignados = signal<string | null>(null);
+  protected readonly quitandoId = signal<string | null>(null);
 
   protected readonly dialogoAbierto = signal(false);
   protected readonly editando = signal<Area | null>(null);
@@ -164,6 +170,53 @@ export class ArchiveAreasComponent implements OnInit {
     }
   }
 
+  protected async ver(area: Area): Promise<void> {
+    this.viendo.set(area);
+    this.asignados.set([]);
+    this.errorAsignados.set(null);
+    this.cargandoAsignados.set(true);
+    try {
+      await this.cargarAsignados(area);
+    } catch (error: unknown) {
+      this.errorAsignados.set(mensajeDeError(error));
+    } finally {
+      this.cargandoAsignados.set(false);
+    }
+  }
+
+  protected cerrarVer(): void {
+    if (this.quitandoId() === null) {
+      this.viendo.set(null);
+    }
+  }
+
+  protected editarTrabajadores(area: Area): void {
+    this.viendo.set(null);
+    this.conTrabajadores.set(area);
+  }
+
+  protected async quitarTrabajador(trabajador: TrabajadorAreaInterna): Promise<void> {
+    const area = this.viendo();
+    if (area === null || this.quitandoId() !== null) {
+      return;
+    }
+    this.quitandoId.set(trabajador.id);
+    this.errorAsignados.set(null);
+    try {
+      const restantes = this.asignados()
+        .filter((item) => item.id !== trabajador.id)
+        .map((item) => item.id);
+      const lista = await this.servicio.asignarTrabajadoresArea(area.id, restantes);
+      this.asignados.set(lista.filter((item) => item.areaInternaId === area.id));
+      this.actualizarCantidad(area.id, this.asignados().length);
+      this.avisos.exito(`${trabajador.nombre} salió de ${area.nombre}`);
+    } catch (error: unknown) {
+      this.errorAsignados.set(mensajeDeError(error));
+    } finally {
+      this.quitandoId.set(null);
+    }
+  }
+
   protected async trabajadoresGuardados(): Promise<void> {
     this.conTrabajadores.set(null);
     try {
@@ -171,5 +224,16 @@ export class ArchiveAreasComponent implements OnInit {
     } catch (error: unknown) {
       this.avisos.error(mensajeDeError(error));
     }
+  }
+
+  private async cargarAsignados(area: Area): Promise<void> {
+    const lista = await this.servicio.trabajadoresArea(area.id);
+    if (this.viendo()?.id === area.id) {
+      this.asignados.set(lista.filter((item) => item.areaInternaId === area.id));
+    }
+  }
+
+  private actualizarCantidad(areaId: number, cantidad: number): void {
+    this.areas.update((lista) => lista.map((area) => (area.id === areaId ? { ...area, trabajadoresInternos: cantidad } : area)));
   }
 }
