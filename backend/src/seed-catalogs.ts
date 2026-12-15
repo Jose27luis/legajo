@@ -13,7 +13,7 @@ export type CampoSeccion = {
   obligatorio: boolean;
 };
 
-export type TipoAreaCampo = 'DEPENDENCIA' | 'MICRORED' | 'EESS';
+export type TipoAreaCampo = 'DIRECCION' | 'OFICINA' | 'AREA' | 'DEPENDENCIA' | 'MICRORED' | 'EESS';
 
 export type FormularioTipo = {
   numero?: string;
@@ -53,7 +53,7 @@ const catalogo = (clave: string, etiqueta: string, tipo: 'regimen' | 'cargo' | '
   tipo,
   obligatorio,
 });
-const LUGAR_DE_TRABAJO: TipoAreaCampo[] = ['DEPENDENCIA', 'EESS'];
+const LUGAR_DE_TRABAJO: TipoAreaCampo[] = ['DIRECCION', 'OFICINA', 'AREA', 'DEPENDENCIA', 'EESS'];
 const area = (clave: string, etiqueta: string, tiposArea: TipoAreaCampo[] = LUGAR_DE_TRABAJO): CampoSeccion => ({
   clave,
   etiqueta,
@@ -343,7 +343,7 @@ const CAMPOS_CONCEPTO_PERIODO: CampoSeccion[] = [
 ];
 const CAMPOS_EVALUACION_DESEMPENO: CampoSeccion[] = [
   fecha('fechaEvaluacion', 'Fecha de evaluación'),
-  area('dependencia', 'Dependencia / Área / EESS', ['DEPENDENCIA', 'MICRORED', 'EESS']),
+  area('dependencia', 'Dependencia / Área / EESS', [...LUGAR_DE_TRABAJO, 'MICRORED']),
   texto('evaluador', 'Nombre del evaluador'),
   texto('periodoEvaluacion', 'Período de evaluación'),
 ];
