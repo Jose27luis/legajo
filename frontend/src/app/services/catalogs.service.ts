@@ -16,7 +16,7 @@ import type {
 
 const BASE = '/api/catalogs';
 
-type DatosArea = Omit<Area, 'id' | 'padreNombre' | 'trabajadoresInternos'>;
+type DatosArea = Omit<Area, 'id' | 'padreNombre' | 'trabajadoresInternos' | 'responsable'>;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogsService {
