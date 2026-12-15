@@ -35,7 +35,7 @@
   <section class="tarjeta">
     <div class="campo buscador">
       <label for="buscar-archivo">Buscar trabajador</label>
-      <input id="buscar-archivo" type="search" autocomplete="off" placeholder="Nombre o número de documento" [value]="texto()" (input)="escribir($event)" />
+      <input id="buscar-archivo" type="search" autocomplete="off" [value]="texto()" (input)="escribir($event)" />
     </div>
 
     @if (error(); as mensaje) {
