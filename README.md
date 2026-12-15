@@ -414,9 +414,9 @@ Quién ve y quién registra:
 
 | Usuario | Ve | Registra, corrige, anula y da seguimiento |
 |---|---|---|
-| Con el módulo Archivo documental | Su propio archivo y el de los trabajadores de las unidades que le asignaron | Solo en su propio archivo |
-| Con `archivo.ver` | El archivo de cualquier trabajador | No |
-| Con `archivo.gestionar` | El archivo de cualquier trabajador | En cualquier archivo |
+| Con «Su propio archivo» | Su propio archivo y el de los trabajadores de las unidades que le asignaron | Solo en su propio archivo |
+| Con «Ver el archivo de todo el personal» o `archivo.ver` en su rol | El archivo de cualquier trabajador | No |
+| Con «Registrar y corregir en todos los archivos» o `archivo.gestionar` en su rol | El archivo de cualquier trabajador | En cualquier archivo |
 
 Una unidad asignada incluye a las que dependen de ella. Un trabajador pertenece a la unidad de su vínculo actual. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
 
@@ -762,7 +762,7 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `ix_auditoria_usuario` | B-tree sobre `(usuario_id, fecha DESC)` | Actividad de un usuario |
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
 | `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
-| `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo` | CHECK sobre `usuario` | El archivo documental exige trabajador y toda cuenta tiene al menos un módulo |
+| `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_gestionar_implica_ver` | CHECK sobre `usuario` | El archivo propio exige trabajador, toda cuenta tiene al menos un acceso y quien gestiona todos los archivos también los ve |
 | `tg_documento_archivo_inmutable` | Trigger `BEFORE UPDATE OR DELETE` | Las versiones de archivo no se modifican: se agrega una nueva. Solo se borran al eliminar el documento, dentro de la transacción que activa `legajos.eliminar_documento` |
 
 ## Ciclos de vida
@@ -1436,12 +1436,14 @@ flowchart TD
 
 Roles en Usuarios > Roles. La semilla crea estos tres y el rol de sistema «Trabajador», sin permisos, que se asigna a las cuentas que solo usan el archivo documental. En cada arranque el Administrador recibe los permisos nuevos.
 
-Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla:
+Al crear o editar una cuenta, el administrador activa sus accesos con interruptores:
 
 - **Legajos de personal**: lo que permita su rol. Apagado, la cuenta no recibe ningún permiso de rol.
-- **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y las unidades que puede consultar.
+- **Su propio archivo**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta. Debajo se eligen las unidades que puede consultar en solo lectura.
+- **Ver el archivo de todo el personal**: da `archivo.ver` a esa cuenta, aunque su rol no lo tenga. Con este acceso ya no se eligen unidades.
+- **Registrar y corregir en todos los archivos**: da `archivo.gestionar`. Al activarlo se activa también el anterior.
 
-Debe quedar al menos un módulo activo. Una cuenta solo con el archivo entra directo a «Mi archivo» y su menú muestra solo el archivo y su perfil.
+Debe quedar al menos un acceso activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
 
 | Permiso | Administrador | Operador | Consulta |
 |---|---|---|---|
