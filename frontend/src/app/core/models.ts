@@ -33,10 +33,11 @@ export interface Usuario {
   moduloArchivo: boolean;
   trabajador: { id: string; nombre: string; numeroDoc: string } | null;
   areasArchivo: { id: number; nombre: string }[];
-  archivoVerTodo: boolean;
-  archivoGestionarTodo: boolean;
-  archivoTodo: 'LECTURA' | 'GESTION' | null;
+  rolArchivo: RolArchivo | null;
+  archivoCompleto: boolean;
 }
+
+export type RolArchivo = 'TRABAJADOR' | 'JEFE_AREA' | 'GESTOR';
 
 export interface DatosUsuario {
   nombreCompleto: string;
@@ -44,8 +45,7 @@ export interface DatosUsuario {
   rolId: string | null;
   moduloLegajos: boolean;
   moduloArchivo: boolean;
-  archivoVerTodo: boolean;
-  archivoGestionarTodo: boolean;
+  rolArchivo: RolArchivo | null;
   trabajadorId: string | null;
   areasArchivo: number[];
 }
@@ -132,6 +132,17 @@ export interface Area {
   padreNombre: string | null;
   tipo: TipoArea;
   activo: boolean;
+  trabajadoresInternos: number;
+}
+
+export interface TrabajadorAreaInterna {
+  id: string;
+  nombre: string;
+  numeroDoc: string;
+  cargo: string | null;
+  area: string;
+  areaInternaId: number | null;
+  areaInterna: string | null;
 }
 
 export interface Cargo {
@@ -243,6 +254,7 @@ export interface TrabajadorDetalle extends TrabajadorResumen {
   profesion: string | null;
   condicionProfesion: string | null;
   creadoEn: string;
+  areaInterna: { id: number; nombre: string } | null;
   vinculos: Vinculo[];
   familiares: Familiar[];
   movimientos: MovimientoLaboral[];
