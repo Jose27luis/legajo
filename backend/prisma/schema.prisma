@@ -110,6 +110,12 @@ model Regimen {
   @@map("regimen")
 }
 
+enum RolArchivo {
+  TRABAJADOR
+  JEFE_AREA
+  GESTOR
+}
+
 enum TipoArea {
   DEPENDENCIA
   MICRORED
@@ -131,6 +137,7 @@ model Area {
   salidas               MovimientoLaboral[]   @relation("MovimientoOrigen")
   llegadas              MovimientoLaboral[]   @relation("MovimientoDestino")
   usuariosArchivo       UsuarioAreaArchivo[]
+  trabajadoresInternos  Trabajador[]          @relation("AreaInterna")
   notificacionesArchivo ArchivoNotificacion[]
 
   @@map("area")
@@ -169,8 +176,10 @@ model Trabajador {
   estado             EstadoTrabajador    @default(ACTIVO)
   movimientoActual   Movimiento          @default(SIN_MOVIMIENTO) @map("movimiento_actual")
   movimientoFecha    DateTime?           @map("movimiento_fecha") @db.Date
+  areaInternaId      Int?                @map("area_interna_id")
   creadoEn           DateTime            @default(now()) @map("creado_en") @db.Timestamptz(3)
   actualizadoEn      DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz(3)
+  areaInterna        Area?               @relation("AreaInterna", fields: [areaInternaId], references: [id], onDelete: SetNull)
   vinculos           Vinculo[]
   familiares         Familiar[]
   documentos         Documento[]
@@ -182,6 +191,7 @@ model Trabajador {
 
   @@unique([tipoDocIdentidad, numeroDoc], map: "ux_trabajador_doc")
   @@index([estado, movimientoActual], map: "ix_trabajador_estado")
+  @@index([areaInternaId], map: "ix_trabajador_area_interna")
   @@map("trabajador")
 }
 
@@ -358,8 +368,7 @@ model Usuario {
   trabajadorId          String?               @unique @map("trabajador_id") @db.Uuid
   moduloLegajos         Boolean               @default(true) @map("modulo_legajos")
   moduloArchivo         Boolean               @default(false) @map("modulo_archivo")
-  archivoVerTodo        Boolean               @default(false) @map("archivo_ver_todo")
-  archivoGestionarTodo  Boolean               @default(false) @map("archivo_gestionar_todo")
+  rolArchivo            RolArchivo?           @map("rol_archivo")
   trabajador            Trabajador?           @relation("UsuarioTrabajador", fields: [trabajadorId], references: [id], onDelete: Restrict)
   areasArchivo          UsuarioAreaArchivo[]
   archivosCreados       ArchivoDocumento[]    @relation("ArchivoCreador")
