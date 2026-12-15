@@ -92,12 +92,7 @@
               <button type="button" class="chip" (click)="limpiarFiltros()">Limpiar todos</button>
             }
           </div>
-          <small>
-            {{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}
-            @for (item of porEstado(); track item.estado) {
-              · {{ item.texto }}
-            }
-          </small>
+          <small>{{ visibles().length }} {{ visibles().length === 1 ? 'resultado' : 'resultados' }}</small>
         </div>
 
         <div class="documentos">
@@ -106,7 +101,9 @@
               <div class="principal">
                 <div class="linea">
                   <h3>{{ documento.numero }} · {{ documento.asunto }}</h3>
-                  <span class="pastilla" [class]="claseEstado[documento.estado]">{{ textoEstado[documento.estado] }}</span>
+                  @if (documento.estado !== 'DISPONIBLE') {
+                    <span class="pastilla" [class]="claseEstado[documento.estado]">{{ textoEstado[documento.estado] }}</span>
+                  }
                 </div>
                 <p class="meta">
                   {{ fechaCorta(documento.fechaEmision) }} · {{ textoProcedencia[documento.procedencia] }}
