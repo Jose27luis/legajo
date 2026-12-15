@@ -24,10 +24,6 @@
         <span>Cuentas activas</span>
       </div>
       <div class="cifra">
-        <strong>{{ resumen().conArchivo }}</strong>
-        <span>Con archivo documental</span>
-      </div>
-      <div class="cifra">
         <strong>{{ roles().length }}</strong>
         <span>Perfiles de acceso</span>
       </div>
@@ -47,14 +43,6 @@
           <label for="buscar-usuario">Buscar</label>
           <input id="buscar-usuario" type="search" autocomplete="off" [value]="busqueda()" (input)="actualizarBusqueda($event)" />
         </div>
-        <div class="campo filtro">
-          <label for="filtro-estado">Estado</label>
-          <app-search-select idCampo="filtro-estado" [opciones]="opcionesEstado" [seleccion]="filtroEstado()" (cambio)="filtrarEstado($event)" />
-        </div>
-        <div class="campo filtro">
-          <label for="filtro-acceso">Acceso</label>
-          <app-search-select idCampo="filtro-acceso" [opciones]="opcionesAcceso" [seleccion]="filtroAcceso()" (cambio)="filtrarAcceso($event)" />
-        </div>
       </div>
 
       <div class="tabla-contenedor">
@@ -64,7 +52,6 @@
               <th scope="col">Nombre</th>
               <th scope="col">Usuario</th>
               <th scope="col">Rol</th>
-              <th scope="col">Accesos</th>
               <th scope="col">Estado</th>
               <th scope="col">Último ingreso</th>
               <th scope="col"><span class="oculto">Acciones</span></th>
@@ -73,7 +60,7 @@
           <tbody>
             @if (cargando()) {
               <tr>
-                <td colspan="7" class="celda-esqueleto"><app-skeleton [columnas]="7" texto="Cargando cuentas" /></td>
+                <td colspan="6" class="celda-esqueleto"><app-skeleton [columnas]="6" texto="Cargando cuentas" /></td>
               </tr>
             } @else {
               @for (usuario of filtrados(); track usuario.id) {
@@ -84,18 +71,8 @@
                   </td>
                   <td>{{ usuario.usuario }}</td>
                   <td>
-                    @if (usuario.moduloLegajos) {
-                      <span class="pastilla azul">{{ usuario.rol.nombre }}</span>
-                    } @else {
-                      <span class="secundario">Sin rol</span>
-                    }
-                  </td>
-                  <td>
-                    <div class="estados">
-                      @for (acceso of accesos(usuario); track acceso) {
-                        <span class="pastilla">{{ acceso }}</span>
-                      }
-                    </div>
+                    <span class="pastilla azul">{{ usuario.rol.nombre }}</span>
+                    <span class="secundario">{{ modulos(usuario) }}</span>
                   </td>
                   <td>
                     <div class="estados">
@@ -136,7 +113,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="7" class="vacio">Ninguna cuenta coincide con la búsqueda o los filtros.</td>
+                  <td colspan="6" class="vacio">Ninguna cuenta coincide con la búsqueda.</td>
                 </tr>
               }
             }
