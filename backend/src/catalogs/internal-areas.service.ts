@@ -5,7 +5,9 @@ import type { DatosCliente } from '../common/client';
 import { nombreTrabajador } from '../common/names';
 import type { SesionActiva } from '../common/session';
 import { PrismaService } from '../prisma/prisma.service';
-import type { InternalAreaWorkerDto } from './dto/catalog.dto';
+import { sinDuplicados } from '../common/unique-violation';
+import type { AreaDto, InternalAreaWorkerDto } from './dto/catalog.dto';
+import { aAreaDto, incluirArea } from './organization.service';
 
 type Cliente = PrismaService | Prisma.TransactionClient;
 
@@ -102,6 +104,47 @@ export class InternalAreasService {
     if (oficina === null || !oficina.activo || (oficina.tipo !== 'DIRECCION' && oficina.tipo !== 'OFICINA')) {
       throw new BadRequestException('Las áreas internas se crean dentro de una dirección u oficina activa');
     }
+  }
+
+  async exigirResponsable(id: string | null): Promise<void> {
+    if (id === null) {
+      return;
+    }
+    const trabajador = await this.prisma.trabajador.findUnique({ where: { id }, select: { estado: true } });
+    if (trabajador === null || trabajador.estado !== 'ACTIVO') {
+      throw new BadRequestException('El responsable debe ser un trabajador activo del padrón');
+    }
+  }
+
+  async editarAreaInterna(id: number, nombre: string, responsableId: string | null, actor: SesionActiva, cliente: DatosCliente): Promise<AreaDto> {
+    const actual = await this.prisma.area.findUnique({ where: { id }, select: { tipo: true, padre: { select: { tipo: true } } } });
+    if (actual === null) {
+      throw new NotFoundException('El área no existe');
+    }
+    if (actual.tipo !== 'AREA' || (actual.padre?.tipo !== 'DIRECCION' && actual.padre?.tipo !== 'OFICINA')) {
+      throw new BadRequestException('Aquí solo se editan las áreas internas de una dirección u oficina');
+    }
+    await this.exigirResponsable(responsableId);
+    const actualizada = await sinDuplicados(
+      () =>
+        this.prisma.$transaction(async (transaccion) => {
+          const area = await transaccion.area.update({ where: { id }, data: { nombre, responsableId }, include: incluirArea });
+          await this.auditoria.registrar(
+            {
+              accion: 'CATALOGO_EDITAR',
+              entidad: 'area',
+              entidadId: String(id),
+              usuarioId: actor.usuarioId,
+              cliente,
+              detalle: { nombre, responsableId },
+            },
+            transaccion,
+          );
+          return area;
+        }),
+      'Ya existe un área con ese nombre en la misma dependencia',
+    );
+    return aAreaDto(actualizada);
   }
 
   private async exigirAreaInterna(cliente: Cliente, areaId: number): Promise<number[]> {
