@@ -74,6 +74,26 @@
             <dt>Área o dependencia</dt>
             <dd>{{ vinculo.area.nombre }}</dd>
           </div>
+          @let internas = opcionesAreaInterna(vinculo.area.id);
+          @if (internas.length > 1 || trabajador.areaInterna !== null) {
+            <div>
+              <dt>Área interna</dt>
+              <dd>
+                @if (sesion.tiene('personal.editar') && internas.length > 1) {
+                  <app-search-select
+                    idCampo="area-interna"
+                    [opciones]="internas"
+                    [seleccion]="trabajador.areaInterna?.id ?? null"
+                    [compacto]="true"
+                    [bloqueado]="guardandoAreaInterna()"
+                    (cambio)="cambiarAreaInterna(trabajador.id, $event)"
+                  />
+                } @else {
+                  {{ trabajador.areaInterna?.nombre ?? 'Sin área interna' }}
+                }
+              </dd>
+            </div>
+          }
         }
         <div>
           <dt>Fecha de ingreso actual</dt>
