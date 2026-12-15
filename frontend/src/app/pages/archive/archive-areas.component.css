@@ -3,8 +3,24 @@
   gap: 14px;
 }
 
+.barra {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .buscador {
+  flex: 1 1 320px;
   max-width: 420px;
+}
+
+.acciones {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .oficinas {
@@ -91,8 +107,8 @@
     padding-left: 20px;
   }
 
-  .areas li .boton {
+  .areas li .acciones {
     grid-column: 1 / -1;
-    justify-self: start;
+    justify-content: flex-start;
   }
 }
