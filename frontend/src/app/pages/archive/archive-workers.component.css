@@ -13,6 +13,28 @@ h1 {
   color: var(--tinta-media);
 }
 
+.pestanas {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.pestanas button {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tinta-media);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pestanas button.activa {
+  border-bottom-color: var(--primario);
+  color: var(--primario-oscuro);
+}
+
 .tarjeta {
   display: grid;
   gap: 14px;
