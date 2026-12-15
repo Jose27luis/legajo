@@ -162,14 +162,11 @@
       <input id="usuario-correo" type="email" formControlName="correo" autocomplete="off" [attr.aria-invalid]="invalido('correo')" />
     </div>
     <fieldset class="modulos completo">
-      <legend>Módulos</legend>
+      <legend>Accesos</legend>
       <label class="interruptor" [class.activo]="moduloLegajos()">
         <input type="checkbox" role="switch" [checked]="moduloLegajos()" (change)="alternarLegajos($event)" />
         <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
-        <span class="interruptor-texto">
-          <b>Legajos de personal</b>
-          <small>Trabajadores, legajos, reportes y administración según el rol.</small>
-        </span>
+        <b>Legajos de personal</b>
       </label>
       @if (moduloLegajos()) {
         <div class="campo">
@@ -189,10 +186,7 @@
       <label class="interruptor" [class.activo]="moduloArchivo()">
         <input type="checkbox" role="switch" [checked]="moduloArchivo()" (change)="alternarArchivo($event)" />
         <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
-        <span class="interruptor-texto">
-          <b>Archivo documental</b>
-          <small>Su propio archivo y, en solo lectura, el de las unidades que elijas.</small>
-        </span>
+        <b>Su propio archivo</b>
       </label>
       @if (moduloArchivo()) {
         <div class="campo">
@@ -202,8 +196,22 @@
             [elegido]="trabajadorArchivo()"
             (elegidoChange)="elegirTrabajador($event)"
           />
-          <span class="ayuda">Dueño del archivo que esta cuenta registra y corrige.</span>
         </div>
+      }
+
+      <label class="interruptor" [class.activo]="verTodo()">
+        <input type="checkbox" role="switch" [checked]="verTodo()" (change)="alternarVerTodo($event)" />
+        <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
+        <b>Ver el archivo de todo el personal</b>
+      </label>
+
+      <label class="interruptor" [class.activo]="gestionarTodo()">
+        <input type="checkbox" role="switch" [checked]="gestionarTodo()" (change)="alternarGestionarTodo($event)" />
+        <span class="riel" aria-hidden="true"><span class="perilla"></span></span>
+        <b>Registrar y corregir en todos los archivos</b>
+      </label>
+
+      @if (moduloArchivo() && !verTodo()) {
         <div class="campo">
           <label for="usuario-areas">Unidades que puede consultar</label>
           <app-search-select
@@ -213,7 +221,6 @@
             sugerencia="Agregar área, oficina o dirección"
             (cambio)="agregarArea($event)"
           />
-          <span class="ayuda">Cada unidad incluye a las que dependen de ella.</span>
           @if (areasElegidas().length > 0) {
             <ul class="unidades">
               @for (area of areasElegidas(); track area.id) {
@@ -230,8 +237,6 @@
                 </li>
               }
             </ul>
-          } @else {
-            <p class="nota">Sin unidades: solo verá su propio archivo.</p>
           }
         </div>
       }
