@@ -83,6 +83,8 @@ export class UsersComponent implements OnInit {
 
   protected readonly moduloLegajos = signal(true);
   protected readonly moduloArchivo = signal(false);
+  protected readonly verTodo = signal(false);
+  protected readonly gestionarTodo = signal(false);
   protected readonly trabajadorArchivo = signal<TrabajadorLote | null>(null);
   protected readonly areasArchivo = signal<number[]>([]);
   protected readonly areas = signal<Area[]>([]);
@@ -139,6 +141,8 @@ export class UsersComponent implements OnInit {
     this.formulario.reset({ usuario: '', nombreCompleto: '', correo: '', rolId: operador?.id ?? '' });
     this.formulario.controls.usuario.enable();
     this.ponerModulos(true, false, null, []);
+    this.verTodo.set(false);
+    this.gestionarTodo.set(false);
     this.formularioAbierto.set(true);
   }
 
@@ -180,9 +184,27 @@ export class UsersComponent implements OnInit {
     this.areasArchivo.update((lista) => lista.filter((area) => area !== id));
   }
 
+  protected alternarVerTodo(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.verTodo.set(evento.target.checked);
+      if (!evento.target.checked) {
+        this.gestionarTodo.set(false);
+      }
+    }
+  }
+
+  protected alternarGestionarTodo(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.gestionarTodo.set(evento.target.checked);
+      if (evento.target.checked) {
+        this.verTodo.set(true);
+      }
+    }
+  }
+
   protected modulos(usuario: Usuario): string {
-    const archivo = usuario.archivoCompleto ? 'Archivo documental de todo el personal' : usuario.moduloArchivo ? 'Archivo documental' : null;
-    return [usuario.moduloLegajos ? 'Legajos' : null, archivo]
+    const todos = usuario.archivoTodo === 'GESTION' ? 'Archivo de todos (gestión)' : usuario.archivoTodo === 'LECTURA' ? 'Archivo de todos (lectura)' : null;
+    return [usuario.moduloLegajos ? 'Legajos' : null, usuario.moduloArchivo ? 'Su archivo' : null, todos]
       .filter((texto) => texto !== null)
       .join(' · ');
   }
@@ -213,6 +235,8 @@ export class UsersComponent implements OnInit {
       usuario.trabajador === null ? null : { id: usuario.trabajador.id, nombre: usuario.trabajador.nombre, numeroDoc: usuario.trabajador.numeroDoc },
       usuario.areasArchivo.map((area) => area.id),
     );
+    this.verTodo.set(usuario.archivoVerTodo);
+    this.gestionarTodo.set(usuario.archivoGestionarTodo);
     this.formularioAbierto.set(true);
   }
 
@@ -238,8 +262,8 @@ export class UsersComponent implements OnInit {
       this.errorFormulario.set('Revisa los campos marcados.');
       return;
     }
-    if (!this.moduloLegajos() && !this.moduloArchivo()) {
-      this.errorFormulario.set('Activa al menos un módulo.');
+    if (!this.moduloLegajos() && !this.moduloArchivo() && !this.verTodo()) {
+      this.errorFormulario.set('Activa al menos un acceso.');
       return;
     }
     if (this.moduloArchivo() && this.trabajadorArchivo() === null) {
@@ -256,8 +280,10 @@ export class UsersComponent implements OnInit {
       rolId: this.moduloLegajos() ? rolId : null,
       moduloLegajos: this.moduloLegajos(),
       moduloArchivo: archivo,
+      archivoVerTodo: this.verTodo(),
+      archivoGestionarTodo: this.gestionarTodo(),
       trabajadorId: archivo ? (this.trabajadorArchivo()?.id ?? null) : null,
-      areasArchivo: archivo ? this.areasArchivo() : [],
+      areasArchivo: archivo && !this.verTodo() ? this.areasArchivo() : [],
     };
     try {
       const actual = this.editando();
