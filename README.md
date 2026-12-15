@@ -394,9 +394,7 @@ Nivel de acceso por documento: **Restringido** (Administrador y Operador) o **Mu
 
 Se abre desde el legajo, en «Documentación complementaria», debajo de las 12 secciones, y desde el menú «Archivo documental». No forma parte del legajo: guarda lo que el trabajador produce y recibe en su puesto.
 
-Secciones: Resoluciones, Informes, Memorandos, Oficios, Actas y Otros. Cada una se filtra por Todos, Emitidos o Recibidos, con búsqueda rápida y filtros avanzados por estado del documento (registrado, procesando, con error o anulado), número, fecha, remitente, destinatario, asunto, referencia, clase, meta, monto, tipo de resolución, área notificada y estado del seguimiento. Cada documento muestra su estado y la sección cuenta cuántos hay en cada uno.
-
-La lista de trabajadores del archivo muestra si cada uno está activo o cesado, y se filtra por estado (por defecto, activos) y por unidad.
+Secciones: Resoluciones, Informes, Memorandos, Oficios, Actas y Otros. Cada una se filtra por Todos, Emitidos o Recibidos, con búsqueda rápida y filtros avanzados por número, fecha, remitente, destinatario, asunto, referencia, clase, meta, monto, tipo de resolución, área notificada y estado del seguimiento.
 
 | Campo | Cuándo se pide |
 |---|---|
@@ -416,11 +414,13 @@ Quién ve y quién registra:
 
 | Usuario | Ve | Registra, corrige, anula y da seguimiento |
 |---|---|---|
-| Con «Su propio archivo» | Su propio archivo y el de los trabajadores de las unidades que le asignaron | Solo en su propio archivo |
-| Con «Ver el archivo de todo el personal» o `archivo.ver` en su rol | El archivo de cualquier trabajador | No |
-| Con «Registrar y corregir en todos los archivos» o `archivo.gestionar` en su rol | El archivo de cualquier trabajador | En cualquier archivo |
+| Rol en el archivo: Trabajador | Su propio archivo | Su propio archivo |
+| Rol en el archivo: Jefe de área | Su propio archivo y el del personal de las áreas a su cargo | Solo en su propio archivo |
+| Rol en el archivo: Gestor | El archivo de cualquier trabajador | En cualquier archivo |
+| Con `archivo.ver` en su rol de legajos | El archivo de cualquier trabajador | No |
+| Con `archivo.gestionar` en su rol de legajos | El archivo de cualquier trabajador | En cualquier archivo |
 
-Una unidad asignada incluye a las que dependen de ella. Un trabajador pertenece a la unidad de su vínculo actual. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
+Un área a cargo incluye a las que dependen de ella. Un trabajador pertenece al área de su vínculo actual y también a su área interna, si la tiene. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
 
 En la auditoría quedan el registro, la corrección (antes y después), la anulación, la nueva versión del PDF, el seguimiento y cada vez que se abre o descarga un PDF. Las copias de seguridad incluyen estos PDF en la carpeta `archivo_documental`, ordenados por trabajador y sección.
 
@@ -479,6 +479,7 @@ erDiagram
         uuid rol_id FK
         bool modulo_legajos
         bool modulo_archivo
+        varchar rol_archivo "TRABAJADOR, JEFE_AREA o GESTOR"
         uuid trabajador_id FK "UK, dueño del archivo documental"
         bool activo
         int intentos_fallidos
@@ -543,6 +544,7 @@ erDiagram
         varchar estado "ACTIVO o CESADO"
         varchar movimiento_actual "SIN_MOVIMIENTO, ROTACION, DESTAQUE, ENCARGATURA, REASIGNACION"
         date movimiento_fecha
+        int area_interna_id FK "área interna dentro de su oficina"
         timestamptz creado_en
         timestamptz actualizado_en
     }
@@ -764,7 +766,8 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `ix_auditoria_usuario` | B-tree sobre `(usuario_id, fecha DESC)` | Actividad de un usuario |
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
 | `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
-| `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_gestionar_implica_ver` | CHECK sobre `usuario` | El archivo propio exige trabajador, toda cuenta tiene al menos un acceso y quien gestiona todos los archivos también los ve |
+| `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_rol_archivo` | CHECK sobre `usuario` | El archivo documental exige trabajador y rol en el archivo, y toda cuenta tiene al menos un módulo |
+| `tg_vinculo_area_interna` | Trigger `AFTER INSERT OR UPDATE OF area_id, actual` sobre `vinculo` | Si el vínculo actual pasa a un área que no contiene el área interna del trabajador, el área interna se quita |
 | `tg_documento_archivo_inmutable` | Trigger `BEFORE UPDATE OR DELETE` | Las versiones de archivo no se modifican: se agrega una nueva. Solo se borran al eliminar el documento, dentro de la transacción que activa `legajos.eliminar_documento` |
 
 ## Ciclos de vida
@@ -803,6 +806,7 @@ Motivos de cese: `RENUNCIA`, `JUBILACION`, `FALLECIMIENTO`, `FIN_CONTRATO`, `DES
 - Los períodos respetan el orden de las fechas. Un contrato que empieza antes del período vigente y tiene fecha de fin es un período anterior: crea su propio período cerrado por fin de contrato, con el régimen, cargo y área del contrato, y nunca toca los datos ni las fechas del período vigente. Si sus fechas se cruzan con cualquier período del historial, el contrato se rechaza con el detalle del cruce. Un contrato que empieza el mismo día que el período vigente es su sustento; uno que empieza después abre un período nuevo como renovación. Las adendas de un período anterior lo extienden como máximo hasta el día antes del período siguiente.
 - Editar el inicio de un contrato no mueve su período. Si el nuevo inicio queda fuera del período que el contrato sustenta, la edición se rechaza: el documento se elimina y se vuelve a subir con las fechas correctas, y al eliminarlo el período anterior se restaura como indica la regla de eliminación.
 - Las áreas forman un árbol: una dirección u oficina tiene sus áreas debajo (por ejemplo, la Oficina de Personal con las áreas de Remuneraciones, Legajos y Asistencia). La pantalla de áreas las muestra así, con un botón para desplegar cada una y otro para agregarle un área; al buscar o filtrar por tipo se ve la lista plana con su dependencia. Direcciones, oficinas, áreas y demás dependencias son lugares de trabajo.
+- Cada trabajador puede tener un área interna dentro de la oficina o dirección de su vínculo actual, por ejemplo el Área de Remuneraciones dentro de la Oficina de Personal. Es organización interna: el legajo y el vínculo siguen en la oficina, y no hay movimiento ni documento. Se asigna desde la pantalla de áreas, con el botón «Trabajadores» de cada área, que lista al personal activo de la oficina para marcarlo, o desde la ficha del trabajador. Un trabajador está en una sola área interna. Si su vínculo actual pasa a otra oficina, el área interna se quita sola. Cada asignación queda en la auditoría.
 - Una microred agrupa EESS y no es un lugar de trabajo: no se elige como área de un vínculo, de un contrato ni como destino de un movimiento, y la importación de trabajadores rechaza las filas que la indican. Los campos de área de cada formulario solo ofrecen los tipos de área que les corresponden.
 - Editar el régimen, el cargo o el área de dependencia (EESS) de un contrato actualiza su período en la Sección 01, siempre que sea el contrato más reciente de ese período. Las adendas no cambian estos datos del período.
 - La fecha de ingreso de la ficha es el inicio del período actual. Al editarla en la ficha, el período actual pasa a empezar en esa fecha. Si la fecha se cruza con un período cerrado del historial o queda después del fin del período actual, la edición se rechaza.
@@ -1439,16 +1443,12 @@ flowchart TD
 
 Roles en Usuarios > Roles. La semilla crea estos tres y el rol de sistema «Trabajador», sin permisos, que se asigna a las cuentas que solo usan el archivo documental. En cada arranque el Administrador recibe los permisos nuevos.
 
-Al crear o editar una cuenta, el administrador activa sus accesos con interruptores:
+Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla:
 
 - **Legajos de personal**: lo que permita su rol. Apagado, la cuenta no recibe ningún permiso de rol.
-- **Su propio archivo**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta. Debajo se eligen las unidades que puede consultar en solo lectura.
-- **Ver el archivo de todo el personal**: da `archivo.ver` a esa cuenta, aunque su rol no lo tenga. Con este acceso ya no se eligen unidades.
-- **Registrar y corregir en todos los archivos**: da `archivo.gestionar`. Al activarlo se activa también el anterior.
+- **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y su rol en el archivo: Trabajador (solo su archivo), Jefe de área (además ve, en solo lectura, el archivo del personal de las áreas a su cargo, que se eligen debajo y son al menos una) o Gestor (ve, registra y corrige en el archivo de todo el personal).
 
-La lista de usuarios muestra el rol, los accesos y el estado de cada cuenta, y se filtra por estado (activas, inactivas o bloqueadas) y por acceso.
-
-Debe quedar al menos un acceso activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
+Debe quedar al menos un módulo activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
 
 | Permiso | Administrador | Operador | Consulta |
 |---|---|---|---|
