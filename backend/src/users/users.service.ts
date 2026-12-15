@@ -7,8 +7,8 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import type { DatosCliente } from '../common/client';
 import type { SesionActiva } from '../common/session';
-import type { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
-import type { AccesoArchivoTodo, RoleDto, TemporaryPasswordDto, UserDto } from './dto/user.dto';
+import type { CreateUserDto, RolArchivoValor, UpdateUserDto } from './dto/create-user.dto';
+import type { RoleDto, TemporaryPasswordDto, UserDto } from './dto/user.dto';
 import { generarClaveTemporal } from './temporary-password';
 import { ROL_ADMINISTRADOR, ROL_TRABAJADOR } from '../common/roles';
 import { PERMISO_ARCHIVO_GESTIONAR, PERMISO_ARCHIVO_VER } from '../archive/archive-scope';
@@ -26,8 +26,7 @@ interface ModulosResueltos {
   rol: { id: string; nombre: string };
   moduloLegajos: boolean;
   moduloArchivo: boolean;
-  archivoVerTodo: boolean;
-  archivoGestionarTodo: boolean;
+  rolArchivo: RolArchivoValor | null;
   trabajadorId: string | null;
   areas: number[];
 }
@@ -69,8 +68,7 @@ export class UsersService {
             rolId: modulos.rol.id,
             moduloLegajos: modulos.moduloLegajos,
             moduloArchivo: modulos.moduloArchivo,
-            archivoVerTodo: modulos.archivoVerTodo,
-            archivoGestionarTodo: modulos.archivoGestionarTodo,
+            rolArchivo: modulos.rolArchivo,
             trabajadorId: modulos.trabajadorId,
             areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
             claveHash,
@@ -104,8 +102,7 @@ export class UsersService {
       cambiaRol ||
       actual.moduloLegajos !== modulos.moduloLegajos ||
       actual.moduloArchivo !== modulos.moduloArchivo ||
-      actual.archivoVerTodo !== modulos.archivoVerTodo ||
-      actual.archivoGestionarTodo !== modulos.archivoGestionarTodo ||
+      actual.rolArchivo !== modulos.rolArchivo ||
       actual.trabajadorId !== modulos.trabajadorId ||
       areasAntes.join(',') !== modulos.areas.join(',');
 
@@ -132,8 +129,7 @@ export class UsersService {
             rolId: modulos.rol.id,
             moduloLegajos: modulos.moduloLegajos,
             moduloArchivo: modulos.moduloArchivo,
-            archivoVerTodo: modulos.archivoVerTodo,
-            archivoGestionarTodo: modulos.archivoGestionarTodo,
+            rolArchivo: modulos.rolArchivo,
             trabajadorId: modulos.trabajadorId,
             areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
           },
@@ -164,15 +160,15 @@ export class UsersService {
   }
 
   private async resolverModulos(datos: UpdateUserDto, usuarioId: string | null): Promise<ModulosResueltos> {
-    const verTodo = datos.archivoVerTodo || datos.archivoGestionarTodo;
-    const gestionarTodo = datos.archivoGestionarTodo;
-    if (!datos.moduloLegajos && !datos.moduloArchivo && !verTodo) {
-      throw new BadRequestException('Activa al menos un acceso');
+    if (!datos.moduloLegajos && !datos.moduloArchivo) {
+      throw new BadRequestException('Activa al menos un módulo: legajos de personal o archivo documental');
     }
     const rol = datos.moduloLegajos && datos.rolId !== null ? await this.exigirRol(datos.rolId) : await this.rolTrabajador();
-    const base = { rol, moduloLegajos: datos.moduloLegajos, archivoVerTodo: verTodo, archivoGestionarTodo: gestionarTodo };
     if (!datos.moduloArchivo) {
-      return { ...base, moduloArchivo: false, trabajadorId: null, areas: [] };
+      return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: false, rolArchivo: null, trabajadorId: null, areas: [] };
+    }
+    if (datos.rolArchivo === null) {
+      throw new BadRequestException('Elige el rol en el archivo');
     }
     if (datos.trabajadorId === null) {
       throw new BadRequestException('El archivo documental necesita el trabajador del padrón');
@@ -187,12 +183,15 @@ export class UsersService {
     if (trabajador.usuario !== null && trabajador.usuario.id !== usuarioId) {
       throw new ConflictException(`Ese trabajador ya tiene la cuenta «${trabajador.usuario.usuario}»`);
     }
-    const areas = verTodo ? [] : [...new Set(datos.areasArchivo)].sort((a, b) => a - b);
+    const areas = datos.rolArchivo === 'JEFE_AREA' ? [...new Set(datos.areasArchivo)].sort((a, b) => a - b) : [];
+    if (datos.rolArchivo === 'JEFE_AREA' && areas.length === 0) {
+      throw new BadRequestException('El jefe de área necesita al menos un área a su cargo');
+    }
     const encontradas = await this.prisma.area.count({ where: { id: { in: areas } } });
     if (encontradas !== areas.length) {
       throw new BadRequestException('Alguna de las unidades elegidas no existe');
     }
-    return { ...base, moduloArchivo: true, trabajadorId: trabajador.id, areas };
+    return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: true, rolArchivo: datos.rolArchivo, trabajadorId: trabajador.id, areas };
   }
 
   private async rolTrabajador(): Promise<{ id: string; nombre: string }> {
@@ -208,22 +207,10 @@ export class UsersService {
       rol: usuario.rol.nombre,
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
-      archivoVerTodo: usuario.archivoVerTodo,
-      archivoGestionarTodo: usuario.archivoGestionarTodo,
+      rolArchivo: usuario.rolArchivo,
       trabajador: usuario.trabajador?.numeroDoc ?? null,
       areasArchivo: usuario.areasArchivo.map((item) => item.areaId),
     };
-  }
-
-  private accesoArchivoTodo(usuario: UsuarioConRol): AccesoArchivoTodo | null {
-    const delRol = usuario.moduloLegajos ? usuario.rol.permisos.map((permiso) => permiso.permisoCodigo) : [];
-    if (usuario.archivoGestionarTodo || delRol.includes(PERMISO_ARCHIVO_GESTIONAR)) {
-      return 'GESTION';
-    }
-    if (usuario.archivoVerTodo || delRol.includes(PERMISO_ARCHIVO_VER)) {
-      return 'LECTURA';
-    }
-    return null;
   }
 
   async cambiarEstado(id: string, activo: boolean, actor: SesionActiva, cliente: DatosCliente): Promise<UserDto> {
@@ -352,7 +339,7 @@ export class UsersService {
       nombreCompleto: usuario.nombreCompleto,
       correo: usuario.correo,
       rol: { id: usuario.rol.id, nombre: usuario.rol.nombre },
-      archivoTodo: this.accesoArchivoTodo(usuario),
+      archivoCompleto: (usuario.moduloArchivo && usuario.rolArchivo === 'GESTOR') || (usuario.moduloLegajos && usuario.rol.permisos.length > 0),
       activo: usuario.activo,
       bloqueadoHasta:
         usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > new Date() ? usuario.bloqueadoHasta.toISOString() : null,
@@ -361,8 +348,7 @@ export class UsersService {
       creadoEn: usuario.creadoEn.toISOString(),
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
-      archivoVerTodo: usuario.archivoVerTodo,
-      archivoGestionarTodo: usuario.archivoGestionarTodo,
+      rolArchivo: usuario.rolArchivo,
       trabajador:
         usuario.trabajador === null
           ? null
