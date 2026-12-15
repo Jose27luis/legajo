@@ -20,6 +20,50 @@ interface Confirmacion {
   usuario: Usuario;
 }
 
+type FiltroEstado = 'todas' | 'activas' | 'inactivas' | 'bloqueadas';
+type FiltroAcceso = 'legajos' | 'propio' | 'todos';
+
+const FILTROS_ESTADO: readonly FiltroEstado[] = ['todas', 'activas', 'inactivas', 'bloqueadas'];
+const FILTROS_ACCESO: readonly FiltroAcceso[] = ['legajos', 'propio', 'todos'];
+
+const OPCIONES_ESTADO: readonly OpcionBuscable[] = [
+  { valor: 'todas', etiqueta: 'Todas' },
+  { valor: 'activas', etiqueta: 'Activas' },
+  { valor: 'inactivas', etiqueta: 'Inactivas' },
+  { valor: 'bloqueadas', etiqueta: 'Bloqueadas' },
+];
+
+const OPCIONES_ACCESO: readonly OpcionBuscable[] = [
+  { valor: null, etiqueta: 'Todos' },
+  { valor: 'legajos', etiqueta: 'Legajos' },
+  { valor: 'propio', etiqueta: 'Su archivo' },
+  { valor: 'todos', etiqueta: 'Archivo de todos' },
+];
+
+function cumpleEstado(usuario: Usuario, estado: FiltroEstado): boolean {
+  switch (estado) {
+    case 'activas':
+      return usuario.activo;
+    case 'inactivas':
+      return !usuario.activo;
+    case 'bloqueadas':
+      return usuario.bloqueadoHasta !== null;
+    case 'todas':
+      return true;
+  }
+}
+
+function cumpleAcceso(usuario: Usuario, acceso: FiltroAcceso): boolean {
+  switch (acceso) {
+    case 'legajos':
+      return usuario.moduloLegajos;
+    case 'propio':
+      return usuario.moduloArchivo;
+    case 'todos':
+      return usuario.archivoTodo !== null;
+  }
+}
+
 @Component({
   selector: 'app-users',
   imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent],
@@ -42,13 +86,21 @@ export class UsersComponent implements OnInit {
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly busqueda = signal('');
 
+  protected readonly filtroEstado = signal<FiltroEstado>('todas');
+  protected readonly filtroAcceso = signal<FiltroAcceso | null>(null);
+  protected readonly opcionesEstado = OPCIONES_ESTADO;
+  protected readonly opcionesAcceso = OPCIONES_ACCESO;
+
   protected readonly filtrados = computed(() => {
     const termino = normalizarTexto(this.busqueda());
-    if (termino === '') {
-      return this.usuarios();
-    }
-    return this.usuarios().filter((usuario) =>
-      normalizarTexto(`${usuario.nombreCompleto} ${usuario.usuario} ${usuario.correo} ${usuario.rol.nombre}`).includes(termino),
+    const estado = this.filtroEstado();
+    const acceso = this.filtroAcceso();
+    return this.usuarios().filter(
+      (usuario) =>
+        cumpleEstado(usuario, estado) &&
+        (acceso === null || cumpleAcceso(usuario, acceso)) &&
+        (termino === '' ||
+          normalizarTexto(`${usuario.nombreCompleto} ${usuario.usuario} ${usuario.correo} ${usuario.rol.nombre}`).includes(termino)),
     );
   });
 
@@ -58,6 +110,7 @@ export class UsersComponent implements OnInit {
       total: lista.length,
       activos: lista.filter((usuario) => usuario.activo).length,
       bloqueados: lista.filter((usuario) => usuario.bloqueadoHasta !== null).length,
+      conArchivo: lista.filter((usuario) => usuario.moduloArchivo || usuario.archivoTodo !== null).length,
     };
   });
 
@@ -202,11 +255,17 @@ export class UsersComponent implements OnInit {
     }
   }
 
-  protected modulos(usuario: Usuario): string {
+  protected accesos(usuario: Usuario): string[] {
     const todos = usuario.archivoTodo === 'GESTION' ? 'Archivo de todos (gestión)' : usuario.archivoTodo === 'LECTURA' ? 'Archivo de todos (lectura)' : null;
-    return [usuario.moduloLegajos ? 'Legajos' : null, usuario.moduloArchivo ? 'Su archivo' : null, todos]
-      .filter((texto) => texto !== null)
-      .join(' · ');
+    return [usuario.moduloLegajos ? 'Legajos' : null, usuario.moduloArchivo ? 'Su archivo' : null, todos].filter((texto) => texto !== null);
+  }
+
+  protected filtrarEstado(valor: ValorOpcion): void {
+    this.filtroEstado.set(FILTROS_ESTADO.find((filtro) => filtro === valor) ?? 'todas');
+  }
+
+  protected filtrarAcceso(valor: ValorOpcion): void {
+    this.filtroAcceso.set(FILTROS_ACCESO.find((filtro) => filtro === valor) ?? null);
   }
 
   private ponerModulos(legajos: boolean, archivo: boolean, trabajador: TrabajadorLote | null, areas: number[]): void {
