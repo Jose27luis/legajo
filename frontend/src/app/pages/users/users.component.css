@@ -178,7 +178,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--linea);
   border-radius: var(--radio-control);
   background: var(--superficie-suave);
@@ -233,9 +233,14 @@ h1 {
   box-shadow: var(--foco);
 }
 
-.interruptor b {
-  font-size: 14px;
-  font-weight: 650;
+.interruptor-texto {
+  display: grid;
+  gap: 2px;
+}
+
+.interruptor-texto small {
+  color: var(--tinta-media);
+  font-size: 12.5px;
 }
 
 .unidades {
