@@ -145,6 +145,7 @@ export interface Area {
   tipo: TipoArea;
   activo: boolean;
   trabajadoresInternos: number;
+  responsable: { id: string; nombre: string; numeroDoc: string } | null;
 }
 
 export interface TrabajadorAreaInterna {
