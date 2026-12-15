@@ -33,7 +33,9 @@ export interface Usuario {
   moduloArchivo: boolean;
   trabajador: { id: string; nombre: string; numeroDoc: string } | null;
   areasArchivo: { id: number; nombre: string }[];
-  archivoCompleto: boolean;
+  archivoVerTodo: boolean;
+  archivoGestionarTodo: boolean;
+  archivoTodo: 'LECTURA' | 'GESTION' | null;
 }
 
 export interface DatosUsuario {
@@ -42,6 +44,8 @@ export interface DatosUsuario {
   rolId: string | null;
   moduloLegajos: boolean;
   moduloArchivo: boolean;
+  archivoVerTodo: boolean;
+  archivoGestionarTodo: boolean;
   trabajadorId: string | null;
   areasArchivo: number[];
 }
