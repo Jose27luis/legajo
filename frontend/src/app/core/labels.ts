@@ -15,6 +15,7 @@ import type {
   Movimiento,
   MovimientoLaboral,
   NivelAcceso,
+  RolArchivo,
   SituacionCelda,
   TipoArea,
   TipoPersonal,
@@ -408,6 +409,14 @@ export const TEXTO_CLASE_ARCHIVO: Record<ClaseArchivo, string> = {
   NORMAL: 'Normal',
   REQUERIMIENTO: 'De requerimiento',
 };
+
+export const TEXTO_ROL_ARCHIVO: Record<RolArchivo, string> = {
+  TRABAJADOR: 'Trabajador',
+  JEFE_AREA: 'Jefe de área',
+  GESTOR: 'Gestor',
+};
+
+export const ROLES_ARCHIVO: readonly RolArchivo[] = ['TRABAJADOR', 'JEFE_AREA', 'GESTOR'];
 
 export const TEXTO_TIPO_RESOLUCION: Record<TipoResolucion, string> = {
   RAR: 'R.A.R.',
