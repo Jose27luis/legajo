@@ -48,6 +48,16 @@ export class UpdateUserDto {
   @IsBoolean()
   moduloArchivo: boolean = false;
 
+  @ApiPropertyOptional({ default: false, description: 'Ver el archivo de todo el personal' })
+  @IsOptional()
+  @IsBoolean()
+  archivoVerTodo: boolean = false;
+
+  @ApiPropertyOptional({ default: false, description: 'Registrar y corregir en todos los archivos' })
+  @IsOptional()
+  @IsBoolean()
+  archivoGestionarTodo: boolean = false;
+
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'Trabajador dueño del archivo documental' })
   @ValidateIf((datos: UpdateUserDto) => datos.moduloArchivo)
   @IsUUID('4', { message: 'Elige el trabajador del padrón' })
