@@ -22,6 +22,19 @@ const FILTROS: readonly FiltroEstado[] = ['activas', 'inactivas', 'todas'];
 
 const OPCIONES_TIPO: readonly OpcionBuscable[] = TIPOS_AREA.map((tipo) => ({ valor: tipo, etiqueta: TEXTO_TIPO_AREA[tipo] }));
 
+const OPCIONES_FILTRO_TIPO: readonly OpcionBuscable[] = [{ valor: null, etiqueta: 'Todos' }, ...OPCIONES_TIPO];
+
+const ORDEN_TIPO: Record<TipoArea, number> = { DIRECCION: 0, OFICINA: 1, AREA: 2, DEPENDENCIA: 3, MICRORED: 4, EESS: 5 };
+
+const TIPOS_CON_AREAS: readonly TipoArea[] = ['DIRECCION', 'OFICINA', 'DEPENDENCIA'];
+
+interface FilaArea {
+  area: Area;
+  nivel: number;
+  hijas: number;
+  abierta: boolean;
+}
+
 @Component({
   selector: 'app-areas',
   imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent],
@@ -47,6 +60,9 @@ export class AreasComponent implements OnInit {
   protected readonly estado = signal<FiltroEstado>('activas');
   protected readonly opcionesEstado = OPCIONES_ESTADO;
   protected readonly opcionesTipo = OPCIONES_TIPO;
+  protected readonly opcionesFiltroTipo = OPCIONES_FILTRO_TIPO;
+  protected readonly tipo = signal<TipoArea | null>(null);
+  protected readonly abiertas = signal<ReadonlySet<number>>(new Set());
   protected readonly textoTipo = TEXTO_TIPO_AREA;
 
   protected readonly resumen = computed(() => {
@@ -61,13 +77,47 @@ export class AreasComponent implements OnInit {
   protected readonly visibles = computed(() => {
     const termino = normalizarTexto(this.busqueda());
     const estado = this.estado();
+    const tipo = this.tipo();
     return this.areas()
       .filter((area) => estado === 'todas' || area.activo === (estado === 'activas'))
+      .filter((area) => tipo === null || area.tipo === tipo)
       .filter(
         (area) =>
           termino === '' || normalizarTexto(`${area.nombre} ${area.padreNombre ?? ''} ${TEXTO_TIPO_AREA[area.tipo]}`).includes(termino),
       )
       .sort((a, b) => (a.padreNombre ?? '').localeCompare(b.padreNombre ?? '') || a.nombre.localeCompare(b.nombre));
+  });
+
+  protected readonly enArbol = computed(() => this.busqueda().trim() === '' && this.tipo() === null);
+
+  protected readonly filas = computed<FilaArea[]>(() => {
+    const visibles = this.visibles();
+    if (!this.enArbol()) {
+      return visibles.map((area) => ({ area, nivel: 0, hijas: 0, abierta: false }));
+    }
+    const ids = new Set(visibles.map((area) => area.id));
+    const hijas = new Map<number, Area[]>();
+    const raices: Area[] = [];
+    for (const area of visibles) {
+      if (area.padreId === null || !ids.has(area.padreId)) {
+        raices.push(area);
+      } else {
+        hijas.set(area.padreId, [...(hijas.get(area.padreId) ?? []), area]);
+      }
+    }
+    const abiertas = this.abiertas();
+    const filas: FilaArea[] = [];
+    const ordenar = (lista: Area[]): Area[] => [...lista].sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.nombre.localeCompare(b.nombre));
+    const recorrer = (area: Area, nivel: number): void => {
+      const propias = hijas.get(area.id) ?? [];
+      const abierta = abiertas.has(area.id);
+      filas.push({ area, nivel, hijas: propias.length, abierta });
+      if (abierta) {
+        ordenar(propias).forEach((hija) => recorrer(hija, nivel + 1));
+      }
+    };
+    ordenar(raices).forEach((raiz) => recorrer(raiz, 0));
+    return filas;
   });
 
   protected readonly opcionesPadre = computed<OpcionBuscable[]>(() => {
@@ -96,7 +146,9 @@ export class AreasComponent implements OnInit {
     this.cargando.set(true);
     this.errorCarga.set(null);
     try {
-      this.areas.set(await this.servicio.areas());
+      const areas = await this.servicio.areas();
+      this.areas.set(areas);
+      this.abiertas.set(new Set(areas.filter((area) => area.padreId === null).map((area) => area.id)));
     } catch (error: unknown) {
       this.errorCarga.set(mensajeDeError(error));
     } finally {
@@ -114,10 +166,36 @@ export class AreasComponent implements OnInit {
     this.estado.set(FILTROS.find((filtro) => filtro === valor) ?? 'activas');
   }
 
+  protected filtrarTipo(valor: ValorOpcion): void {
+    this.tipo.set(TIPOS_AREA.find((tipo) => tipo === valor) ?? null);
+  }
+
+  protected alternarRama(id: number): void {
+    this.abiertas.update((actuales) => {
+      const nuevas = new Set(actuales);
+      if (!nuevas.delete(id)) {
+        nuevas.add(id);
+      }
+      return nuevas;
+    });
+  }
+
+  protected admiteAreas(area: Area): boolean {
+    return area.activo && TIPOS_CON_AREAS.includes(area.tipo);
+  }
+
   protected nuevo(): void {
     this.editando.set(null);
     this.errorFormulario.set(null);
-    this.formulario.reset({ nombre: '', padreId: null, tipo: 'DEPENDENCIA' });
+    this.formulario.reset({ nombre: '', padreId: null, tipo: 'OFICINA' });
+    this.dialogoAbierto.set(true);
+  }
+
+  protected nuevaAreaEn(padre: Area): void {
+    this.editando.set(null);
+    this.errorFormulario.set(null);
+    this.formulario.reset({ nombre: '', padreId: padre.id, tipo: 'AREA' });
+    this.abiertas.update((actuales) => new Set(actuales).add(padre.id));
     this.dialogoAbierto.set(true);
   }
 
