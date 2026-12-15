@@ -18,7 +18,7 @@ import { RateLimitService } from './rate-limit.service';
 import type { LoginDto } from './dto/login.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { SessionUserDto } from './dto/session-user.dto';
-import { areasConDependientes } from '../archive/archive-scope';
+import { PERMISO_ARCHIVO_GESTIONAR, PERMISO_ARCHIVO_VER, areasConDependientes } from '../archive/archive-scope';
 
 const MAXIMO_INTENTOS_FALLIDOS = 5;
 const MINUTOS_DE_BLOQUEO = 15;
@@ -237,10 +237,14 @@ export class AuthService implements OnModuleInit {
   }
 
   private permisosDe(usuario: UsuarioConPermisos): string[] {
-    if (!usuario.moduloLegajos) {
-      return [];
+    const permisos = new Set(usuario.moduloLegajos ? usuario.rol.permisos.map((permiso) => permiso.permisoCodigo) : []);
+    if (usuario.archivoVerTodo || usuario.archivoGestionarTodo) {
+      permisos.add(PERMISO_ARCHIVO_VER);
     }
-    return usuario.rol.permisos.map((permiso) => permiso.permisoCodigo).sort();
+    if (usuario.archivoGestionarTodo) {
+      permisos.add(PERMISO_ARCHIVO_GESTIONAR);
+    }
+    return [...permisos].sort();
   }
 
   private aUsuarioSesion(usuario: UsuarioConPermisos, permisos: string[]): SessionUserDto {
