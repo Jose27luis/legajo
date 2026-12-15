@@ -12,7 +12,6 @@ import type {
   Requisito,
   Seccion,
   TipoDocumento,
-  TrabajadorAreaInterna,
 } from '../core/models';
 
 const BASE = '/api/catalogs';
@@ -69,14 +68,6 @@ export class CatalogsService {
 
   editarArea(id: number, datos: DatosArea): Promise<Area> {
     return firstValueFrom(this.http.patch<Area>(`${BASE}/areas/${id}`, datos));
-  }
-
-  trabajadoresDeArea(id: number): Promise<TrabajadorAreaInterna[]> {
-    return firstValueFrom(this.http.get<TrabajadorAreaInterna[]>(`${BASE}/areas/${id}/workers`));
-  }
-
-  asignarTrabajadores(id: number, trabajadorIds: string[]): Promise<TrabajadorAreaInterna[]> {
-    return firstValueFrom(this.http.put<TrabajadorAreaInterna[]>(`${BASE}/areas/${id}/workers`, { trabajadorIds }));
   }
 
   eliminarArea(id: number): Promise<void> {
