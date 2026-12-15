@@ -87,6 +87,10 @@ h1 {
   margin-left: auto;
 }
 
+.filtro {
+  flex: 0 0 170px;
+}
+
 .nombre {
   font-weight: 600;
 }
