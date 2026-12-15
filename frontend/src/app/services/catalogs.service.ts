@@ -12,9 +12,12 @@ import type {
   Requisito,
   Seccion,
   TipoDocumento,
+  TrabajadorAreaInterna,
 } from '../core/models';
 
 const BASE = '/api/catalogs';
+
+type DatosArea = Omit<Area, 'id' | 'padreNombre' | 'trabajadoresInternos'>;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogsService {
@@ -60,12 +63,20 @@ export class CatalogsService {
     return firstValueFrom(this.http.get<Area[]>(`${BASE}/areas`));
   }
 
-  crearArea(datos: Omit<Area, 'id' | 'padreNombre'>): Promise<Area> {
+  crearArea(datos: DatosArea): Promise<Area> {
     return firstValueFrom(this.http.post<Area>(`${BASE}/areas`, datos));
   }
 
-  editarArea(id: number, datos: Omit<Area, 'id' | 'padreNombre'>): Promise<Area> {
+  editarArea(id: number, datos: DatosArea): Promise<Area> {
     return firstValueFrom(this.http.patch<Area>(`${BASE}/areas/${id}`, datos));
+  }
+
+  trabajadoresDeArea(id: number): Promise<TrabajadorAreaInterna[]> {
+    return firstValueFrom(this.http.get<TrabajadorAreaInterna[]>(`${BASE}/areas/${id}/workers`));
+  }
+
+  asignarTrabajadores(id: number, trabajadorIds: string[]): Promise<TrabajadorAreaInterna[]> {
+    return firstValueFrom(this.http.put<TrabajadorAreaInterna[]>(`${BASE}/areas/${id}/workers`, { trabajadorIds }));
   }
 
   eliminarArea(id: number): Promise<void> {
