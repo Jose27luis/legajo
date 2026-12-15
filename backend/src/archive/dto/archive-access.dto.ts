@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsPositive, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { MAXIMO_AREAS_ARCHIVO, ROLES_ARCHIVO, type RolArchivoValor } from '../../users/dto/create-user.dto';
 
 const normalizar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
@@ -45,15 +45,22 @@ export class CreateArchiveAccountDto extends ArchiveAccessInputDto {
   correo: string;
 }
 
-export class InternalAreaInputDto {
+export class InternalAreaUpdateDto {
   @ApiProperty({ minLength: 2, maxLength: 140 })
   @Transform(recortar)
   @IsString({ message: 'Ingresa el nombre del área' })
   @Length(2, 140, { message: 'El nombre debe tener entre 2 y 140 caracteres' })
   nombre: string;
 
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'Trabajador responsable, solo informativo' })
+  @IsOptional()
+  @IsUUID('4', { message: 'Elige un responsable del padrón' })
+  responsableId: string | null = null;
+}
+
+export class InternalAreaInputDto extends InternalAreaUpdateDto {
   @ApiProperty({ description: 'Oficina o dirección a la que pertenece' })
-  @IsInt()
-  @IsPositive()
+  @IsInt({ message: 'Elige la oficina' })
+  @IsPositive({ message: 'Elige la oficina' })
   padreId: number;
 }
