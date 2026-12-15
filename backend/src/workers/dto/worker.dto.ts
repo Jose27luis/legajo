@@ -201,6 +201,9 @@ export class WorkerDetailDto extends WorkerListItemDto {
   @ApiProperty({ format: 'date-time' })
   creadoEn: string;
 
+  @ApiProperty({ type: () => CatalogRefDto, nullable: true, description: 'Área interna dentro de la oficina de su vínculo actual' })
+  areaInterna: CatalogRefDto | null;
+
   @ApiProperty({ type: [LinkDto] })
   vinculos: LinkDto[];
 
