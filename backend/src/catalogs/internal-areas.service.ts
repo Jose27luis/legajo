@@ -97,6 +97,13 @@ export class InternalAreasService {
     });
   }
 
+  async exigirOficina(id: number): Promise<void> {
+    const oficina = await this.prisma.area.findUnique({ where: { id }, select: { tipo: true, activo: true } });
+    if (oficina === null || !oficina.activo || (oficina.tipo !== 'DIRECCION' && oficina.tipo !== 'OFICINA')) {
+      throw new BadRequestException('Las áreas internas se crean dentro de una dirección u oficina activa');
+    }
+  }
+
   private async exigirAreaInterna(cliente: Cliente, areaId: number): Promise<number[]> {
     const area = await cliente.area.findUnique({ where: { id: areaId }, select: { padreId: true, activo: true } });
     if (area === null) {
