@@ -2,7 +2,7 @@
   <div>
     <p class="antetitulo">Administración</p>
     <h2>Áreas y dependencias</h2>
-    <p>Oficinas, unidades orgánicas y establecimientos de salud donde trabaja el personal. Cada una puede depender de otra.</p>
+    <p>Direcciones, oficinas con sus áreas y establecimientos de salud.</p>
   </div>
   <button type="button" class="boton principal" (click)="nuevo()" [disabled]="cargando()">Nueva área o dependencia</button>
 </header>
@@ -34,6 +34,10 @@
       <input id="areas-busqueda" type="search" autocomplete="off" [value]="busqueda()" (input)="buscar($event)" />
     </div>
     <div class="campo estado">
+      <label for="areas-tipo">Tipo</label>
+      <app-search-select idCampo="areas-tipo" [opciones]="opcionesFiltroTipo" [seleccion]="tipo()" (cambio)="filtrarTipo($event)" />
+    </div>
+    <div class="campo estado">
       <label for="areas-estado">Estado</label>
       <app-search-select idCampo="areas-estado" [opciones]="opcionesEstado" [seleccion]="estado()" (cambio)="filtrar($event)" />
     </div>
@@ -57,9 +61,29 @@
             <td colspan="5" class="celda-esqueleto"><app-skeleton [columnas]="5" texto="Cargando áreas" /></td>
           </tr>
         } @else {
-          @for (area of visibles(); track area.id) {
-            <tr [class.fila-inactiva]="!area.activo">
-              <td class="nombre">{{ area.nombre }}</td>
+          @for (fila of filas(); track fila.area.id) {
+            @let area = fila.area;
+            <tr [class.fila-inactiva]="!area.activo" [class.fila-raiz]="enArbol() && fila.nivel === 0">
+              <td>
+                <div class="rama" [style.padding-left.px]="fila.nivel * 22">
+                  @if (fila.hijas > 0) {
+                    <button
+                      type="button"
+                      class="desplegar"
+                      [class.abierta]="fila.abierta"
+                      [attr.aria-expanded]="fila.abierta"
+                      [attr.aria-label]="(fila.abierta ? 'Ocultar las áreas de ' : 'Ver las áreas de ') + area.nombre"
+                      (click)="alternarRama(area.id)"
+                    ></button>
+                  } @else if (enArbol()) {
+                    <span class="hueco" aria-hidden="true"></span>
+                  }
+                  <span class="nombre">{{ area.nombre }}</span>
+                  @if (fila.hijas > 0) {
+                    <span class="cantidad">{{ fila.hijas }}</span>
+                  }
+                </div>
+              </td>
               <td>{{ textoTipo[area.tipo] }}</td>
               <td>{{ area.padreNombre ?? 'Ninguna' }}</td>
               <td>
@@ -71,6 +95,9 @@
               </td>
               <td>
                 <div class="fila-acciones">
+                  @if (admiteAreas(area)) {
+                    <button type="button" class="boton chico" (click)="nuevaAreaEn(area)">Agregar área</button>
+                  }
                   <button type="button" class="boton chico" (click)="editar(area)">Editar</button>
                   <button type="button" class="boton chico" [class.peligro]="area.activo" (click)="alternarActivo(area)">
                     {{ area.activo ? 'Desactivar' : 'Activar' }}
@@ -102,9 +129,6 @@
   (cerrar)="cerrar()"
 >
   <form id="formulario-area" class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
-    <p class="explicacion">
-      Registra una oficina, unidad orgánica o establecimiento de salud. Si pertenece a otra, elígela en «Depende de»; si no, deja «Ninguna».
-    </p>
     <div class="campo">
       <label for="area-nombre">Nombre <span class="obligatorio" aria-hidden="true">*</span></label>
       <input id="area-nombre" formControlName="nombre" autocomplete="off" maxlength="140" [attr.aria-invalid]="nombreInvalido()" />
@@ -112,7 +136,6 @@
     <div class="campo">
       <label for="area-tipo">Tipo <span class="obligatorio" aria-hidden="true">*</span></label>
       <app-search-select idCampo="area-tipo" formControlName="tipo" [opciones]="opcionesTipo" />
-      <p class="ayuda">Una microred agrupa EESS y no es lugar de trabajo: no se elige como área de un contrato ni de un movimiento.</p>
     </div>
     <div class="campo">
       <label for="area-padre">Depende de</label>
