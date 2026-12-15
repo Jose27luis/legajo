@@ -1,0 +1,43 @@
+<app-dialog [abierto]="area() !== null" [titulo]="'Trabajadores de ' + (area()?.nombre ?? '')" (cerrar)="salir()">
+  @if (area(); as area) {
+    <p class="explicacion">Personal de {{ area.padreNombre }}. Marca a quienes trabajan en esta área.</p>
+    <div class="campo">
+      <label for="buscar-trabajador-area">Buscar</label>
+      <input id="buscar-trabajador-area" type="search" autocomplete="off" [value]="filtro()" (input)="buscar($event)" />
+    </div>
+    @if (cargando()) {
+      <app-skeleton forma="lista" [cantidad]="4" texto="Cargando trabajadores" />
+    } @else {
+      <ul class="personal">
+        @for (trabajador of visibles(); track trabajador.id) {
+          <li>
+            <label class="persona">
+              <input type="checkbox" [checked]="marcados().has(trabajador.id)" (change)="alternar(trabajador.id)" />
+              <span>
+                <strong>{{ trabajador.nombre }}</strong>
+                <small>
+                  {{ trabajador.numeroDoc }} · {{ trabajador.cargo ?? 'Sin cargo' }}
+                  @if (trabajador.areaInterna !== null && trabajador.areaInternaId !== area.id) {
+                    · Hoy en {{ trabajador.areaInterna }}
+                  }
+                </small>
+              </span>
+            </label>
+          </li>
+        } @empty {
+          <li class="vacio">No hay trabajadores activos en {{ area.padreNombre }}.</li>
+        }
+      </ul>
+      <p class="conteo">{{ marcados().size }} {{ marcados().size === 1 ? 'marcado' : 'marcados' }}</p>
+    }
+    @if (error(); as mensaje) {
+      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
+    }
+  }
+  <ng-container pie>
+    <button type="button" class="boton" (click)="salir()" [disabled]="guardando()">Cancelar</button>
+    <button type="button" class="boton principal" (click)="guardar()" [disabled]="guardando() || cargando()" [attr.aria-busy]="guardando()">
+      {{ guardando() ? 'Guardando' : 'Guardar' }}
+    </button>
+  </ng-container>
+</app-dialog>
