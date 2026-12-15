@@ -31,12 +31,12 @@ export function puedeGestionar(trabajadorId: string, sesion: SesionActiva): bool
   return sesion.permisos.includes(PERMISO_ARCHIVO_GESTIONAR) || esDueno(trabajadorId, sesion);
 }
 
-export function puedeVerArea(areaId: number | null, sesion: SesionActiva): boolean {
-  return sesion.moduloArchivo && areaId !== null && sesion.areasArchivo.includes(areaId);
+export function puedeVerArea(unidades: number[], sesion: SesionActiva): boolean {
+  return sesion.moduloArchivo && unidades.some((areaId) => sesion.areasArchivo.includes(areaId));
 }
 
-export function puedeVer(trabajadorId: string, areaId: number | null, sesion: SesionActiva): boolean {
-  return veTodo(sesion) || esDueno(trabajadorId, sesion) || puedeVerArea(areaId, sesion);
+export function puedeVer(trabajadorId: string, unidades: number[], sesion: SesionActiva): boolean {
+  return veTodo(sesion) || esDueno(trabajadorId, sesion) || puedeVerArea(unidades, sesion);
 }
 
 export function tieneAccesoAlArchivo(sesion: SesionActiva): boolean {
