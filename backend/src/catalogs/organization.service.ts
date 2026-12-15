@@ -3,6 +3,7 @@ import { Prisma, type Regimen } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
+import { nombreTrabajador } from '../common/names';
 import type { SesionActiva } from '../common/session';
 import { sinDuplicados } from '../common/unique-violation';
 import type { AreaDto, PositionDto, RegimeDto } from './dto/catalog.dto';
@@ -18,9 +19,13 @@ export function aRegimenDto(regimen: Regimen): RegimeDto {
   };
 }
 
-const incluirArea = { padre: true, _count: { select: { trabajadoresInternos: true } } } as const satisfies Prisma.AreaInclude;
+export const incluirArea = {
+  padre: true,
+  responsable: { select: { id: true, nombres: true, apellidoPaterno: true, apellidoMaterno: true, numeroDoc: true } },
+  _count: { select: { trabajadoresInternos: true } },
+} as const satisfies Prisma.AreaInclude;
 
-function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>): AreaDto {
+export function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>): AreaDto {
   return {
     id: area.id,
     nombre: area.nombre,
@@ -29,6 +34,10 @@ function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>):
     tipo: area.tipo,
     activo: area.activo,
     trabajadoresInternos: area._count.trabajadoresInternos,
+    responsable:
+      area.responsable === null
+        ? null
+        : { id: area.responsable.id, nombre: nombreTrabajador(area.responsable), numeroDoc: area.responsable.numeroDoc },
   };
 }
 
@@ -72,17 +81,25 @@ export class OrganizationService {
     return areas.map(aAreaDto);
   }
 
-  async crearArea(datos: AreaInputDto, actor: SesionActiva, cliente: DatosCliente): Promise<AreaDto> {
+  async crearArea(datos: AreaInputDto, actor: SesionActiva, cliente: DatosCliente, responsableId: string | null = null): Promise<AreaDto> {
     const padreId = datos.padreId ?? null;
     await this.validarPadre(null, padreId);
     const creada = await sinDuplicados(
       () =>
         this.prisma.$transaction(async (transaccion) => {
           const area = await transaccion.area.create({
-            data: { nombre: datos.nombre, padreId, tipo: datos.tipo, activo: datos.activo },
+            data: { nombre: datos.nombre, padreId, tipo: datos.tipo, activo: datos.activo, responsableId },
             include: incluirArea,
           });
-          await this.registrar('CATALOGO_CREAR', 'area', area.id, actor, cliente, { nombre: area.nombre, padreId, tipo: area.tipo }, transaccion);
+          await this.registrar(
+            'CATALOGO_CREAR',
+            'area',
+            area.id,
+            actor,
+            cliente,
+            { nombre: area.nombre, padreId, tipo: area.tipo, responsableId },
+            transaccion,
+          );
           return area;
         }),
       'Ya existe un área con ese nombre en la misma dependencia',
