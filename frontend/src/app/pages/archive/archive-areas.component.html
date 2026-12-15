@@ -35,6 +35,7 @@
                   </span>
                   <span class="cantidad">{{ area.trabajadoresInternos }} {{ area.trabajadoresInternos === 1 ? 'trabajador' : 'trabajadores' }}</span>
                   <span class="acciones">
+                    <button type="button" class="boton chico" (click)="ver(area)">Ver</button>
                     <button type="button" class="boton chico" (click)="conTrabajadores.set(area)">Trabajadores</button>
                     <button type="button" class="boton chico" (click)="editar(area)">Editar</button>
                   </span>
@@ -80,6 +81,50 @@
     <button type="submit" form="formulario-area-interna" class="boton principal" [disabled]="guardando()" [attr.aria-busy]="guardando()">
       {{ guardando() ? 'Guardando' : editando() === null ? 'Crear área' : 'Guardar cambios' }}
     </button>
+  </ng-container>
+</app-dialog>
+
+<app-dialog [abierto]="viendo() !== null" [titulo]="viendo()?.nombre ?? ''" (cerrar)="cerrarVer()">
+  @if (viendo(); as area) {
+    <p class="nota">
+      {{ area.padreNombre }} · Responsable: {{ area.responsable?.nombre ?? 'Sin responsable' }}
+    </p>
+    @if (cargandoAsignados()) {
+      <app-skeleton forma="lista" [cantidad]="4" texto="Cargando trabajadores" />
+    } @else {
+      <ul class="asignados">
+        @for (trabajador of asignados(); track trabajador.id) {
+          <li>
+            <span class="nombre">
+              <strong>{{ trabajador.nombre }}</strong>
+              <small>{{ trabajador.numeroDoc }} · {{ trabajador.cargo ?? 'Sin cargo' }}</small>
+            </span>
+            <button
+              type="button"
+              class="boton chico peligro"
+              (click)="quitarTrabajador(trabajador)"
+              [disabled]="quitandoId() !== null"
+              [attr.aria-busy]="quitandoId() === trabajador.id"
+              [attr.aria-label]="'Quitar a ' + trabajador.nombre + ' del área'"
+            >
+              {{ quitandoId() === trabajador.id ? 'Quitando' : 'Quitar' }}
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio">Esta área todavía no tiene trabajadores.</li>
+        }
+      </ul>
+      <p class="nota">{{ asignados().length }} {{ asignados().length === 1 ? 'trabajador' : 'trabajadores' }}</p>
+    }
+    @if (errorAsignados(); as mensaje) {
+      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
+    }
+  }
+  <ng-container pie>
+    <button type="button" class="boton" (click)="cerrarVer()" [disabled]="quitandoId() !== null">Cerrar</button>
+    @if (viendo(); as area) {
+      <button type="button" class="boton principal" (click)="editarTrabajadores(area)" [disabled]="quitandoId() !== null">Agregar trabajadores</button>
+    }
   </ng-container>
 </app-dialog>
 
