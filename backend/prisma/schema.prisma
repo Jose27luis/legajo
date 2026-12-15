@@ -114,6 +114,9 @@ enum TipoArea {
   DEPENDENCIA
   MICRORED
   EESS
+  DIRECCION
+  OFICINA
+  AREA
 }
 
 model Area {
