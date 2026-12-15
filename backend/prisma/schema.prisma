@@ -355,6 +355,8 @@ model Usuario {
   trabajadorId          String?               @unique @map("trabajador_id") @db.Uuid
   moduloLegajos         Boolean               @default(true) @map("modulo_legajos")
   moduloArchivo         Boolean               @default(false) @map("modulo_archivo")
+  archivoVerTodo        Boolean               @default(false) @map("archivo_ver_todo")
+  archivoGestionarTodo  Boolean               @default(false) @map("archivo_gestionar_todo")
   trabajador            Trabajador?           @relation("UsuarioTrabajador", fields: [trabajadorId], references: [id], onDelete: Restrict)
   areasArchivo          UsuarioAreaArchivo[]
   archivosCreados       ArchivoDocumento[]    @relation("ArchivoCreador")
