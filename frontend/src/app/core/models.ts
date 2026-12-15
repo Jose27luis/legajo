@@ -123,7 +123,7 @@ export interface Regimen {
   activo: boolean;
 }
 
-export type TipoArea = 'DEPENDENCIA' | 'MICRORED' | 'EESS';
+export type TipoArea = 'DIRECCION' | 'OFICINA' | 'AREA' | 'DEPENDENCIA' | 'MICRORED' | 'EESS';
 
 export interface Area {
   id: number;
@@ -1094,7 +1094,7 @@ export interface TrabajadorArchivo {
   cargo: string | null;
   area: string | null;
   direccion: string | null;
-  estado: string;
+  estado: EstadoTrabajador;
 }
 
 export interface ResumenTrabajadorArchivo extends TrabajadorArchivo {
