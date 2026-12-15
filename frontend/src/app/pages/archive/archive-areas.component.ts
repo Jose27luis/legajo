@@ -10,9 +10,9 @@ import { ToastService } from '../../core/toast.service';
 import { ArchiveService } from '../../services/archive.service';
 import { CatalogsService } from '../../services/catalogs.service';
 
-const TIPOS_OFICINA: readonly TipoArea[] = ['DIRECCION', 'OFICINA', 'DEPENDENCIA'];
+const TIPOS_OFICINA: readonly TipoArea[] = ['DIRECCION', 'OFICINA'];
 
-const ORDEN_TIPO: Record<TipoArea, number> = { DIRECCION: 0, OFICINA: 1, DEPENDENCIA: 2, AREA: 3, MICRORED: 4, EESS: 5 };
+const ORDEN_TIPO: Record<TipoArea, number> = { OFICINA: 0, DIRECCION: 1, DEPENDENCIA: 2, AREA: 3, MICRORED: 4, EESS: 5 };
 
 interface Oficina {
   oficina: Area;
