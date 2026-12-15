@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OrganizationService } from '../catalogs/organization.service';
@@ -10,7 +10,7 @@ import { Requiere, SesionActual } from '../common/decorators';
 import type { SesionActiva } from '../common/session';
 import { TemporaryPasswordDto, UserDto } from '../users/dto/user.dto';
 import { UsersService } from '../users/users.service';
-import { ArchiveAccessInputDto, CreateArchiveAccountDto, InternalAreaInputDto } from './dto/archive-access.dto';
+import { ArchiveAccessInputDto, CreateArchiveAccountDto, InternalAreaInputDto, InternalAreaUpdateDto } from './dto/archive-access.dto';
 
 const ID = new ParseUUIDPipe({ version: '4' });
 
@@ -71,7 +71,26 @@ export class ArchiveAccessController {
   @ApiResponse({ status: 201, type: AreaDto })
   async crearArea(@Body() datos: InternalAreaInputDto, @SesionActual() sesion: SesionActiva, @Req() solicitud: Request): Promise<AreaDto> {
     await this.areasInternas.exigirOficina(datos.padreId);
-    return this.organizacion.crearArea({ nombre: datos.nombre, padreId: datos.padreId, tipo: 'AREA', activo: true }, sesion, datosCliente(solicitud));
+    await this.areasInternas.exigirResponsable(datos.responsableId);
+    return this.organizacion.crearArea(
+      { nombre: datos.nombre, padreId: datos.padreId, tipo: 'AREA', activo: true },
+      sesion,
+      datosCliente(solicitud),
+      datos.responsableId,
+    );
+  }
+
+  @Requiere('archivo.gestionar')
+  @Patch('areas/:id')
+  @ApiOperation({ summary: 'Cambia el nombre o el responsable de un área interna' })
+  @ApiResponse({ status: 200, type: AreaDto })
+  async editarArea(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() datos: InternalAreaUpdateDto,
+    @SesionActual() sesion: SesionActiva,
+    @Req() solicitud: Request,
+  ): Promise<AreaDto> {
+    return this.areasInternas.editarAreaInterna(id, datos.nombre, datos.responsableId, sesion, datosCliente(solicitud));
   }
 
   @Requiere('archivo.gestionar')
