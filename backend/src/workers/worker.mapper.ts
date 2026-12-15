@@ -37,6 +37,7 @@ export const incluirDetalle = {
     orderBy: [{ fechaInicio: 'desc' }, { creadoEn: 'desc' }],
   },
   familiares: { orderBy: { creadoEn: 'asc' } },
+  areaInterna: { select: { id: true, nombre: true } },
   movimientos: {
     include: { areaOrigen: true, areaDestino: true, creadoPor: { select: { nombreCompleto: true } } },
     orderBy: [{ fecha: 'desc' }, { creadoEn: 'desc' }],
@@ -114,6 +115,7 @@ export function aDetalleDto(trabajador: TrabajadorDetalle): WorkerDetailDto {
     profesion: trabajador.profesion,
     condicionProfesion: trabajador.condicionProfesion,
     creadoEn: trabajador.creadoEn.toISOString(),
+    areaInterna: trabajador.areaInterna,
     vinculos: trabajador.vinculos.map(aVinculoDto),
     familiares: trabajador.familiares.map(aFamiliarDto),
     movimientos: trabajador.movimientos.map(aMovimientoDto),
