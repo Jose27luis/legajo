@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsInt,
   IsOptional,
   IsPositive,
@@ -16,6 +17,8 @@ import {
 } from 'class-validator';
 
 export const MAXIMO_AREAS_ARCHIVO = 50;
+export const ROLES_ARCHIVO = ['TRABAJADOR', 'JEFE_AREA', 'GESTOR'] as const;
+export type RolArchivoValor = (typeof ROLES_ARCHIVO)[number];
 
 const normalizar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
@@ -48,15 +51,10 @@ export class UpdateUserDto {
   @IsBoolean()
   moduloArchivo: boolean = false;
 
-  @ApiPropertyOptional({ default: false, description: 'Ver el archivo de todo el personal' })
-  @IsOptional()
-  @IsBoolean()
-  archivoVerTodo: boolean = false;
-
-  @ApiPropertyOptional({ default: false, description: 'Registrar y corregir en todos los archivos' })
-  @IsOptional()
-  @IsBoolean()
-  archivoGestionarTodo: boolean = false;
+  @ApiPropertyOptional({ enum: ROLES_ARCHIVO, nullable: true, description: 'Rol en el archivo documental' })
+  @ValidateIf((datos: UpdateUserDto) => datos.moduloArchivo)
+  @IsIn(ROLES_ARCHIVO, { message: 'Elige el rol en el archivo' })
+  rolArchivo: RolArchivoValor | null = null;
 
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'Trabajador dueño del archivo documental' })
   @ValidateIf((datos: UpdateUserDto) => datos.moduloArchivo)
