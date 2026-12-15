@@ -1,0 +1,171 @@
+<section class="tarjeta">
+  <div class="barra">
+    <div class="campo buscador">
+      <label for="buscar-acceso">Buscar cuenta</label>
+      <input id="buscar-acceso" type="search" autocomplete="off" placeholder="Nombre, usuario o documento" [value]="busqueda()" (input)="buscar($event)" />
+    </div>
+    <button type="button" class="boton principal" (click)="darAcceso()" [disabled]="cargando()">Dar acceso</button>
+  </div>
+
+  @if (errorCarga(); as mensaje) {
+    <div class="aviso error" role="alert">
+      {{ mensaje }}
+      <button type="button" class="boton chico" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (cargando()) {
+    <app-skeleton forma="lista" [cantidad]="4" texto="Cargando accesos" />
+  } @else {
+    <ul class="lista">
+      @for (cuenta of conAcceso(); track cuenta.id) {
+        <li class="fila">
+          <span class="persona">
+            <strong>{{ cuenta.nombreCompleto }}</strong>
+            <small>{{ cuenta.usuario }}@if (cuenta.trabajador !== null) { · {{ cuenta.trabajador.numeroDoc }} }</small>
+          </span>
+          <span class="rol">
+            @if (cuenta.rolArchivo !== null) {
+              <span class="pastilla" [class.azul]="cuenta.rolArchivo === 'GESTOR'" [class.violeta]="cuenta.rolArchivo === 'JEFE_AREA'" [class.gris]="cuenta.rolArchivo === 'TRABAJADOR'">
+                {{ textoRol[cuenta.rolArchivo] }}
+              </span>
+            }
+            @if (cuenta.moduloLegajos) {
+              <small>También usa legajos</small>
+            }
+          </span>
+          <span class="areas">
+            @if (cuenta.rolArchivo === 'JEFE_AREA') {
+              @for (area of cuenta.areasArchivo; track area.id) {
+                <span>{{ area.nombre }}</span>
+              }
+            } @else if (cuenta.rolArchivo === 'GESTOR') {
+              <span>Todo el personal</span>
+            } @else {
+              <span>Solo su archivo</span>
+            }
+          </span>
+          <span class="acciones">
+            @if (!esPropia(cuenta)) {
+              <button type="button" class="boton chico" (click)="editar(cuenta)">Editar</button>
+              @if (cuenta.moduloLegajos) {
+                <button type="button" class="boton chico peligro" (click)="pedirQuitar(cuenta)">Quitar acceso</button>
+              }
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="vacio">{{ busqueda().trim() === '' ? 'Ninguna cuenta tiene acceso al archivo documental.' : 'Ninguna cuenta coincide con la búsqueda.' }}</li>
+      }
+    </ul>
+  }
+</section>
+
+<app-dialog [abierto]="dialogoAbierto()" [titulo]="editando() === null ? 'Dar acceso al archivo' : 'Acceso de ' + editando()?.nombreCompleto" (cerrar)="cerrar()">
+  <form id="formulario-acceso" class="formulario" (submit)="$event.preventDefault(); guardar()" novalidate>
+    @if (editando() === null) {
+      <div class="campo">
+        <label for="acceso-cuenta">Cuenta</label>
+        <app-search-select
+          idCampo="acceso-cuenta"
+          [opciones]="opcionesCuenta()"
+          [seleccion]="cuentaElegida()"
+          sugerencia="Busca la cuenta o elige crear una nueva"
+          (cambio)="elegirCuenta($event)"
+        />
+      </div>
+    }
+    @if (cuentaElegida() === cuentaNueva) {
+      <div class="nueva" [formGroup]="nueva">
+        <div class="campo">
+          <label for="acceso-usuario">Usuario</label>
+          <input id="acceso-usuario" type="text" autocomplete="off" formControlName="usuario" />
+          <span class="ayuda">Minúsculas, números, punto o guion. Por ejemplo, el DNI.</span>
+        </div>
+        <div class="campo">
+          <label for="acceso-nombre">Nombre completo</label>
+          <input id="acceso-nombre" type="text" autocomplete="off" formControlName="nombreCompleto" />
+        </div>
+        <div class="campo">
+          <label for="acceso-correo">Correo</label>
+          <input id="acceso-correo" type="email" autocomplete="off" formControlName="correo" />
+        </div>
+      </div>
+    }
+    <div class="campo">
+      <label for="acceso-trabajador">Trabajador del padrón</label>
+      <app-worker-picker idCampo="acceso-trabajador" [elegido]="trabajador()" (elegidoChange)="elegirTrabajador($event)" />
+      <span class="ayuda">Dueño del archivo de esta cuenta.</span>
+    </div>
+    <div class="campo">
+      <label for="acceso-rol">Rol en el archivo</label>
+      <app-search-select idCampo="acceso-rol" [opciones]="opcionesRol" [seleccion]="rol()" (cambio)="elegirRol($event)" />
+      <span class="ayuda">{{ ayudaRol[rol()] }}</span>
+    </div>
+    @if (rol() === 'JEFE_AREA') {
+      <div class="campo">
+        <label for="acceso-areas">Áreas a su cargo</label>
+        <app-search-select idCampo="acceso-areas" [opciones]="opcionesArea()" [seleccion]="null" sugerencia="Agregar área, oficina o dirección" (cambio)="agregarArea($event)" />
+        <span class="ayuda">Ve los documentos del personal de cada área elegida y de las que dependen de ella.</span>
+        @if (listaAreas().length > 0) {
+          <ul class="unidades">
+            @for (area of listaAreas(); track area.id) {
+              <li>
+                <span>
+                  {{ area.nombre }}
+                  @if (area.padre !== null) {
+                    <small>{{ area.padre }}</small>
+                  }
+                </span>
+                <button type="button" class="boton chico" (click)="quitarArea(area.id)" [attr.aria-label]="'Quitar ' + area.nombre">Quitar</button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="nota">Elige al menos un área.</p>
+        }
+      </div>
+    }
+    @if (cuentaElegida() === cuentaNueva) {
+      <p class="nota">Se generará una contraseña temporal. Al ingresar, la persona deberá crear la suya.</p>
+    }
+    @if (errorFormulario(); as mensaje) {
+      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
+    }
+  </form>
+  <ng-container pie>
+    <button type="button" class="boton" (click)="cerrar()" [disabled]="guardando()">Cancelar</button>
+    <button type="submit" form="formulario-acceso" class="boton principal" [disabled]="guardando()" [attr.aria-busy]="guardando()">
+      {{ guardando() ? 'Guardando' : cuentaElegida() === cuentaNueva ? 'Crear cuenta' : 'Guardar acceso' }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-dialog [abierto]="porQuitar() !== null" [angosto]="true" titulo="Quitar acceso al archivo" (cerrar)="cerrarQuitar()">
+  @if (porQuitar(); as cuenta) {
+    <p class="texto-dialogo">
+      <strong>{{ cuenta.nombreCompleto }}</strong> dejará de entrar al archivo documental. Su acceso a legajos no cambia y los documentos de su archivo se conservan.
+    </p>
+  }
+  <ng-container pie>
+    <button type="button" class="boton" (click)="cerrarQuitar()" [disabled]="quitando()">Cancelar</button>
+    <button type="button" class="boton peligro lleno" (click)="quitar()" [disabled]="quitando()" [attr.aria-busy]="quitando()">
+      {{ quitando() ? 'Quitando' : 'Quitar acceso' }}
+    </button>
+  </ng-container>
+</app-dialog>
+
+<app-dialog [abierto]="claveGenerada() !== null" [angosto]="true" titulo="Contraseña temporal" (cerrar)="claveGenerada.set(null)">
+  @if (claveGenerada(); as generada) {
+    <p class="texto-dialogo">
+      Entrégasela a <strong>{{ generada.usuario.nombreCompleto }}</strong> para que ingrese como <strong>{{ generada.usuario.usuario }}</strong>. Al ingresar
+      deberá crear su propia contraseña.
+    </p>
+    <div class="clave">
+      <output aria-label="Contraseña temporal">{{ generada.claveTemporal }}</output>
+      <button type="button" class="boton chico" (click)="copiarClave()">{{ copiada() ? 'Copiada' : 'Copiar' }}</button>
+    </div>
+    <p class="nota">Esta contraseña no se volverá a mostrar.</p>
+  }
+  <ng-container pie>
+    <button type="button" class="boton principal" (click)="claveGenerada.set(null)">Listo</button>
+  </ng-container>
+</app-dialog>
