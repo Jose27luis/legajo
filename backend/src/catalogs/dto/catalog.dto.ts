@@ -5,7 +5,7 @@ export const APLICA_A = ['ACTIVO', 'CESADO', 'TODOS'] as const;
 export const TIPOS_CAMPO = ['texto', 'fecha', 'numero', 'seleccion', 'parrafo', 'regimen', 'area', 'cargo', 'contrato'] as const;
 export const ACCIONES_DOCUMENTO = ['NINGUNA', 'VINCULO', 'MOVIMIENTO', 'CESE'] as const;
 export type AccionDocumentoValor = (typeof ACCIONES_DOCUMENTO)[number];
-export const TIPOS_AREA = ['DEPENDENCIA', 'MICRORED', 'EESS'] as const;
+export const TIPOS_AREA = ['DIRECCION', 'OFICINA', 'AREA', 'DEPENDENCIA', 'MICRORED', 'EESS'] as const;
 export type TipoAreaValor = (typeof TIPOS_AREA)[number];
 
 export type TipoPersonalValor = (typeof TIPOS_PERSONAL)[number];
