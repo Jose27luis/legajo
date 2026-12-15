@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export const ACCESOS_ARCHIVO_TODO = ['LECTURA', 'GESTION'] as const;
+export type AccesoArchivoTodo = (typeof ACCESOS_ARCHIVO_TODO)[number];
+
 export class RoleSummaryDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -56,8 +59,14 @@ export class UserDto {
   @ApiProperty({ type: () => [ArchiveAreaDto] })
   areasArchivo: ArchiveAreaDto[];
 
-  @ApiProperty({ description: 'Su rol le da acceso al archivo documental de todo el personal' })
-  archivoCompleto: boolean;
+  @ApiProperty({ description: 'Interruptor: ver el archivo de todo el personal' })
+  archivoVerTodo: boolean;
+
+  @ApiProperty({ description: 'Interruptor: registrar y corregir en todos los archivos' })
+  archivoGestionarTodo: boolean;
+
+  @ApiProperty({ enum: ACCESOS_ARCHIVO_TODO, nullable: true, description: 'Acceso al archivo de todo el personal, por rol o por interruptor' })
+  archivoTodo: AccesoArchivoTodo | null;
 }
 
 export class LinkedWorkerDto {
