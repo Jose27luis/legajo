@@ -216,17 +216,17 @@
           <span id="ayuda-rol-archivo" class="ayuda">{{ ayudaRolArchivo[rolArchivo()] }}</span>
         </div>
       }
-      @if (moduloArchivo() && rolArchivo() === 'JEFE_AREA') {
+      @if (moduloArchivo() && rolArchivo() === 'OPERADOR') {
+        <label class="casilla">
+          <input type="checkbox" [checked]="puedeSubir()" (change)="alternarPuedeSubir($event)" />
+          <span>Puede subir documentos de los trabajadores de sus áreas</span>
+        </label>
+      }
+      @if (conAreas()) {
         <div class="campo">
-          <label for="usuario-areas">Áreas a su cargo</label>
-          <app-search-select
-            idCampo="usuario-areas"
-            [opciones]="opcionesArea()"
-            [seleccion]="null"
-            sugerencia="Agregar área, oficina o dirección"
-            (cambio)="agregarArea($event)"
-          />
-          <span class="ayuda">Cada unidad incluye a las que dependen de ella.</span>
+          <label for="usuario-areas">{{ etiquetaAreas[rolArchivo()] }}</label>
+          <app-search-select idCampo="usuario-areas" [opciones]="opcionesArea()" [seleccion]="null" (cambio)="agregarArea($event)" />
+          <span class="ayuda">Incluye las áreas que dependen de cada una. Se proponen las que tiene a su cargo como responsable.</span>
           @if (areasElegidas().length > 0) {
             <ul class="unidades">
               @for (area of areasElegidas(); track area.id) {
@@ -244,7 +244,7 @@
               }
             </ul>
           } @else {
-            <p class="nota">Elige al menos un área.</p>
+            <p class="nota">Elige al menos una.</p>
           }
         </div>
       }
