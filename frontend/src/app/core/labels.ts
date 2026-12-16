@@ -411,12 +411,45 @@ export const TEXTO_CLASE_ARCHIVO: Record<ClaseArchivo, string> = {
 };
 
 export const TEXTO_ROL_ARCHIVO: Record<RolArchivo, string> = {
+  ADMINISTRADOR: 'Administrador Documental',
+  RESPONSABLE_OFICINA: 'Responsable de Oficina',
+  RESPONSABLE_AREA: 'Responsable de Área',
+  OPERADOR: 'Operador Documental',
   TRABAJADOR: 'Trabajador',
-  JEFE_AREA: 'Jefe de área',
-  GESTOR: 'Gestor',
+  CONSULTOR: 'Consultor Documental',
 };
 
-export const ROLES_ARCHIVO: readonly RolArchivo[] = ['TRABAJADOR', 'JEFE_AREA', 'GESTOR'];
+export const AYUDA_ROL_ARCHIVO: Record<RolArchivo, string> = {
+  ADMINISTRADOR: 'Ve todo el archivo documental y administra accesos y áreas. Sube solo en su propio archivo.',
+  RESPONSABLE_OFICINA: 'Ve los documentos de sus oficinas y de todas sus áreas. Sube solo en su propio archivo.',
+  RESPONSABLE_AREA: 'Ve los documentos de los trabajadores de sus áreas. Sube solo en su propio archivo.',
+  OPERADOR: 'Ve los documentos de sus áreas. Si está autorizado, sube documentos de los trabajadores de esas áreas.',
+  TRABAJADOR: 'Sube en su propio archivo y ve los documentos de los compañeros de su unidad que no sean reservados.',
+  CONSULTOR: 'Solo consulta los documentos de las áreas autorizadas. No sube.',
+};
+
+export const ROLES_ARCHIVO: readonly RolArchivo[] = ['ADMINISTRADOR', 'RESPONSABLE_OFICINA', 'RESPONSABLE_AREA', 'OPERADOR', 'TRABAJADOR', 'CONSULTOR'];
+
+export const ROLES_ARCHIVO_CON_AREAS: readonly RolArchivo[] = ['RESPONSABLE_OFICINA', 'RESPONSABLE_AREA', 'OPERADOR', 'CONSULTOR'];
+
+export const ETIQUETA_AREAS_ROL: Record<RolArchivo, string> = {
+  ADMINISTRADOR: '',
+  RESPONSABLE_OFICINA: 'Oficinas a su cargo',
+  RESPONSABLE_AREA: 'Áreas a su cargo',
+  OPERADOR: 'Áreas asignadas',
+  TRABAJADOR: '',
+  CONSULTOR: 'Áreas autorizadas',
+};
+
+export function areaAdmitidaPorRol(rol: RolArchivo, tipo: TipoArea): boolean {
+  if (rol === 'RESPONSABLE_OFICINA') {
+    return tipo === 'DIRECCION' || tipo === 'OFICINA';
+  }
+  if (rol === 'RESPONSABLE_AREA') {
+    return tipo === 'AREA';
+  }
+  return true;
+}
 
 export const TEXTO_TIPO_RESOLUCION: Record<TipoResolucion, string> = {
   RAR: 'R.A.R.',
