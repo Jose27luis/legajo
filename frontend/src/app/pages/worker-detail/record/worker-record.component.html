@@ -74,7 +74,7 @@
             <dt>Área o dependencia</dt>
             <dd>{{ vinculo.area.nombre }}</dd>
           </div>
-          @let internas = opcionesAreaInterna(vinculo.area.id);
+          @let internas = opcionesAreaInterna();
           @if (internas.length > 1 || trabajador.areaInterna !== null) {
             <div>
               <dt>Área interna</dt>
