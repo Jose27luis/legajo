@@ -10,7 +10,7 @@
     <header class="tarjeta cabecera">
       <div class="fila-titulo">
         <div>
-          <p class="antetitulo">{{ actual.propio ? 'Mi archivo' : gestiona() ? 'Archivo documental' : 'Consulta en solo lectura' }}</p>
+          <p class="antetitulo">{{ actual.propio ? 'Mi archivo' : sube() ? 'Archivo documental' : 'Consulta en solo lectura' }}</p>
           <h1>Archivo Documental del Trabajador</h1>
           <p class="nombre">{{ actual.trabajador.nombre }} · {{ actual.trabajador.numeroDoc }}</p>
         </div>
@@ -41,7 +41,7 @@
         <div class="barra">
           <h2>{{ textoCategoria[elegida] }}</h2>
           <div class="acciones">
-            @if (gestiona()) {
+            @if (sube()) {
               <button type="button" class="boton principal" (click)="registrar()">Registrar documento</button>
             }
             <button type="button" class="boton" (click)="volverACategorias()">Volver</button>
@@ -103,6 +103,9 @@
                   @if (documento.estado !== 'DISPONIBLE') {
                     <span class="pastilla" [class]="claseEstado[documento.estado]">{{ textoEstado[documento.estado] }}</span>
                   }
+                  @if (documento.reservado) {
+                    <span class="pastilla gris">Reservado</span>
+                  }
                 </div>
                 <p class="meta">
                   {{ fechaCorta(documento.fechaEmision) }} · {{ textoProcedencia[documento.procedencia] }}
@@ -159,7 +162,7 @@
                   @if (documento.seguimiento !== null) {
                     <button type="button" class="boton chico principal" (click)="enSeguimiento.set(documento)">Ver seguimiento</button>
                   }
-                  @if (gestiona() && documento.estado !== 'ANULADO') {
+                  @if (documento.puedeModificar) {
                     <button type="button" class="boton chico" (click)="corregir(documento)" [disabled]="documento.estado === 'PROCESANDO'">
                       Corregir
                     </button>
@@ -215,7 +218,7 @@
       <section class="secciones-archivo">
         <div class="barra">
           <h2>Secciones documentales</h2>
-          @if (gestiona()) {
+          @if (sube()) {
             <button type="button" class="boton principal" (click)="registrar()">Registrar documento</button>
           }
         </div>
@@ -231,8 +234,8 @@
             </li>
           }
         </ul>
-        @if (!gestiona()) {
-          <p class="nota">Consulta en solo lectura: solo el dueño del archivo o el personal autorizado registra y corrige documentos.</p>
+        @if (!sube()) {
+          <p class="nota">Consulta en solo lectura. Cada documento lo corrige o anula solo quien lo subió.</p>
         }
       </section>
     }
@@ -253,7 +256,7 @@
 
 <app-archive-tracking-dialog
   [documento]="enSeguimiento()"
-  [editable]="gestiona() && enSeguimiento()?.estado !== 'ANULADO'"
+  [editable]="enSeguimiento()?.puedeModificar ?? false"
   [areas]="areas()"
   (cerrar)="enSeguimiento.set(null)"
   (guardado)="alGuardarSeguimiento($event)"
