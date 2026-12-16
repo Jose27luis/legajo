@@ -6,7 +6,7 @@ import { SkeletonComponent } from '../../components/skeleton/skeleton.component'
 import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
-import { ROLES_ARCHIVO, TEXTO_ROL_ARCHIVO } from '../../core/labels';
+import { AYUDA_ROL_ARCHIVO, ETIQUETA_AREAS_ROL, ROLES_ARCHIVO, ROLES_ARCHIVO_CON_AREAS, TEXTO_ROL_ARCHIVO, areaAdmitidaPorRol } from '../../core/labels';
 import type { AccesoArchivo, Area, ClaveTemporal, RolArchivo, TrabajadorLote, Usuario } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
@@ -17,12 +17,6 @@ import { WorkersService } from '../../services/workers.service';
 const CUENTA_NUEVA = 'nueva';
 
 const OPCIONES_ROL: readonly OpcionBuscable[] = ROLES_ARCHIVO.map((rol) => ({ valor: rol, etiqueta: TEXTO_ROL_ARCHIVO[rol] }));
-
-const AYUDA_ROL: Record<RolArchivo, string> = {
-  TRABAJADOR: 'Solo su propio archivo.',
-  JEFE_AREA: 'Su archivo y, en solo lectura, el del personal de las áreas a su cargo.',
-  GESTOR: 'Ve, registra y corrige en el archivo de todo el personal.',
-};
 
 @Component({
   selector: 'app-archive-access',
@@ -45,7 +39,8 @@ export class ArchiveAccessComponent implements OnInit {
   protected readonly busqueda = signal('');
   protected readonly textoRol = TEXTO_ROL_ARCHIVO;
   protected readonly opcionesRol = OPCIONES_ROL;
-  protected readonly ayudaRol = AYUDA_ROL;
+  protected readonly ayudaRol = AYUDA_ROL_ARCHIVO;
+  protected readonly etiquetaAreas = ETIQUETA_AREAS_ROL;
   protected readonly cuentaNueva = CUENTA_NUEVA;
 
   protected readonly conAcceso = computed(() => {
@@ -64,6 +59,8 @@ export class ArchiveAccessComponent implements OnInit {
   protected readonly rol = signal<RolArchivo>('TRABAJADOR');
   protected readonly trabajador = signal<TrabajadorLote | null>(null);
   protected readonly areasElegidas = signal<number[]>([]);
+  protected readonly puedeSubir = signal(false);
+  protected readonly conAreas = computed(() => ROLES_ARCHIVO_CON_AREAS.includes(this.rol()));
   protected readonly guardando = signal(false);
   protected readonly errorFormulario = signal<string | null>(null);
   protected readonly nueva = new FormGroup({
@@ -85,8 +82,9 @@ export class ArchiveAccessComponent implements OnInit {
 
   protected readonly opcionesArea = computed<OpcionBuscable[]>(() => {
     const elegidas = new Set(this.areasElegidas());
+    const rol = this.rol();
     return this.areas()
-      .filter((area) => area.activo && !elegidas.has(area.id))
+      .filter((area) => area.activo && !elegidas.has(area.id) && areaAdmitidaPorRol(rol, area.tipo))
       .map((area) => ({ valor: area.id, etiqueta: area.nombre, detalle: area.padreNombre }));
   });
 
@@ -157,7 +155,20 @@ export class ArchiveAccessComponent implements OnInit {
   }
 
   protected elegirRol(valor: ValorOpcion): void {
-    this.rol.set(ROLES_ARCHIVO.find((rol) => rol === valor) ?? 'TRABAJADOR');
+    const rol = ROLES_ARCHIVO.find((opcion) => opcion === valor) ?? 'TRABAJADOR';
+    this.rol.set(rol);
+    if (rol !== 'OPERADOR') {
+      this.puedeSubir.set(false);
+    }
+    const tipos = new Map(this.areas().map((area) => [area.id, area.tipo]));
+    this.areasElegidas.update((lista) => lista.filter((id) => {
+      const tipo = tipos.get(id);
+      return tipo !== undefined && areaAdmitidaPorRol(rol, tipo);
+    }));
+    const trabajador = this.trabajador();
+    if (trabajador !== null && this.areasElegidas().length === 0) {
+      void this.proponerAreas(trabajador);
+    }
   }
 
   protected async elegirTrabajador(trabajador: TrabajadorLote | null): Promise<void> {
@@ -168,14 +179,32 @@ export class ArchiveAccessComponent implements OnInit {
     if (this.cuentaElegida() === CUENTA_NUEVA && this.nueva.controls.nombreCompleto.value.trim() === '') {
       this.nueva.controls.nombreCompleto.setValue(trabajador.nombre);
     }
-    if (this.areasElegidas().length > 0) {
+    if (this.areasElegidas().length === 0) {
+      await this.proponerAreas(trabajador);
+    }
+  }
+
+  private async proponerAreas(trabajador: TrabajadorLote): Promise<void> {
+    const rol = this.rol();
+    if (!ROLES_ARCHIVO_CON_AREAS.includes(rol)) {
+      return;
+    }
+    const aCargo = this.areas()
+      .filter((area) => area.activo && area.responsable?.id === trabajador.id && areaAdmitidaPorRol(rol, area.tipo))
+      .map((area) => area.id);
+    if (aCargo.length > 0) {
+      this.areasElegidas.set(aCargo);
       return;
     }
     try {
       const detalle = await this.trabajadores.obtener(trabajador.id);
       const vigente = detalle.vinculos.find((vinculo) => vinculo.actual);
-      const propuesta = detalle.areaInterna?.id ?? vigente?.area.id;
-      if (propuesta !== undefined && this.trabajador()?.id === trabajador.id && this.areasElegidas().length === 0) {
+      const tipos = new Map(this.areas().map((area) => [area.id, area.tipo]));
+      const propuesta = [detalle.areaInterna?.id, vigente?.area.id].find((id) => {
+        const tipo = id === undefined ? undefined : tipos.get(id);
+        return tipo !== undefined && areaAdmitidaPorRol(rol, tipo);
+      });
+      if (propuesta !== undefined && this.trabajador()?.id === trabajador.id && this.rol() === rol && this.areasElegidas().length === 0) {
         this.areasElegidas.set([propuesta]);
       }
     } catch {
@@ -215,12 +244,17 @@ export class ArchiveAccessComponent implements OnInit {
       this.errorFormulario.set('Elige el trabajador del padrón dueño del archivo.');
       return;
     }
-    const jefe = this.rol() === 'JEFE_AREA';
-    if (jefe && this.areasElegidas().length === 0) {
-      this.errorFormulario.set('El jefe de área necesita al menos un área a su cargo.');
+    const conAreas = this.conAreas();
+    if (conAreas && this.areasElegidas().length === 0) {
+      this.errorFormulario.set(`Elige al menos una opción en «${ETIQUETA_AREAS_ROL[this.rol()]}».`);
       return;
     }
-    const acceso: AccesoArchivo = { rolArchivo: this.rol(), trabajadorId: trabajador.id, areasArchivo: jefe ? this.areasElegidas() : [] };
+    const acceso: AccesoArchivo = {
+      rolArchivo: this.rol(),
+      trabajadorId: trabajador.id,
+      areasArchivo: conAreas ? this.areasElegidas() : [],
+      archivoPuedeSubir: this.rol() === 'OPERADOR' && this.puedeSubir(),
+    };
     this.guardando.set(true);
     this.errorFormulario.set(null);
     try {
@@ -287,13 +321,21 @@ export class ArchiveAccessComponent implements OnInit {
       cuenta.rolArchivo ?? 'TRABAJADOR',
       cuenta.trabajador === null ? null : { id: cuenta.trabajador.id, nombre: cuenta.trabajador.nombre, numeroDoc: cuenta.trabajador.numeroDoc },
       cuenta.areasArchivo.map((area) => area.id),
+      cuenta.archivoPuedeSubir,
     );
   }
 
-  private ponerAcceso(rol: RolArchivo, trabajador: TrabajadorLote | null, areas: number[]): void {
+  private ponerAcceso(rol: RolArchivo, trabajador: TrabajadorLote | null, areas: number[], puedeSubir = false): void {
     this.rol.set(rol);
     this.trabajador.set(trabajador);
     this.areasElegidas.set(areas);
+    this.puedeSubir.set(puedeSubir);
+  }
+
+  protected alternarPuedeSubir(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) {
+      this.puedeSubir.set(evento.target.checked);
+    }
   }
 
   private reemplazar(actualizado: Usuario): void {
