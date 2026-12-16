@@ -7,7 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { SessionService } from '../auth/session.service';
 import type { DatosCliente } from '../common/client';
 import type { SesionActiva } from '../common/session';
-import type { CreateUserDto, RolArchivoValor, UpdateUserDto } from './dto/create-user.dto';
+import { ROLES_ARCHIVO_CON_AREAS, type CreateUserDto, type RolArchivoValor, type UpdateUserDto } from './dto/create-user.dto';
 import type { RoleDto, TemporaryPasswordDto, UserDto } from './dto/user.dto';
 import { generarClaveTemporal } from './temporary-password';
 import { ROL_ADMINISTRADOR, ROL_TRABAJADOR } from '../common/roles';
@@ -26,6 +26,7 @@ export interface AccesoArchivo {
   rolArchivo: RolArchivoValor;
   trabajadorId: string;
   areasArchivo: number[];
+  archivoPuedeSubir: boolean;
 }
 
 interface ModulosResueltos {
@@ -33,9 +34,19 @@ interface ModulosResueltos {
   moduloLegajos: boolean;
   moduloArchivo: boolean;
   rolArchivo: RolArchivoValor | null;
+  archivoPuedeSubir: boolean;
   trabajadorId: string | null;
   areas: number[];
 }
+
+const TEXTO_ROL_ARCHIVO: Record<RolArchivoValor, string> = {
+  ADMINISTRADOR: 'El administrador documental',
+  RESPONSABLE_OFICINA: 'El responsable de oficina',
+  RESPONSABLE_AREA: 'El responsable de área',
+  OPERADOR: 'El operador documental',
+  TRABAJADOR: 'El trabajador',
+  CONSULTOR: 'El consultor documental',
+};
 
 @Injectable()
 export class UsersService {
@@ -75,6 +86,7 @@ export class UsersService {
             moduloLegajos: modulos.moduloLegajos,
             moduloArchivo: modulos.moduloArchivo,
             rolArchivo: modulos.rolArchivo,
+            archivoPuedeSubir: modulos.archivoPuedeSubir,
             trabajadorId: modulos.trabajadorId,
             areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
             claveHash,
@@ -109,6 +121,7 @@ export class UsersService {
       actual.moduloLegajos !== modulos.moduloLegajos ||
       actual.moduloArchivo !== modulos.moduloArchivo ||
       actual.rolArchivo !== modulos.rolArchivo ||
+      actual.archivoPuedeSubir !== modulos.archivoPuedeSubir ||
       actual.trabajadorId !== modulos.trabajadorId ||
       areasAntes.join(',') !== modulos.areas.join(',');
 
@@ -136,6 +149,7 @@ export class UsersService {
             moduloLegajos: modulos.moduloLegajos,
             moduloArchivo: modulos.moduloArchivo,
             rolArchivo: modulos.rolArchivo,
+            archivoPuedeSubir: modulos.archivoPuedeSubir,
             trabajadorId: modulos.trabajadorId,
             areasArchivo: { create: modulos.areas.map((areaId) => ({ areaId })) },
           },
@@ -171,7 +185,7 @@ export class UsersService {
     }
     const rol = datos.moduloLegajos && datos.rolId !== null ? await this.exigirRol(datos.rolId) : await this.rolTrabajador();
     if (!datos.moduloArchivo) {
-      return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: false, rolArchivo: null, trabajadorId: null, areas: [] };
+      return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: false, rolArchivo: null, archivoPuedeSubir: false, trabajadorId: null, areas: [] };
     }
     if (datos.rolArchivo === null) {
       throw new BadRequestException('Elige el rol en el archivo');
@@ -189,15 +203,30 @@ export class UsersService {
     if (trabajador.usuario !== null && trabajador.usuario.id !== usuarioId) {
       throw new ConflictException(`Ese trabajador ya tiene la cuenta «${trabajador.usuario.usuario}»`);
     }
-    const areas = datos.rolArchivo === 'JEFE_AREA' ? [...new Set(datos.areasArchivo)].sort((a, b) => a - b) : [];
-    if (datos.rolArchivo === 'JEFE_AREA' && areas.length === 0) {
-      throw new BadRequestException('El jefe de área necesita al menos un área a su cargo');
+    const conAreas = ROLES_ARCHIVO_CON_AREAS.includes(datos.rolArchivo);
+    const areas = conAreas ? [...new Set(datos.areasArchivo)].sort((a, b) => a - b) : [];
+    if (conAreas && areas.length === 0) {
+      throw new BadRequestException(`${TEXTO_ROL_ARCHIVO[datos.rolArchivo]} necesita al menos un área`);
     }
-    const encontradas = await this.prisma.area.count({ where: { id: { in: areas } } });
-    if (encontradas !== areas.length) {
-      throw new BadRequestException('Alguna de las unidades elegidas no existe');
+    const encontradas = await this.prisma.area.findMany({ where: { id: { in: areas } }, select: { tipo: true } });
+    if (encontradas.length !== areas.length) {
+      throw new BadRequestException('Alguna de las áreas elegidas no existe');
     }
-    return { rol, moduloLegajos: datos.moduloLegajos, moduloArchivo: true, rolArchivo: datos.rolArchivo, trabajadorId: trabajador.id, areas };
+    if (datos.rolArchivo === 'RESPONSABLE_OFICINA' && encontradas.some((area) => area.tipo !== 'DIRECCION' && area.tipo !== 'OFICINA')) {
+      throw new BadRequestException('El responsable de oficina solo recibe direcciones u oficinas');
+    }
+    if (datos.rolArchivo === 'RESPONSABLE_AREA' && encontradas.some((area) => area.tipo !== 'AREA')) {
+      throw new BadRequestException('El responsable de área solo recibe áreas internas');
+    }
+    return {
+      rol,
+      moduloLegajos: datos.moduloLegajos,
+      moduloArchivo: true,
+      rolArchivo: datos.rolArchivo,
+      archivoPuedeSubir: datos.rolArchivo === 'OPERADOR' && datos.archivoPuedeSubir,
+      trabajadorId: trabajador.id,
+      areas,
+    };
   }
 
   private async rolTrabajador(): Promise<{ id: string; nombre: string }> {
@@ -214,6 +243,7 @@ export class UsersService {
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
       rolArchivo: usuario.rolArchivo,
+      archivoPuedeSubir: usuario.archivoPuedeSubir,
       trabajador: usuario.trabajador?.numeroDoc ?? null,
       areasArchivo: usuario.areasArchivo.map((item) => item.areaId),
     };
@@ -309,7 +339,12 @@ export class UsersService {
     if (!actual.moduloLegajos) {
       throw new BadRequestException('Esta cuenta solo usa el archivo; desactívala en Usuarios');
     }
-    return this.editar(id, { ...this.datosActuales(actual), moduloArchivo: false, rolArchivo: null, trabajadorId: null, areasArchivo: [] }, actor, cliente);
+    return this.editar(
+      id,
+      { ...this.datosActuales(actual), moduloArchivo: false, rolArchivo: null, trabajadorId: null, areasArchivo: [], archivoPuedeSubir: false },
+      actor,
+      cliente,
+    );
   }
 
   async crearCuentaArchivo(
@@ -331,6 +366,7 @@ export class UsersService {
       rolArchivo: actual.rolArchivo,
       trabajadorId: actual.trabajadorId,
       areasArchivo: actual.areasArchivo.map((item) => item.areaId),
+      archivoPuedeSubir: actual.archivoPuedeSubir,
     };
   }
 
@@ -385,7 +421,8 @@ export class UsersService {
       nombreCompleto: usuario.nombreCompleto,
       correo: usuario.correo,
       rol: { id: usuario.rol.id, nombre: usuario.rol.nombre },
-      archivoCompleto: (usuario.moduloArchivo && usuario.rolArchivo === 'GESTOR') || (usuario.moduloLegajos && usuario.rol.permisos.length > 0),
+      archivoCompleto: (usuario.moduloArchivo && usuario.rolArchivo === 'ADMINISTRADOR') || (usuario.moduloLegajos && usuario.rol.permisos.length > 0),
+      archivoPuedeSubir: usuario.archivoPuedeSubir,
       activo: usuario.activo,
       bloqueadoHasta:
         usuario.bloqueadoHasta !== null && usuario.bloqueadoHasta > new Date() ? usuario.bloqueadoHasta.toISOString() : null,
