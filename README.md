@@ -410,22 +410,34 @@ Seguimiento de una resolución: cada área notificada se marca cuando recibe la 
 
 El PDF pasa por el mismo procesamiento que los del legajo: se revisa, se quita la contraseña de restricciones, se optimiza y se cuentan los folios. Un PDF que ya está en el archivo del mismo trabajador se rechaza. Corregir los datos no cambia el PDF; para cambiarlo se sube una nueva versión y la anterior se conserva. Los documentos no se borran: se anulan con motivo.
 
-Quién ve y quién registra:
+Roles del archivo, según la tabla de DIRESA:
 
-| Usuario | Ve | Registra, corrige, anula y da seguimiento |
-|---|---|---|
-| Rol en el archivo: Trabajador | Su propio archivo | Su propio archivo |
-| Rol en el archivo: Jefe de área | Su propio archivo y el del personal de las áreas a su cargo | Solo en su propio archivo |
-| Rol en el archivo: Gestor | El archivo de cualquier trabajador | En cualquier archivo |
-| Con `archivo.ver` en su rol de legajos | El archivo de cualquier trabajador | No |
-| Con `archivo.gestionar` en su rol de legajos | El archivo de cualquier trabajador | En cualquier archivo |
+| Rol | Ve | Sube documentos | Modifica documentos de otros |
+|---|---|---|---|
+| Administrador Documental | Todo el archivo documental | Solo en su propio archivo | No |
+| Responsable de Oficina | Su archivo y el de los trabajadores de sus oficinas y de todas las áreas de esas oficinas | Solo en su propio archivo | No |
+| Responsable de Área | Su archivo y el de los trabajadores de sus áreas | Solo en su propio archivo | No |
+| Operador Documental | Su archivo y el de los trabajadores de sus áreas | En su propio archivo y, si tiene «Puede subir documentos», en el de los trabajadores de sus áreas | No |
+| Trabajador | Su archivo y el de los compañeros de su unidad, sin los documentos reservados | Solo en su propio archivo | No |
+| Consultor Documental | El archivo de los trabajadores de las áreas autorizadas | No | No |
 
-Un área a cargo incluye a las que dependen de ella. Un trabajador pertenece al área de su vínculo actual y también a su área interna, si la tiene. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
+Lo que la tabla deja abierto se resolvió así:
 
-Quien tiene `archivo.gestionar` (el Administrador y los Gestores del archivo) ve dos pestañas más en la pantalla del archivo:
+- Un documento lo corrige, anula, cambia de PDF o le da seguimiento solo quien lo subió, aunque esté en el archivo de otro trabajador. Ni el Administrador Documental modifica lo que subió otra persona. El Consultor no modifica nada.
+- La unidad del Trabajador es su área interna. Si no tiene, es el área de su vínculo actual, sin las que dependen de ella.
+- Quien sube un documento puede marcarlo «Reservado». Un documento reservado no lo ven los compañeros de unidad; sí lo ven el dueño del archivo, quien lo subió y los demás roles que alcanzan a ese trabajador.
+- Al Consultor se le autorizan áreas, igual que a los responsables y al operador.
+- Los responsables se asignan en Accesos. Al elegir al trabajador, se proponen las áreas donde figura como responsable en la pestaña Áreas.
+- El Responsable de Oficina recibe direcciones u oficinas; el Responsable de Área, áreas internas. El Operador y el Consultor reciben cualquier unidad.
 
-- **Accesos**: las cuentas que entran al archivo, con su rol y sus áreas. «Dar acceso» elige una cuenta existente o crea una nueva para un trabajador del padrón, con contraseña temporal, y fija el trabajador dueño del archivo, el rol y, para el jefe de área, las áreas a su cargo. Dar o cambiar este acceso no toca los permisos de legajos de la cuenta. A una cuenta que también usa legajos se le puede quitar el archivo; una cuenta que solo usa el archivo se desactiva en Usuarios. Nadie cambia su propio acceso.
-- **Áreas**: cada dirección y oficina registrada con sus áreas internas, el responsable y cuántos trabajadores tiene cada una. «Nueva área» pide la oficina, el nombre del área y el responsable; «Agregar área» hace lo mismo con la oficina ya elegida. Las direcciones y oficinas no se crean aquí: son las del catálogo. El responsable es un trabajador activo del padrón y es solo un dato: no le da acceso al archivo, que se da en Accesos. «Editar» cambia el nombre o el responsable, y «Trabajadores» agrega a quien se busque en el padrón y quita a quien ya no esté en el área. «Ver» lista a los trabajadores asignados con su documento y cargo; desde ahí se quita a uno del área, y la lista y la cantidad se actualizan al momento. Lo que se desmarca en «Trabajadores» también deja de aparecer en «Ver». Así, un jefe con el Área de Legajos a su cargo ve solo el archivo de quienes están en esa área.
+En el rol de legajos, `archivo.ver` da la vista de todo el archivo, como el Administrador Documental, y `archivo.gestionar` añade las pestañas Accesos y Áreas. Ninguno de los dos permite subir ni modificar en el archivo de otro trabajador.
+
+Un área asignada incluye a las que dependen de ella. Para los responsables, el operador y el consultor, un trabajador pertenece al área de su vínculo actual y también a su área interna, si la tiene. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
+
+Quien tiene `archivo.gestionar` (el Administrador y los Administradores Documentales) ve dos pestañas más en la pantalla del archivo:
+
+- **Accesos**: las cuentas que entran al archivo, con su rol y sus áreas. «Dar acceso» elige una cuenta existente o crea una nueva para un trabajador del padrón, con contraseña temporal, y fija el trabajador dueño del archivo, el rol y, para los responsables, el operador y el consultor, sus áreas. Al operador se le marca además si puede subir documentos. Dar o cambiar este acceso no toca los permisos de legajos de la cuenta. A una cuenta que también usa legajos se le puede quitar el archivo; una cuenta que solo usa el archivo se desactiva en Usuarios. Nadie cambia su propio acceso.
+- **Áreas**: cada dirección y oficina registrada con sus áreas internas, el responsable y cuántos trabajadores tiene cada una. «Nueva área» pide la oficina, el nombre del área y el responsable; «Agregar área» hace lo mismo con la oficina ya elegida. Las direcciones y oficinas no se crean aquí: son las del catálogo. El responsable es un trabajador activo del padrón y es solo un dato: no le da acceso al archivo, que se da en Accesos. «Editar» cambia el nombre o el responsable, y «Trabajadores» agrega a quien se busque en el padrón y quita a quien ya no esté en el área. «Ver» lista a los trabajadores asignados con su documento y cargo; desde ahí se quita a uno del área, y la lista y la cantidad se actualizan al momento. Lo que se desmarca en «Trabajadores» también deja de aparecer en «Ver». Así, un Responsable de Área con el Área de Legajos a su cargo ve solo el archivo de quienes están en esa área.
 
 Las áreas son las mismas del catálogo general: lo que se crea aquí también aparece en la pantalla de áreas de legajos. El contrato y el legajo del trabajador no cambian.
 
@@ -486,7 +498,8 @@ erDiagram
         uuid rol_id FK
         bool modulo_legajos
         bool modulo_archivo
-        varchar rol_archivo "TRABAJADOR, JEFE_AREA o GESTOR"
+        varchar rol_archivo "ADMINISTRADOR, RESPONSABLE_OFICINA, RESPONSABLE_AREA, OPERADOR, TRABAJADOR o CONSULTOR"
+        bool archivo_puede_subir "solo para OPERADOR"
         uuid trabajador_id FK "UK, dueño del archivo documental"
         bool activo
         int intentos_fallidos
@@ -734,6 +747,7 @@ erDiagram
         timestamptz archivado_en
         timestamptz en_legajo_en
         varchar estado "PROCESANDO, DISPONIBLE, ERROR, ANULADO"
+        bool reservado "no lo ven los compañeros de unidad"
         varchar motivo_anulacion
         uuid archivo_actual_id FK
         uuid creado_por FK
@@ -775,6 +789,7 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
 | `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
 | `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_rol_archivo` | CHECK sobre `usuario` | El archivo documental exige trabajador y rol en el archivo, y toda cuenta tiene al menos un módulo |
+| `ck_usuario_puede_subir_operador` | CHECK sobre `usuario` | El permiso de subir documentos de otros solo existe para el Operador Documental |
 | `area_responsable_id_fkey`, `ix_area_responsable` | FK `ON DELETE SET NULL` e índice B-tree sobre `area.responsable_id` | Si se elimina el trabajador, el área queda sin responsable |
 | `tg_documento_archivo_inmutable` | Trigger `BEFORE UPDATE OR DELETE` | Las versiones de archivo no se modifican: se agrega una nueva. Solo se borran al eliminar el documento, dentro de la transacción que activa `legajos.eliminar_documento` |
 
@@ -1454,7 +1469,7 @@ Roles en Usuarios > Roles. La semilla crea estos tres y el rol de sistema «Trab
 Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla:
 
 - **Legajos de personal**: lo que permita su rol. Apagado, la cuenta no recibe ningún permiso de rol.
-- **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y su rol en el archivo: Trabajador (solo su archivo), Jefe de área (además ve, en solo lectura, el archivo del personal de las áreas a su cargo, que se eligen debajo y son al menos una) o Gestor (ve, registra y corrige en el archivo de todo el personal).
+- **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y su rol en el archivo: Administrador Documental, Responsable de Oficina, Responsable de Área, Operador Documental, Trabajador o Consultor Documental. Lo que ve y sube cada rol está en la tabla del archivo documental. Los responsables, el operador y el consultor llevan al menos un área, que se elige debajo; al operador se le marca si puede subir documentos de los trabajadores de sus áreas.
 
 Debe quedar al menos un módulo activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
 
