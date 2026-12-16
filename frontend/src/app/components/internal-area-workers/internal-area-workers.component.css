@@ -1,13 +1,7 @@
-.explicacion {
-  margin-bottom: 12px;
-  color: var(--tinta-media);
-  line-height: 1.55;
-}
-
 .personal {
   display: grid;
   max-height: 360px;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -21,19 +15,16 @@
 
 .persona {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
   padding: 9px 12px;
-  cursor: pointer;
-}
-
-.persona input {
-  margin-top: 3px;
 }
 
 .persona span {
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 
 .persona small {
