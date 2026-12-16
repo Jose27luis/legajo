@@ -26,11 +26,9 @@ export class InternalAreasService {
   ) {}
 
   async trabajadores(areaId: number): Promise<InternalAreaWorkerDto[]> {
-    const superiores = await this.exigirAreaInterna(this.prisma, areaId);
+    await this.exigirAreaInterna(this.prisma, areaId);
     const trabajadores = await this.prisma.trabajador.findMany({
-      where: {
-        OR: [{ estado: 'ACTIVO', vinculos: { some: { actual: true, areaId: { in: superiores } } } }, { areaInternaId: areaId }],
-      },
+      where: { areaInternaId: areaId },
       include: incluirTrabajador,
       orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
     });
@@ -40,15 +38,13 @@ export class InternalAreasService {
   async asignar(areaId: number, trabajadorIds: string[], actor: SesionActiva, cliente: DatosCliente): Promise<InternalAreaWorkerDto[]> {
     const elegidos = [...new Set(trabajadorIds)];
     await this.prisma.$transaction(async (transaccion) => {
-      const superiores = await this.exigirAreaInterna(transaccion, areaId);
+      await this.exigirAreaInterna(transaccion, areaId);
       const antes = await transaccion.trabajador.findMany({ where: { areaInternaId: areaId }, select: { id: true } });
       const yaAsignados = new Set(antes.map((trabajador) => trabajador.id));
       const nuevos = elegidos.filter((id) => !yaAsignados.has(id));
-      const validos = await transaccion.trabajador.count({
-        where: { id: { in: nuevos }, estado: 'ACTIVO', vinculos: { some: { actual: true, areaId: { in: superiores } } } },
-      });
-      if (validos !== nuevos.length) {
-        throw new BadRequestException('Solo se asignan trabajadores activos de la oficina o dirección a la que pertenece el área');
+      const existentes = await transaccion.trabajador.count({ where: { id: { in: nuevos } } });
+      if (existentes !== nuevos.length) {
+        throw new BadRequestException('Algún trabajador elegido no existe');
       }
       await transaccion.trabajador.updateMany({ where: { areaInternaId: areaId, id: { notIn: elegidos } }, data: { areaInternaId: null } });
       await transaccion.trabajador.updateMany({ where: { id: { in: nuevos } }, data: { areaInternaId: areaId } });
@@ -74,11 +70,7 @@ export class InternalAreasService {
         throw new NotFoundException('El trabajador no existe');
       }
       if (areaId !== null) {
-        const superiores = await this.exigirAreaInterna(transaccion, areaId);
-        const vinculo = trabajador.vinculos.at(0);
-        if (vinculo === undefined || !superiores.includes(vinculo.areaId)) {
-          throw new BadRequestException('El área interna debe pertenecer a la oficina o dirección de su vínculo actual');
-        }
+        await this.exigirAreaInterna(transaccion, areaId);
       }
       if (trabajador.areaInternaId === areaId) {
         return;
@@ -147,25 +139,17 @@ export class InternalAreasService {
     return aAreaDto(actualizada);
   }
 
-  private async exigirAreaInterna(cliente: Cliente, areaId: number): Promise<number[]> {
-    const area = await cliente.area.findUnique({ where: { id: areaId }, select: { padreId: true, activo: true } });
+  private async exigirAreaInterna(cliente: Cliente, areaId: number): Promise<void> {
+    const area = await cliente.area.findUnique({ where: { id: areaId }, select: { tipo: true, activo: true, padre: { select: { tipo: true } } } });
     if (area === null) {
       throw new NotFoundException('El área no existe');
     }
-    if (area.padreId === null) {
-      throw new BadRequestException('Solo un área que depende de una oficina o dirección agrupa trabajadores');
+    if (area.tipo !== 'AREA' || (area.padre?.tipo !== 'DIRECCION' && area.padre?.tipo !== 'OFICINA')) {
+      throw new BadRequestException('Solo un área interna de una dirección u oficina agrupa trabajadores');
     }
     if (!area.activo) {
       throw new BadRequestException('El área está inactiva');
     }
-    const filas = await cliente.$queryRaw<Array<{ id: number }>>`
-      WITH RECURSIVE superiores AS (
-        SELECT padre_id AS id FROM area WHERE id = ${areaId}
-        UNION
-        SELECT a.padre_id FROM area a JOIN superiores s ON a.id = s.id WHERE a.padre_id IS NOT NULL
-      )
-      SELECT id FROM superiores WHERE id IS NOT NULL`;
-    return filas.map((fila) => fila.id);
   }
 }
 
