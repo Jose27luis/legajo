@@ -23,7 +23,16 @@ import type {
   ArchiveWorkerDto,
   ArchiveWorkerSummaryDto,
 } from './dto/archive.dto';
-import { esDueno, puedeGestionar, puedeVer, tieneAccesoAlArchivo, veTodo } from './archive-scope';
+import {
+  esDueno,
+  puedeModificar,
+  puedeSubir,
+  puedeVer,
+  tieneAccesoAlArchivo,
+  veReservados,
+  veTodo,
+  type UbicacionTrabajador,
+} from './archive-scope';
 
 const LIMITE_TRABAJADORES = 100;
 
@@ -47,9 +56,14 @@ const incluirTrabajador = {
   areaInterna: { select: { nombre: true } },
 } as const satisfies Prisma.TrabajadorInclude;
 
-function unidadesDe(areaVinculo: number | null, areaInterna: number | null): number[] {
-  return [areaVinculo, areaInterna].filter((area) => area !== null);
+function ubicacionDe(trabajador: { areaInternaId: number | null; vinculos: Array<{ areaId: number }> }): UbicacionTrabajador {
+  return { areaVinculo: trabajador.vinculos[0]?.areaId ?? null, areaInterna: trabajador.areaInternaId };
 }
+
+const seleccionUbicacion = {
+  areaInternaId: true,
+  vinculos: { where: { actual: true }, take: 1, select: { areaId: true } },
+} as const satisfies Prisma.TrabajadorSelect;
 
 type DocumentoArchivo = Prisma.ArchivoDocumentoGetPayload<{ include: typeof incluirArchivo }>;
 type TrabajadorConVinculo = Prisma.TrabajadorGetPayload<{ include: typeof incluirTrabajador }>;
@@ -68,6 +82,7 @@ interface DatosNormalizados {
   monto: Prisma.Decimal | null;
   tipoResolucion: SaveArchiveDocumentDto['tipoResolucion'];
   observaciones: string | null;
+  reservado: boolean;
 }
 
 export interface PdfParaEntregar {
@@ -105,6 +120,7 @@ export class ArchiveService {
                 })),
             ],
           };
+    const unidad = sesion.rolArchivo === 'TRABAJADOR' ? sesion.unidadPropia : null;
     const alcance: Prisma.TrabajadorWhereInput = veTodo(sesion)
       ? {}
       : {
@@ -112,14 +128,25 @@ export class ArchiveService {
             ...(sesion.trabajadorId === null ? [] : [{ id: sesion.trabajadorId }]),
             { vinculos: { some: { actual: true, areaId: { in: sesion.areasArchivo } } } },
             { areaInternaId: { in: sesion.areasArchivo } },
+            ...(unidad === null ? [] : [{ areaInternaId: unidad }, { areaInternaId: null, vinculos: { some: { actual: true, areaId: unidad } } }]),
           ],
         };
     if (veTodo(sesion) && texto === '') {
       return [];
     }
+    const filtroReservados: Prisma.ArchivoDocumentoWhereInput =
+      veTodo(sesion) || unidad === null
+        ? {}
+        : {
+            OR: [
+              { reservado: false },
+              { creadoPorId: sesion.usuarioId },
+              ...(sesion.trabajadorId === null ? [] : [{ trabajadorId: sesion.trabajadorId }]),
+            ],
+          };
     const trabajadores = await this.prisma.trabajador.findMany({
       where: { AND: [alcance, filtroTexto] },
-      include: { ...incluirTrabajador, _count: { select: { archivo: { where: { estado: { not: 'ANULADO' } } } } } },
+      include: { ...incluirTrabajador, _count: { select: { archivo: { where: { estado: { not: 'ANULADO' }, ...filtroReservados } } } } },
       orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
       take: LIMITE_TRABAJADORES,
     });
@@ -132,21 +159,23 @@ export class ArchiveService {
 
   async resumen(trabajadorId: string, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveOverviewDto> {
     const trabajador = await this.cargarTrabajadorVisible(trabajadorId, sesion, cliente);
+    const ubicacion = ubicacionDe(trabajador);
+    const reservados = veReservados(trabajadorId, ubicacion, sesion);
     const documentos = await this.prisma.archivoDocumento.findMany({
-      where: { trabajadorId },
+      where: { trabajadorId, ...(reservados ? {} : { OR: [{ reservado: false }, { creadoPorId: sesion.usuarioId }] }) },
       include: incluirArchivo,
       orderBy: [{ fechaEmision: 'desc' }, { creadoEn: 'desc' }],
     });
     const vigentes = documentos.filter((documento) => documento.estado !== 'ANULADO');
     return {
       trabajador: this.aTrabajadorDto(trabajador),
-      puedeGestionar: puedeGestionar(trabajadorId, sesion),
+      puedeSubir: puedeSubir(trabajadorId, ubicacion, sesion),
       propio: esDueno(trabajadorId, sesion),
       conteos: CATEGORIAS_ARCHIVO.map((categoria) => ({
         categoria,
         total: vigentes.filter((documento) => documento.categoria === categoria).length,
       })),
-      documentos: documentos.map((documento) => this.aDto(documento)),
+      documentos: documentos.map((documento) => this.aDto(documento, sesion)),
     };
   }
 
@@ -156,8 +185,7 @@ export class ArchiveService {
     sesion: SesionActiva,
     cliente: DatosCliente,
   ): Promise<ArchiveDocumentDto> {
-    await this.exigirTrabajador(trabajadorId);
-    this.exigirGestion(trabajadorId, sesion);
+    await this.exigirSubir(trabajadorId, sesion);
     const normalizados = this.normalizar(datos);
     const areas = await this.validarAreas(normalizados.categoria === 'RESOLUCION' ? datos.areasNotificadas : []);
     const nombreOriginal = await this.exigirSubida(datos.subidaId, sesion);
@@ -189,7 +217,7 @@ export class ArchiveService {
       return documento;
     });
     await this.cola.encolarArchivo({ archivoDocumentoId: creado.id, subidaId: datos.subidaId, nombreOriginal, usuarioId: sesion.usuarioId });
-    return this.aDto(creado);
+    return this.aDto(creado, sesion);
   }
 
   async editar(id: string, datos: SaveArchiveDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
@@ -229,7 +257,7 @@ export class ArchiveService {
       );
       return documento;
     });
-    return this.aDto(actualizado);
+    return this.aDto(actualizado, sesion);
   }
 
   async seguimiento(id: string, datos: TrackingInputDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
@@ -279,7 +307,7 @@ export class ArchiveService {
       );
       return documento;
     });
-    return this.aDto(actualizado);
+    return this.aDto(actualizado, sesion);
   }
 
   async anular(id: string, datos: VoidArchiveDocumentDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
@@ -315,7 +343,7 @@ export class ArchiveService {
     if (actual.subidaPendiente !== null) {
       await this.subidas.almacen.remove(actual.subidaPendiente).catch(() => undefined);
     }
-    return this.aDto(actualizado);
+    return this.aDto(actualizado, sesion);
   }
 
   async reemplazar(id: string, datos: ReplaceArchivePdfDto, sesion: SesionActiva, cliente: DatosCliente): Promise<ArchiveDocumentDto> {
@@ -347,7 +375,7 @@ export class ArchiveService {
       return transaccion.archivoDocumento.findUniqueOrThrow({ where: { id }, include: incluirArchivo });
     });
     await this.cola.encolarArchivo({ archivoDocumentoId: id, subidaId: datos.subidaId, nombreOriginal, usuarioId: sesion.usuarioId });
-    return this.aDto(actualizado);
+    return this.aDto(actualizado, sesion);
   }
 
   async pdf(id: string, descarga: boolean, sesion: SesionActiva, cliente: DatosCliente): Promise<PdfParaEntregar> {
@@ -400,6 +428,7 @@ export class ArchiveService {
       monto: requerimiento && datos.monto !== null ? new Prisma.Decimal(datos.monto.toFixed(2)) : null,
       tipoResolucion: esResolucion ? datos.tipoResolucion : null,
       observaciones: datos.observaciones,
+      reservado: datos.reservado,
     };
   }
 
@@ -439,16 +468,14 @@ export class ArchiveService {
     }
   }
 
-  private exigirGestion(trabajadorId: string, sesion: SesionActiva): void {
-    if (!puedeGestionar(trabajadorId, sesion)) {
-      throw new ForbiddenException('Solo puedes registrar y corregir documentos en tu propio archivo');
-    }
-  }
-
-  private async exigirTrabajador(trabajadorId: string): Promise<void> {
-    const existe = await this.prisma.trabajador.count({ where: { id: trabajadorId } });
-    if (existe === 0) {
+  private async exigirSubir(trabajadorId: string, sesion: SesionActiva): Promise<void> {
+    this.exigirAcceso(sesion);
+    const trabajador = await this.prisma.trabajador.findUnique({ where: { id: trabajadorId }, select: seleccionUbicacion });
+    if (trabajador === null) {
       throw new NotFoundException('El trabajador no existe');
+    }
+    if (!puedeSubir(trabajadorId, ubicacionDe(trabajador), sesion)) {
+      throw new ForbiddenException('Tu rol no permite subir documentos en este archivo');
     }
   }
 
@@ -458,7 +485,7 @@ export class ArchiveService {
     if (trabajador === null) {
       throw new NotFoundException('El trabajador no existe');
     }
-    await this.exigirVisible(trabajador.id, unidadesDe(trabajador.vinculos[0]?.areaId ?? null, trabajador.areaInternaId), sesion, cliente);
+    await this.exigirVisible(trabajador.id, ubicacionDe(trabajador), sesion, cliente);
     return trabajador;
   }
 
@@ -468,11 +495,13 @@ export class ArchiveService {
     if (documento === null) {
       throw new NotFoundException('El documento no existe');
     }
-    const trabajador = await this.prisma.trabajador.findUniqueOrThrow({
-      where: { id: documento.trabajadorId },
-      select: { areaInternaId: true, vinculos: { where: { actual: true }, take: 1, select: { areaId: true } } },
-    });
-    await this.exigirVisible(documento.trabajadorId, unidadesDe(trabajador.vinculos[0]?.areaId ?? null, trabajador.areaInternaId), sesion, cliente);
+    const trabajador = await this.prisma.trabajador.findUniqueOrThrow({ where: { id: documento.trabajadorId }, select: seleccionUbicacion });
+    const ubicacion = ubicacionDe(trabajador);
+    await this.exigirVisible(documento.trabajadorId, ubicacion, sesion, cliente);
+    if (documento.reservado && documento.creadoPorId !== sesion.usuarioId && !veReservados(documento.trabajadorId, ubicacion, sesion)) {
+      await this.denegar(documento.trabajadorId, sesion, cliente, 'documento_reservado');
+      throw new ForbiddenException('El documento es reservado');
+    }
     return documento;
   }
 
@@ -482,26 +511,32 @@ export class ArchiveService {
     if (documento === null) {
       throw new NotFoundException('El documento no existe');
     }
-    this.exigirGestion(documento.trabajadorId, sesion);
+    if (!puedeModificar(documento.creadoPorId, sesion)) {
+      throw new ForbiddenException('Solo quien subió el documento puede modificarlo');
+    }
     if (documento.estado === 'ANULADO') {
       throw new BadRequestException('Un documento anulado no se modifica');
     }
     return documento;
   }
 
-  private async exigirVisible(trabajadorId: string, unidades: number[], sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
-    if (puedeVer(trabajadorId, unidades, sesion)) {
+  private async exigirVisible(trabajadorId: string, ubicacion: UbicacionTrabajador, sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
+    if (puedeVer(trabajadorId, ubicacion, sesion)) {
       return;
     }
+    await this.denegar(trabajadorId, sesion, cliente, 'fuera_de_alcance');
+    throw new ForbiddenException('Ese trabajador no está en las áreas que puedes consultar');
+  }
+
+  private async denegar(trabajadorId: string, sesion: SesionActiva, cliente: DatosCliente, motivo: string): Promise<void> {
     await this.auditoria.registrar({
       accion: 'ACCESO_DENEGADO',
       entidad: 'archivo_documento',
       trabajadorId,
       usuarioId: sesion.usuarioId,
       cliente,
-      detalle: { motivo: 'fuera_de_alcance' },
+      detalle: { motivo },
     });
-    throw new ForbiddenException('Ese trabajador no está en las unidades que puedes consultar');
   }
 
   private aTrabajadorDto(trabajador: TrabajadorConVinculo): ArchiveWorkerDto {
@@ -535,7 +570,7 @@ export class ArchiveService {
     };
   }
 
-  private aDto(documento: DocumentoArchivo): ArchiveDocumentDto {
+  private aDto(documento: DocumentoArchivo, sesion: SesionActiva): ArchiveDocumentDto {
     return {
       id: documento.id,
       trabajadorId: documento.trabajadorId,
@@ -555,6 +590,8 @@ export class ArchiveService {
       estado: documento.estado,
       detalleError: documento.detalleError,
       motivoAnulacion: documento.motivoAnulacion,
+      reservado: documento.reservado,
+      puedeModificar: documento.estado !== 'ANULADO' && puedeModificar(documento.creadoPorId, sesion),
       paginas: documento.archivoActual?.paginas ?? null,
       version: documento.archivoActual?.version ?? null,
       seguimiento: documento.categoria === 'RESOLUCION' ? this.aSeguimiento(documento) : null,
