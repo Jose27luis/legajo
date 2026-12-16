@@ -75,6 +75,7 @@ export class ArchiveDocumentDialogComponent implements OnDestroy {
     monto: new FormControl<number | null>(null, { validators: [Validators.min(0)] }),
     tipoResolucion: new FormControl<TipoResolucion>('RAR', { nonNullable: true }),
     observaciones: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
+    reservado: new FormControl(false, { nonNullable: true }),
   });
 
   protected readonly categoria = signal<CategoriaArchivo>('RESOLUCION');
@@ -220,6 +221,7 @@ export class ArchiveDocumentDialogComponent implements OnDestroy {
       monto: requerimiento ? valores.monto : null,
       tipoResolucion: resolucion ? valores.tipoResolucion : null,
       observaciones: opcional(valores.observaciones),
+      reservado: valores.reservado,
       areasNotificadas: resolucion ? this.areasNotificadas() : [],
     };
   }
@@ -244,6 +246,7 @@ export class ArchiveDocumentDialogComponent implements OnDestroy {
       monto: documento?.monto ?? null,
       tipoResolucion: documento?.tipoResolucion ?? 'RAR',
       observaciones: documento?.observaciones ?? '',
+      reservado: documento?.reservado ?? false,
     });
     this.categoria.set(this.formulario.controls.categoria.value);
     this.clase.set(this.formulario.controls.clase.value);
