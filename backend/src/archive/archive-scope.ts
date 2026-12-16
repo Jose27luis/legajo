@@ -5,6 +5,11 @@ import type { PrismaService } from '../prisma/prisma.service';
 export const PERMISO_ARCHIVO_VER = 'archivo.ver';
 export const PERMISO_ARCHIVO_GESTIONAR = 'archivo.gestionar';
 
+export interface UbicacionTrabajador {
+  areaVinculo: number | null;
+  areaInterna: number | null;
+}
+
 export async function areasConDependientes(prisma: PrismaService, raices: number[]): Promise<number[]> {
   if (raices.length === 0) {
     return [];
@@ -27,16 +32,38 @@ export function veTodo(sesion: SesionActiva): boolean {
   return sesion.permisos.includes(PERMISO_ARCHIVO_VER) || sesion.permisos.includes(PERMISO_ARCHIVO_GESTIONAR);
 }
 
-export function puedeGestionar(trabajadorId: string, sesion: SesionActiva): boolean {
-  return sesion.permisos.includes(PERMISO_ARCHIVO_GESTIONAR) || esDueno(trabajadorId, sesion);
+export function puedeVerArea(ubicacion: UbicacionTrabajador, sesion: SesionActiva): boolean {
+  return (
+    sesion.moduloArchivo &&
+    [ubicacion.areaVinculo, ubicacion.areaInterna].some((areaId) => areaId !== null && sesion.areasArchivo.includes(areaId))
+  );
 }
 
-export function puedeVerArea(unidades: number[], sesion: SesionActiva): boolean {
-  return sesion.moduloArchivo && unidades.some((areaId) => sesion.areasArchivo.includes(areaId));
+export function esCompaneroDeUnidad(ubicacion: UbicacionTrabajador, sesion: SesionActiva): boolean {
+  const unidad = ubicacion.areaInterna ?? ubicacion.areaVinculo;
+  return sesion.moduloArchivo && sesion.rolArchivo === 'TRABAJADOR' && sesion.unidadPropia !== null && unidad === sesion.unidadPropia;
 }
 
-export function puedeVer(trabajadorId: string, unidades: number[], sesion: SesionActiva): boolean {
-  return veTodo(sesion) || esDueno(trabajadorId, sesion) || puedeVerArea(unidades, sesion);
+export function veReservados(trabajadorId: string, ubicacion: UbicacionTrabajador, sesion: SesionActiva): boolean {
+  return veTodo(sesion) || esDueno(trabajadorId, sesion) || puedeVerArea(ubicacion, sesion);
+}
+
+export function puedeVer(trabajadorId: string, ubicacion: UbicacionTrabajador, sesion: SesionActiva): boolean {
+  return veReservados(trabajadorId, ubicacion, sesion) || esCompaneroDeUnidad(ubicacion, sesion);
+}
+
+export function puedeSubir(trabajadorId: string, ubicacion: UbicacionTrabajador, sesion: SesionActiva): boolean {
+  if (!sesion.moduloArchivo || sesion.rolArchivo === null || sesion.rolArchivo === 'CONSULTOR') {
+    return false;
+  }
+  if (esDueno(trabajadorId, sesion)) {
+    return true;
+  }
+  return sesion.rolArchivo === 'OPERADOR' && sesion.archivoPuedeSubir && puedeVerArea(ubicacion, sesion);
+}
+
+export function puedeModificar(creadoPorId: string, sesion: SesionActiva): boolean {
+  return sesion.moduloArchivo && sesion.rolArchivo !== 'CONSULTOR' && creadoPorId === sesion.usuarioId;
 }
 
 export function tieneAccesoAlArchivo(sesion: SesionActiva): boolean {
