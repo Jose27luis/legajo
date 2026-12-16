@@ -60,7 +60,10 @@ export class UserDto {
   @ApiProperty({ enum: ROLES_ARCHIVO, nullable: true, description: 'Rol en el archivo documental' })
   rolArchivo: RolArchivoValor | null;
 
-  @ApiProperty({ description: 'Ve el archivo documental de todo el personal, por su rol de legajos o por ser gestor' })
+  @ApiProperty({ description: 'El operador documental puede subir documentos en el archivo de los trabajadores de sus áreas' })
+  archivoPuedeSubir: boolean;
+
+  @ApiProperty({ description: 'Ve el archivo documental de todo el personal, por su rol de legajos o por ser administrador documental' })
   archivoCompleto: boolean;
 }
 
