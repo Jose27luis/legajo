@@ -104,6 +104,12 @@ export class ArchiveDocumentDto {
   @ApiProperty({ type: String, nullable: true })
   motivoAnulacion: string | null;
 
+  @ApiProperty({ description: 'No lo ven los compañeros de unidad del trabajador' })
+  reservado: boolean;
+
+  @ApiProperty({ description: 'Quien consulta lo subió y puede corregirlo, anularlo, cambiar su PDF o su seguimiento' })
+  puedeModificar: boolean;
+
   @ApiProperty({ type: Number, nullable: true })
   paginas: number | null;
 
@@ -161,8 +167,8 @@ export class ArchiveOverviewDto {
   @ApiProperty({ type: ArchiveWorkerDto })
   trabajador: ArchiveWorkerDto;
 
-  @ApiProperty({ description: 'Puede registrar, corregir, anular y dar seguimiento' })
-  puedeGestionar: boolean;
+  @ApiProperty({ description: 'Puede subir documentos en este archivo' })
+  puedeSubir: boolean;
 
   @ApiProperty({ description: 'Es el archivo del propio usuario' })
   propio: boolean;
