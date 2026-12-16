@@ -5,6 +5,7 @@ import { ENTORNO, type Entorno } from '../environment/environment';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import type { SesionActiva } from '../common/session';
+import { ROLES_ARCHIVO } from '../users/dto/create-user.dto';
 
 const esquemaSesion = z.object({
   sid: z.string(),
@@ -17,6 +18,9 @@ const esquemaSesion = z.object({
   moduloArchivo: z.boolean().default(false),
   trabajadorId: z.uuid().nullable().default(null),
   areasArchivo: z.array(z.number().int()).default([]),
+  rolArchivo: z.enum(ROLES_ARCHIVO).nullable().default(null),
+  archivoPuedeSubir: z.boolean().default(false),
+  unidadPropia: z.number().int().nullable().default(null),
 });
 
 const FORMATO_SID = /^[A-Za-z0-9_-]{43}$/;
@@ -83,6 +87,9 @@ export class SessionService {
       moduloArchivo: sesion.moduloArchivo,
       trabajadorId: sesion.trabajadorId,
       areasArchivo: sesion.areasArchivo,
+      rolArchivo: sesion.rolArchivo,
+      archivoPuedeSubir: sesion.archivoPuedeSubir,
+      unidadPropia: sesion.unidadPropia,
     };
     await this.redis.cliente.set(claveSesion(sesion.sid), JSON.stringify(guardada), 'EX', this.duracionSegundos);
   }
