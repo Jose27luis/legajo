@@ -134,6 +134,11 @@
       <textarea id="archivo-observaciones" formControlName="observaciones" rows="3"></textarea>
     </div>
 
+    <label class="casilla completo">
+      <input type="checkbox" formControlName="reservado" />
+      <span>Reservado: no lo ven los compañeros de unidad</span>
+    </label>
+
     @if (error(); as mensaje) {
       <p class="aviso error completo" role="alert">{{ mensaje }}</p>
     }
