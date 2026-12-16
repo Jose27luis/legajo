@@ -189,7 +189,8 @@ export class AreasComponent implements OnInit {
   }
 
   protected agrupaTrabajadores(area: Area): boolean {
-    return this.sesion.tiene('archivo.gestionar') && area.activo && area.padreId !== null && area.tipo !== 'EESS' && area.tipo !== 'MICRORED';
+    const padre = this.areas().find((item) => item.id === area.padreId);
+    return this.sesion.tiene('archivo.gestionar') && area.activo && area.tipo === 'AREA' && (padre?.tipo === 'DIRECCION' || padre?.tipo === 'OFICINA');
   }
 
   protected async trabajadoresGuardados(): Promise<void> {
