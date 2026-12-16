@@ -119,6 +119,11 @@ export class SaveArchiveDocumentDto {
   @MaxLength(500, { message: 'Las observaciones pueden tener hasta 500 caracteres' })
   observaciones: string | null = null;
 
+  @ApiPropertyOptional({ description: 'Reservado: no lo ven los compañeros de unidad del trabajador' })
+  @IsOptional()
+  @IsBoolean()
+  reservado: boolean = false;
+
   @ApiPropertyOptional({ type: [Number], description: 'Áreas a notificar; solo resoluciones' })
   @IsOptional()
   @IsArray()
