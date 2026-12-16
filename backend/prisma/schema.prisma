@@ -111,9 +111,12 @@ model Regimen {
 }
 
 enum RolArchivo {
+  ADMINISTRADOR
+  RESPONSABLE_OFICINA
+  RESPONSABLE_AREA
+  OPERADOR
   TRABAJADOR
-  JEFE_AREA
-  GESTOR
+  CONSULTOR
 }
 
 enum TipoArea {
@@ -373,6 +376,7 @@ model Usuario {
   moduloLegajos         Boolean               @default(true) @map("modulo_legajos")
   moduloArchivo         Boolean               @default(false) @map("modulo_archivo")
   rolArchivo            RolArchivo?           @map("rol_archivo")
+  archivoPuedeSubir     Boolean               @default(false) @map("archivo_puede_subir")
   trabajador            Trabajador?           @relation("UsuarioTrabajador", fields: [trabajadorId], references: [id], onDelete: Restrict)
   areasArchivo          UsuarioAreaArchivo[]
   archivosCreados       ArchivoDocumento[]    @relation("ArchivoCreador")
@@ -437,6 +441,7 @@ model ArchivoDocumento {
   archivadoEn     DateTime?             @map("archivado_en") @db.Timestamptz(3)
   enLegajoEn      DateTime?             @map("en_legajo_en") @db.Timestamptz(3)
   estado          EstadoDocumento       @default(PROCESANDO)
+  reservado       Boolean               @default(false)
   detalleError    String?               @map("detalle_error") @db.VarChar(300)
   motivoAnulacion String?               @map("motivo_anulacion") @db.VarChar(500)
   subidaPendiente String?               @map("subida_pendiente") @db.VarChar(64)
