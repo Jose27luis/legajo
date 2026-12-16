@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsPositive, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { MAXIMO_AREAS_ARCHIVO, ROLES_ARCHIVO, type RolArchivoValor } from '../../users/dto/create-user.dto';
 
 const normalizar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
@@ -21,6 +21,11 @@ export class ArchiveAccessInputDto {
   @IsInt({ each: true })
   @IsPositive({ each: true })
   areasArchivo: number[];
+
+  @ApiPropertyOptional({ description: 'El operador documental puede subir documentos en el archivo de los trabajadores de sus áreas' })
+  @IsOptional()
+  @IsBoolean()
+  archivoPuedeSubir: boolean = false;
 }
 
 export class CreateArchiveAccountDto extends ArchiveAccessInputDto {
