@@ -111,21 +111,15 @@ export class WorkerRecordComponent {
   protected readonly areas = resource({ loader: () => this.catalogos.areas() });
   protected readonly guardandoAreaInterna = signal(false);
 
-  protected opcionesAreaInterna(oficinaId: number): OpcionBuscable[] {
+  protected readonly opcionesAreaInterna = computed<OpcionBuscable[]>(() => {
     const areas = this.areas.hasValue() ? this.areas.value() : [];
-    const internas: OpcionBuscable[] = [];
-    const recorrer = (padreId: number, prefijo: string): void => {
-      areas
-        .filter((area) => area.padreId === padreId && area.activo && area.tipo !== 'EESS' && area.tipo !== 'MICRORED')
-        .sort((a, b) => a.nombre.localeCompare(b.nombre))
-        .forEach((area) => {
-          internas.push({ valor: area.id, etiqueta: `${prefijo}${area.nombre}` });
-          recorrer(area.id, `${prefijo}${area.nombre} › `);
-        });
-    };
-    recorrer(oficinaId, '');
+    const oficinas = new Map(areas.filter((area) => area.tipo === 'DIRECCION' || area.tipo === 'OFICINA').map((area) => [area.id, area.nombre]));
+    const internas = areas
+      .filter((area) => area.activo && area.tipo === 'AREA' && area.padreId !== null && oficinas.has(area.padreId))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+      .map((area) => ({ valor: area.id, etiqueta: area.nombre, detalle: area.padreId === null ? null : (oficinas.get(area.padreId) ?? null) }));
     return [{ valor: null, etiqueta: 'Sin área interna' }, ...internas];
-  }
+  });
 
   protected async cambiarAreaInterna(trabajadorId: string, valor: ValorOpcion): Promise<void> {
     const areaId = typeof valor === 'number' ? valor : null;
