@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import type { RolArchivoValor } from '../users/dto/create-user.dto';
 
 export interface SesionActiva {
   sid: string;
@@ -12,6 +13,9 @@ export interface SesionActiva {
   moduloArchivo: boolean;
   trabajadorId: string | null;
   areasArchivo: number[];
+  rolArchivo: RolArchivoValor | null;
+  archivoPuedeSubir: boolean;
+  unidadPropia: number | null;
 }
 
 export interface SolicitudConSesion extends Request {
