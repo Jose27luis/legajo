@@ -19,6 +19,7 @@ import type { LoginDto } from './dto/login.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { SessionUserDto } from './dto/session-user.dto';
 import { PERMISO_ARCHIVO_GESTIONAR, PERMISO_ARCHIVO_VER, areasConDependientes } from '../archive/archive-scope';
+import { ROLES_ARCHIVO_CON_AREAS } from '../users/dto/create-user.dto';
 
 const MAXIMO_INTENTOS_FALLIDOS = 5;
 const MINUTOS_DE_BLOQUEO = 15;
@@ -121,7 +122,13 @@ export class AuthService implements OnModuleInit {
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
       trabajadorId: usuario.moduloArchivo ? usuario.trabajadorId : null,
-      areasArchivo: usuario.moduloArchivo && usuario.rolArchivo === 'JEFE_AREA' ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId)) : [],
+      rolArchivo: usuario.moduloArchivo ? usuario.rolArchivo : null,
+      archivoPuedeSubir: usuario.moduloArchivo && usuario.archivoPuedeSubir,
+      areasArchivo:
+        usuario.moduloArchivo && usuario.rolArchivo !== null && ROLES_ARCHIVO_CON_AREAS.includes(usuario.rolArchivo)
+          ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId))
+          : [],
+      unidadPropia: usuario.moduloArchivo && usuario.rolArchivo === 'TRABAJADOR' ? await this.unidadPropia(usuario.trabajadorId) : null,
     });
     return { sesion, usuario: this.aUsuarioSesion(usuario, permisos) };
   }
@@ -236,9 +243,20 @@ export class AuthService implements OnModuleInit {
     });
   }
 
+  private async unidadPropia(trabajadorId: string | null): Promise<number | null> {
+    if (trabajadorId === null) {
+      return null;
+    }
+    const trabajador = await this.prisma.trabajador.findUnique({
+      where: { id: trabajadorId },
+      select: { areaInternaId: true, vinculos: { where: { actual: true }, take: 1, select: { areaId: true } } },
+    });
+    return trabajador?.areaInternaId ?? trabajador?.vinculos[0]?.areaId ?? null;
+  }
+
   private permisosDe(usuario: UsuarioConPermisos): string[] {
     const permisos = new Set(usuario.moduloLegajos ? usuario.rol.permisos.map((permiso) => permiso.permisoCodigo) : []);
-    if (usuario.moduloArchivo && usuario.rolArchivo === 'GESTOR') {
+    if (usuario.moduloArchivo && usuario.rolArchivo === 'ADMINISTRADOR') {
       permisos.add(PERMISO_ARCHIVO_VER);
       permisos.add(PERMISO_ARCHIVO_GESTIONAR);
     }
