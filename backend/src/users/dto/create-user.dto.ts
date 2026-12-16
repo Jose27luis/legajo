@@ -17,8 +17,9 @@ import {
 } from 'class-validator';
 
 export const MAXIMO_AREAS_ARCHIVO = 50;
-export const ROLES_ARCHIVO = ['TRABAJADOR', 'JEFE_AREA', 'GESTOR'] as const;
+export const ROLES_ARCHIVO = ['ADMINISTRADOR', 'RESPONSABLE_OFICINA', 'RESPONSABLE_AREA', 'OPERADOR', 'TRABAJADOR', 'CONSULTOR'] as const;
 export type RolArchivoValor = (typeof ROLES_ARCHIVO)[number];
+export const ROLES_ARCHIVO_CON_AREAS: readonly RolArchivoValor[] = ['RESPONSABLE_OFICINA', 'RESPONSABLE_AREA', 'OPERADOR', 'CONSULTOR'];
 
 const normalizar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
@@ -68,6 +69,11 @@ export class UpdateUserDto {
   @IsInt({ each: true })
   @IsPositive({ each: true })
   areasArchivo: number[] = [];
+
+  @ApiPropertyOptional({ description: 'El operador documental puede subir documentos en el archivo de los trabajadores de sus áreas' })
+  @IsOptional()
+  @IsBoolean()
+  archivoPuedeSubir: boolean = false;
 }
 
 export class CreateUserDto extends UpdateUserDto {
