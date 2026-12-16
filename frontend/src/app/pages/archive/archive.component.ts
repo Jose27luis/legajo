@@ -164,7 +164,7 @@ export class ArchiveComponent implements OnInit {
 
   protected readonly error = computed(() => (this.archivo.error() === undefined ? null : mensajeDeError(this.archivo.error())));
   protected readonly datos = computed(() => (this.archivo.hasValue() ? this.archivo.value() : null));
-  protected readonly gestiona = computed(() => this.datos()?.puedeGestionar ?? false);
+  protected readonly sube = computed(() => this.datos()?.puedeSubir ?? false);
 
   protected readonly areas = signal<Area[]>([]);
   protected readonly categoria = signal<CategoriaArchivo | null>(null);
