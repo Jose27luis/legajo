@@ -1,37 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DialogComponent } from '../dialog/dialog.component';
 import { SkeletonComponent } from '../skeleton/skeleton.component';
+import { WorkerPickerComponent } from '../worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
-import { normalizarTexto } from '../../core/format';
-import type { Area, TrabajadorAreaInterna } from '../../core/models';
+import type { Area, TrabajadorAreaInterna, TrabajadorLote } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ArchiveService } from '../../services/archive.service';
+import { WorkersService } from '../../services/workers.service';
 
 @Component({
   selector: 'app-internal-area-workers',
-  imports: [DialogComponent, SkeletonComponent],
+  imports: [DialogComponent, SkeletonComponent, WorkerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './internal-area-workers.component.html',
   styleUrl: './internal-area-workers.component.css',
 })
 export class InternalAreaWorkersComponent {
   private readonly servicio = inject(ArchiveService);
+  private readonly trabajadores = inject(WorkersService);
   private readonly avisos = inject(ToastService);
+  private readonly buscador = viewChild(WorkerPickerComponent);
 
   readonly area = input.required<Area | null>();
   readonly cerrar = output();
   readonly guardado = output();
 
-  protected readonly personal = signal<TrabajadorAreaInterna[]>([]);
-  protected readonly marcados = signal<ReadonlySet<string>>(new Set());
-  protected readonly filtro = signal('');
+  protected readonly lista = signal<TrabajadorAreaInterna[]>([]);
   protected readonly cargando = signal(false);
+  protected readonly agregando = signal(false);
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly visibles = computed(() => {
-    const termino = normalizarTexto(this.filtro());
-    return this.personal().filter((trabajador) => termino === '' || normalizarTexto(`${trabajador.nombre} ${trabajador.numeroDoc}`).includes(termino));
-  });
 
   constructor() {
     effect(() => {
@@ -42,20 +40,35 @@ export class InternalAreaWorkersComponent {
     });
   }
 
-  protected buscar(evento: Event): void {
-    if (evento.target instanceof HTMLInputElement) {
-      this.filtro.set(evento.target.value);
+  protected async agregar(elegido: TrabajadorLote | null): Promise<void> {
+    this.buscador()?.limpiar();
+    if (elegido === null || this.lista().some((trabajador) => trabajador.id === elegido.id)) {
+      return;
+    }
+    this.agregando.set(true);
+    this.error.set(null);
+    try {
+      const detalle = await this.trabajadores.obtener(elegido.id);
+      const vigente = detalle.vinculos.find((vinculo) => vinculo.actual);
+      const nuevo: TrabajadorAreaInterna = {
+        id: elegido.id,
+        nombre: elegido.nombre,
+        numeroDoc: elegido.numeroDoc,
+        cargo: vigente?.cargo.nombre ?? null,
+        area: vigente?.area.nombre ?? 'Sin vínculo vigente',
+        areaInternaId: detalle.areaInterna?.id ?? null,
+        areaInterna: detalle.areaInterna?.nombre ?? null,
+      };
+      this.lista.update((actuales) => (actuales.some((trabajador) => trabajador.id === nuevo.id) ? actuales : [nuevo, ...actuales]));
+    } catch (error: unknown) {
+      this.error.set(mensajeDeError(error));
+    } finally {
+      this.agregando.set(false);
     }
   }
 
-  protected alternar(id: string): void {
-    this.marcados.update((actuales) => {
-      const nuevos = new Set(actuales);
-      if (!nuevos.delete(id)) {
-        nuevos.add(id);
-      }
-      return nuevos;
-    });
+  protected quitar(id: string): void {
+    this.lista.update((actuales) => actuales.filter((trabajador) => trabajador.id !== id));
   }
 
   protected salir(): void {
@@ -72,7 +85,10 @@ export class InternalAreaWorkersComponent {
     this.guardando.set(true);
     this.error.set(null);
     try {
-      await this.servicio.asignarTrabajadoresArea(area.id, [...this.marcados()]);
+      await this.servicio.asignarTrabajadoresArea(
+        area.id,
+        this.lista().map((trabajador) => trabajador.id),
+      );
       this.avisos.exito(`Trabajadores de ${area.nombre} guardados`);
       this.guardado.emit();
     } catch (error: unknown) {
@@ -83,15 +99,11 @@ export class InternalAreaWorkersComponent {
   }
 
   private async cargar(area: Area): Promise<void> {
-    this.personal.set([]);
-    this.marcados.set(new Set());
-    this.filtro.set('');
+    this.lista.set([]);
     this.error.set(null);
     this.cargando.set(true);
     try {
-      const lista = await this.servicio.trabajadoresArea(area.id);
-      this.personal.set(lista);
-      this.marcados.set(new Set(lista.filter((trabajador) => trabajador.areaInternaId === area.id).map((trabajador) => trabajador.id)));
+      this.lista.set(await this.servicio.trabajadoresArea(area.id));
     } catch (error: unknown) {
       this.error.set(mensajeDeError(error));
     } finally {
