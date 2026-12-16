@@ -40,8 +40,13 @@ export class ArchiveAccessController {
     @SesionActual() sesion: SesionActiva,
     @Req() solicitud: Request,
   ): Promise<TemporaryPasswordDto> {
-    const { usuario, nombreCompleto, correo, rolArchivo, trabajadorId, areasArchivo } = datos;
-    return this.usuarios.crearCuentaArchivo({ usuario, nombreCompleto, correo }, { rolArchivo, trabajadorId, areasArchivo }, sesion, datosCliente(solicitud));
+    const { usuario, nombreCompleto, correo, rolArchivo, trabajadorId, areasArchivo, archivoPuedeSubir } = datos;
+    return this.usuarios.crearCuentaArchivo(
+      { usuario, nombreCompleto, correo },
+      { rolArchivo, trabajadorId, areasArchivo, archivoPuedeSubir },
+      sesion,
+      datosCliente(solicitud),
+    );
   }
 
   @Requiere('archivo.gestionar')
