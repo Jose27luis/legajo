@@ -34,10 +34,11 @@ export interface Usuario {
   trabajador: { id: string; nombre: string; numeroDoc: string } | null;
   areasArchivo: { id: number; nombre: string }[];
   rolArchivo: RolArchivo | null;
+  archivoPuedeSubir: boolean;
   archivoCompleto: boolean;
 }
 
-export type RolArchivo = 'TRABAJADOR' | 'JEFE_AREA' | 'GESTOR';
+export type RolArchivo = 'ADMINISTRADOR' | 'RESPONSABLE_OFICINA' | 'RESPONSABLE_AREA' | 'OPERADOR' | 'TRABAJADOR' | 'CONSULTOR';
 
 export interface DatosUsuario {
   nombreCompleto: string;
@@ -48,6 +49,7 @@ export interface DatosUsuario {
   rolArchivo: RolArchivo | null;
   trabajadorId: string | null;
   areasArchivo: number[];
+  archivoPuedeSubir: boolean;
 }
 
 export interface ClaveTemporal {
@@ -63,6 +65,7 @@ export interface AccesoArchivo {
   rolArchivo: RolArchivo;
   trabajadorId: string;
   areasArchivo: number[];
+  archivoPuedeSubir: boolean;
 }
 
 export interface CuentaArchivo extends AccesoArchivo {
@@ -1103,6 +1106,8 @@ export interface DocumentoArchivo {
   estado: EstadoDocumento;
   detalleError: string | null;
   motivoAnulacion: string | null;
+  reservado: boolean;
+  puedeModificar: boolean;
   paginas: number | null;
   version: number | null;
   seguimiento: SeguimientoArchivo | null;
@@ -1129,7 +1134,7 @@ export interface ResumenTrabajadorArchivo extends TrabajadorArchivo {
 
 export interface ArchivoTrabajador {
   trabajador: TrabajadorArchivo;
-  puedeGestionar: boolean;
+  puedeSubir: boolean;
   propio: boolean;
   conteos: { categoria: CategoriaArchivo; total: number }[];
   documentos: DocumentoArchivo[];
@@ -1149,6 +1154,7 @@ export interface DatosDocumentoArchivo {
   monto: number | null;
   tipoResolucion: TipoResolucion | null;
   observaciones: string | null;
+  reservado: boolean;
   areasNotificadas: number[];
 }
 
