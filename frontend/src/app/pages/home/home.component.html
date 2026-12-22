@@ -1,9 +1,8 @@
 <div class="pagina">
   <header class="encabezado">
     <div>
-      <p class="antetitulo">Inicio · Gestión de trabajadores</p>
-      <h1>Panel de control del personal</h1>
-      <p>Consulta cuántos trabajadores están activos o cesados, identifica rotaciones y abre sus legajos digitales de 12 secciones.</p>
+      <p class="antetitulo">Inicio</p>
+      <h1>Panel principal</h1>
     </div>
     <div class="acciones">
       @if (sesion.tiene('personal.editar')) {
@@ -20,12 +19,7 @@
     </div>
   }
 
-  @if (avisoRespaldo(); as mensaje) {
-    <div class="aviso error" role="alert">
-      {{ mensaje }}
-      <a class="boton chico" routerLink="/backups">Ver copias de seguridad</a>
-    </div>
-  }
+  <app-pending-panel />
 
   <div class="indicadores">
     @for (indicador of indicadores(); track indicador.titulo) {
@@ -43,14 +37,9 @@
     }
   </div>
 
-  <app-headship-finder />
-
   <app-worker-directory titulo="Buscar y seleccionar trabajador" (cambio)="alCambiarDirectorio()" />
 
-  <p class="nota-pie">
-    <strong>Al abrir un trabajador</strong> se muestra su ficha personal y únicamente sus PDF. Si reingresa a la institución, se conserva su
-    mismo registro y legajo.
-  </p>
+  <app-headship-finder />
 </div>
 
 <app-new-worker-dialog
