@@ -67,6 +67,10 @@
             <dd>{{ vinculo.regimen.nombre }}</dd>
           </div>
           <div>
+            <dt>Condición laboral</dt>
+            <dd>{{ vinculo.condicionLaboral ?? 'No registrada' }}</dd>
+          </div>
+          <div>
             <dt>Cargo</dt>
             <dd>{{ vinculo.cargo.nombre }}</dd>
           </div>
@@ -348,6 +352,12 @@
       <label for="ficha-ingreso">Fecha de ingreso actual</label>
       <app-date-picker idCampo="ficha-ingreso" formControlName="fechaIngreso" [max]="hoy" [invalido]="campoInvalido('fechaIngreso')" />
     </div>
+    @if (contexto.detalle.value()?.vinculo) {
+      <div class="campo completo">
+        <label for="ficha-condicion">Condición laboral</label>
+        <app-search-select idCampo="ficha-condicion" formControlName="condicionLaboral" [opciones]="opcionesCondicion()" />
+      </div>
+    }
     <div class="campo">
       <label for="ficha-sexo">Sexo</label>
       <app-search-select idCampo="ficha-sexo" formControlName="sexo" [opciones]="opcionesSexo" />
