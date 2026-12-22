@@ -147,7 +147,7 @@
       </button>
     </header>
 
-    <main class="contenido">
+    <main class="contenido" appStackableTables>
       @if (enLegajo() && elegido(); as trabajador) {
         <section class="trabajador" [class.cesado]="trabajador.estado === 'CESADO'" aria-label="Trabajador seleccionado">
           <span class="avatar" aria-hidden="true">{{ trabajador.iniciales }}</span>
