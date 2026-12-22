@@ -123,14 +123,6 @@ export class InternalAreaWorkersInputDto {
   trabajadorIds: string[];
 }
 
-export class WorkerInternalAreaInputDto {
-  @ApiProperty({ type: Number, nullable: true, description: 'Área interna, o null para quitarla' })
-  @IsOptional()
-  @IsInt()
-  @IsPositive()
-  areaId: number | null = null;
-}
-
 export class PositionInputDto {
   @ApiProperty({ minLength: 2, maxLength: 120 })
   @Transform(recortar)
