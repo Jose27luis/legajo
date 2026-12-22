@@ -19,6 +19,7 @@ const USUARIO: UsuarioSesion = {
   moduloLegajos: true,
   moduloArchivo: false,
   trabajadorId: null,
+  administrador: null,
 };
 
 describe('SessionService', () => {
