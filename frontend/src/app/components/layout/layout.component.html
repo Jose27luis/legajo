@@ -20,6 +20,19 @@
           <span class="etiqueta">Registrar nuevo ingreso</span>
         </a>
       }
+      @if (sesion.usaLegajos()) {
+        <a
+          class="enlace"
+          routerLink="/"
+          routerLinkActive="activo"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          [attr.title]="contraido() ? 'Panel principal' : null"
+        >
+          <app-icon nombre="inicio" [tamano]="19" />
+          <span class="etiqueta">Panel principal</span>
+        </a>
+      }
       @for (grupo of grupos(); track grupo.titulo; let indice = $index) {
         <div class="bloque" [class.cerrado]="grupoCerrado(grupo.titulo)">
           <button
