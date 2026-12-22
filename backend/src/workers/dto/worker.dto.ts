@@ -40,6 +40,9 @@ export class LinkDto {
   @ApiProperty({ type: CatalogRefDto })
   regimen: CatalogRefDto;
 
+  @ApiProperty({ type: String, nullable: true, description: 'Nombrado, contratado a plazo determinado, SERUMS…' })
+  condicionLaboral: string | null;
+
   @ApiProperty({ enum: TIPOS_PERSONAL })
   tipoPersonal: TipoPersonalValor;
 
