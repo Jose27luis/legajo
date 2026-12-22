@@ -32,6 +32,10 @@
       [invalido]="invalido('regimenId')"
     />
   </div>
+  <div class="campo completo">
+    <label [for]="prefijo + '-condicion'">Condición laboral</label>
+    <app-search-select [idCampo]="prefijo + '-condicion'" formControlName="condicionLaboral" [opciones]="condiciones()" />
+  </div>
   <div class="campo">
     <label [for]="prefijo + '-cargo'">Cargo o puesto <span class="obligatorio" aria-hidden="true">*</span></label>
     <app-search-select
