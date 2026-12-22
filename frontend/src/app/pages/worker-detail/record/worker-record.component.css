@@ -17,7 +17,7 @@ h3 {
 
 h4 {
   margin: 18px 0 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--tinta-media);
 }
 
@@ -31,7 +31,7 @@ h4 {
 .datos div {
   padding: 11px 12px;
   border: 1px solid var(--linea-suave);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--superficie-suave);
 }
 
@@ -41,12 +41,12 @@ h4 {
 
 dt {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 dd {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
