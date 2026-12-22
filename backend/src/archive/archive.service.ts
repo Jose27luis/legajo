@@ -54,6 +54,7 @@ const incluirTrabajador = {
     },
   },
   areaInterna: { select: { nombre: true } },
+  usuario: { select: { activo: true, moduloArchivo: true, rolArchivo: true } },
 } as const satisfies Prisma.TrabajadorInclude;
 
 function ubicacionDe(trabajador: { areaInternaId: number | null; vinculos: Array<{ areaId: number }> }): UbicacionTrabajador {
@@ -549,6 +550,7 @@ export class ArchiveService {
       area: trabajador.areaInterna?.nombre ?? vinculo?.area.nombre ?? null,
       direccion: trabajador.areaInterna === null ? (vinculo?.area.padre?.nombre ?? null) : (vinculo?.area.nombre ?? null),
       estado: trabajador.estado,
+      rolArchivo: trabajador.usuario?.activo === true && trabajador.usuario.moduloArchivo ? trabajador.usuario.rolArchivo : null,
     };
   }
 
