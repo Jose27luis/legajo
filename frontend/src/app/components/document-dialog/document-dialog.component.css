@@ -21,7 +21,7 @@
 .codigo {
   flex: none;
   padding: 7px 9px;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--primario-claro);
   color: var(--primario-oscuro);
   font-size: 13px;
@@ -62,7 +62,7 @@
 .datos div {
   padding: 10px 12px;
   border: 1px solid var(--linea-suave);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--superficie-suave);
 }
 
@@ -72,12 +72,12 @@
 
 dt {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 dd {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -91,7 +91,7 @@ dd {
 
 h3 {
   margin: 18px 0 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--tinta-media);
 }
 
@@ -110,7 +110,7 @@ h3 {
   gap: 10px;
   padding: 9px 12px;
   border: 1px solid var(--linea);
-  border-radius: 9px;
+  border-radius: var(--radio-control);
   color: var(--tinta-suave);
 }
 
@@ -121,14 +121,14 @@ h3 {
 
 .versiones .numero {
   color: var(--tinta-media);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 750;
 }
 
 .archivo {
   display: grid;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .archivo strong {
@@ -186,11 +186,11 @@ h3 {
   margin: 6px 0 0;
   padding: 8px 10px;
   list-style: none;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--superficie-suave);
   display: grid;
   gap: 3px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .cambios .antes {
@@ -206,7 +206,7 @@ h3 {
 .nota {
   margin-top: 14px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -214,7 +214,7 @@ h3 {
   width: 100%;
   height: min(72vh, 820px);
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--superficie-suave);
 }
 
