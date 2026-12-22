@@ -147,6 +147,7 @@ export interface Area {
   padreNombre: string | null;
   tipo: TipoArea;
   activo: boolean;
+  interna: boolean;
   trabajadoresInternos: number;
   responsable: { id: string; nombre: string; numeroDoc: string } | null;
 }
