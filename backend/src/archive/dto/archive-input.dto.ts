@@ -189,6 +189,15 @@ export class TrackingInputDto {
   notificaciones: NotificationInputDto[];
 }
 
+export class ArchivePeopleQueryDto {
+  @ApiPropertyOptional({ maxLength: 200 })
+  @Transform(opcional)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  q: string | null = null;
+}
+
 export class ArchiveWorkersQueryDto {
   @ApiPropertyOptional({ maxLength: 80 })
   @Transform(opcional)
