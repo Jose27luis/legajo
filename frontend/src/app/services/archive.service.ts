@@ -72,6 +72,10 @@ export class ArchiveService {
     return firstValueFrom(this.http.patch<Area>(`/api/archive/areas/${id}`, { nombre, responsableId }));
   }
 
+  eliminarArea(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/archive/areas/${id}`));
+  }
+
   trabajadoresArea(areaId: number): Promise<TrabajadorAreaInterna[]> {
     return firstValueFrom(this.http.get<TrabajadorAreaInterna[]>(`/api/archive/areas/${areaId}/workers`));
   }
