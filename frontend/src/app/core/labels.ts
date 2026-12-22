@@ -419,6 +419,15 @@ export const TEXTO_ROL_ARCHIVO: Record<RolArchivo, string> = {
   CONSULTOR: 'Consultor Documental',
 };
 
+export const CLASE_ROL_ARCHIVO: Record<RolArchivo, string> = {
+  ADMINISTRADOR: 'azul',
+  RESPONSABLE_OFICINA: 'violeta',
+  RESPONSABLE_AREA: 'violeta',
+  OPERADOR: 'turquesa',
+  TRABAJADOR: 'gris',
+  CONSULTOR: 'ambar',
+};
+
 export const AYUDA_ROL_ARCHIVO: Record<RolArchivo, string> = {
   ADMINISTRADOR: 'Ve todo el archivo documental y administra accesos y áreas. Sube solo en su propio archivo.',
   RESPONSABLE_OFICINA: 'Ve los documentos de sus oficinas y de todas sus áreas. Sube solo en su propio archivo.',
