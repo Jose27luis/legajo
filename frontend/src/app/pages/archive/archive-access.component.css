@@ -21,7 +21,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   overflow: hidden;
 }
 
@@ -48,7 +48,7 @@
 .persona small,
 .rol small {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .rol .pastilla {
@@ -86,14 +86,6 @@
   background: var(--superficie-suave);
 }
 
-.interruptor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
 .unidades {
   display: grid;
   gap: 6px;
@@ -109,9 +101,9 @@
   gap: 10px;
   padding: 7px 10px;
   border: 1px solid var(--linea-suave);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .unidades small {
@@ -138,12 +130,12 @@
   margin: 16px 0 10px;
   padding: 14px 16px;
   border: 1.5px dashed var(--primario-borde);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--superficie-hover);
 }
 
 .clave output {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
