@@ -57,8 +57,8 @@
           <summary>Qué columnas lleva la plantilla</summary>
           <p>
             Obligatorias: <code>dni</code>, <code>apellido_paterno</code>, <code>nombres</code>, <code>regimen</code> y
-            <code>fecha_ingreso</code>. Opcionales: <code>apellido_materno</code>, <code>tipo_personal</code>, <code>area</code>,
-            <code>cargo</code>, <code>estado</code>, <code>fecha_cese</code> y <code>motivo_cese</code>. Las fechas pueden ir como
+            <code>fecha_ingreso</code>. Opcionales: <code>apellido_materno</code>, <code>tipo_personal</code>,
+            <code>condicion_laboral</code>, <code>area</code>, <code>cargo</code>, <code>estado</code>, <code>fecha_cese</code> y <code>motivo_cese</code>. Las fechas pueden ir como
             AAAA-MM-DD o DD/MM/AAAA.
           </p>
         </details>
@@ -127,7 +127,7 @@
             </div>
             @if (datos.completar > 0) {
               <div class="cifra exito">
-                <dt><span class="punto" aria-hidden="true"></span> Ya registrados: se completa su formación</dt>
+                <dt><span class="punto" aria-hidden="true"></span> Ya registrados: se completan sus datos</dt>
                 <dd>{{ datos.completar }}</dd>
               </div>
             }
@@ -348,7 +348,12 @@
                     }
                   </td>
                   <td>{{ fila.tipoDocIdentidad }} {{ fila.numeroDoc }}</td>
-                  <td>{{ fila.regimen }}</td>
+                  <td>
+                    {{ fila.regimen }}
+                    @if (fila.condicionLaboral; as condicion) {
+                      <span class="secundario">{{ condicion }}</span>
+                    }
+                  </td>
                   <td>
                     {{ fila.area }}
                     <span class="secundario">{{ fila.cargo }}</span>
@@ -385,8 +390,8 @@
           Se crearán <strong>{{ datos.listos }}</strong> legajos con su vínculo laboral. Los documentos PDF se agregan después en cada
           legajo.
           @if (datos.completar > 0) {
-            A <strong>{{ datos.completar }}</strong> trabajadores ya registrados se les completará el grado de instrucción, la profesión y
-            su condición, solo donde estén vacíos.
+            A <strong>{{ datos.completar }}</strong> trabajadores ya registrados se les completará la condición laboral, el grado de
+            instrucción, la profesión y su condición, solo donde estén vacíos.
           }
           @if (porCesar() > 0) {
             <strong>{{ porCesar() }}</strong> trabajadores que ya no figuran en el padrón quedarán cesados con fecha {{ fechaCorta(hoy()) }}.
@@ -427,7 +432,7 @@
         <p>
           Se registraron <strong>{{ datos.importados }}</strong> trabajadores con su legajo de 12 secciones.
           @if (datos.completados > 0) {
-            Se completó la formación de {{ datos.completados }} trabajadores ya registrados.
+            Se completaron los datos de {{ datos.completados }} trabajadores ya registrados.
           }
           @if (datos.cesados > 0) {
             Se cesó a {{ datos.cesados }} trabajadores que ya no figuran en el padrón.
