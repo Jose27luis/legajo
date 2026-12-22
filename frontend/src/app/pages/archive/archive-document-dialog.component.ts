@@ -3,6 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DatePickerComponent } from '../../components/date-picker/date-picker.component';
 import { DialogComponent } from '../../components/dialog/dialog.component';
 import { PdfPickerComponent } from '../../components/pdf-picker/pdf-picker.component';
+import { PersonFieldComponent } from '../../components/person-field/person-field.component';
 import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../components/search-select/search-select.component';
 import { mensajeDeError } from '../../core/errors';
 import {
@@ -33,7 +34,7 @@ export interface PedidoDocumento {
 
 @Component({
   selector: 'app-archive-document-dialog',
-  imports: [ReactiveFormsModule, DialogComponent, DatePickerComponent, PdfPickerComponent, SearchSelectComponent],
+  imports: [ReactiveFormsModule, DialogComponent, DatePickerComponent, PdfPickerComponent, PersonFieldComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-document-dialog.component.html',
   styleUrl: './archive-document-dialog.component.css',
