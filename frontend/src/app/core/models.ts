@@ -10,6 +10,7 @@ export interface UsuarioSesion {
   moduloLegajos: boolean;
   moduloArchivo: boolean;
   trabajadorId: string | null;
+  administrador: string | null;
 }
 
 export interface Rol {
