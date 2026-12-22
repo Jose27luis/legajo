@@ -12,6 +12,7 @@ import { enviarLibro, type CeldaValor, type ColumnaHoja } from '../common/xlsx-s
 import type { CreateWorkerDto, LookupQueryDto, UpdateWorkerDto, WorkerQueryDto } from './dto/worker-input.dto';
 import type { MovimientoValor, WorkerDetailDto, WorkerLookupDto, WorkerPageDto, WorkerSummaryDto } from './dto/worker.dto';
 import { exigirCatalogosActivos } from './catalog-guard';
+import { LaborConditionsService } from '../catalogs/labor-conditions.service';
 import { TEXTO_MOVIMIENTO } from './labels';
 import { aDetalleDto, aDirectorioDto, aListadoDto, incluirDetalle, incluirDirectorio, incluirListado, validarDocumento, validarFormacion, validarUbigeo } from './worker.mapper';
 
@@ -36,6 +37,7 @@ export class WorkersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditoria: AuditService,
+    private readonly condiciones: LaborConditionsService,
   ) {}
 
   async listar(consulta: WorkerQueryDto, sesion: SesionActiva): Promise<WorkerPageDto> {
@@ -224,6 +226,7 @@ export class WorkersService {
       throw new ConflictException(MENSAJE_DUPLICADO);
     }
     await exigirCatalogosActivos(this.prisma, datos);
+    await this.condiciones.exigir(datos.condicionLaboral);
 
     const creado = await sinDuplicados(
       () =>
@@ -249,6 +252,7 @@ export class WorkersService {
               vinculos: {
                 create: {
                   regimenId: datos.regimenId,
+                  condicionLaboral: datos.condicionLaboral,
                   tipoPersonal: datos.tipoPersonal,
                   cargoId: datos.cargoId,
                   areaId: datos.areaId,
@@ -267,7 +271,13 @@ export class WorkersService {
               trabajadorId: trabajador.id,
               usuarioId: actor.usuarioId,
               cliente,
-              detalle: { fechaIngreso: datos.fechaIngreso, regimenId: datos.regimenId, cargoId: datos.cargoId, areaId: datos.areaId },
+              detalle: {
+                fechaIngreso: datos.fechaIngreso,
+                regimenId: datos.regimenId,
+                condicionLaboral: datos.condicionLaboral,
+                cargoId: datos.cargoId,
+                areaId: datos.areaId,
+              },
             },
             transaccion,
           );
@@ -307,6 +317,15 @@ export class WorkersService {
       fechaIngreso: aFecha(datos.fechaIngreso),
     };
     const vigente = datos.fechaIngreso === aTexto(actual.fechaIngreso) ? null : this.vigenteAMover(actual, datos.fechaIngreso);
+    const vinculo = actual.vinculos.find((item) => item.actual);
+    const condicion = datos.condicionLaboral;
+    const cambiaCondicion = condicion !== undefined && condicion !== (vinculo?.condicionLaboral ?? null);
+    if (cambiaCondicion) {
+      if (vinculo === undefined) {
+        throw new BadRequestException('El trabajador no tiene un vínculo registrado');
+      }
+      await this.condiciones.exigir(condicion);
+    }
     const actualizado = await sinDuplicados(
       () =>
         this.prisma.$transaction(async (transaccion) => {
@@ -321,6 +340,21 @@ export class WorkersService {
                 usuarioId: actor.usuarioId,
                 cliente,
                 detalle: { origen: 'ficha', inicioAnterior: aTexto(vigente.fechaInicio), inicio: datos.fechaIngreso },
+              },
+              transaccion,
+            );
+          }
+          if (cambiaCondicion && vinculo !== undefined) {
+            await transaccion.vinculo.update({ where: { id: vinculo.id }, data: { condicionLaboral: condicion } });
+            await this.auditoria.registrar(
+              {
+                accion: 'VINCULO_ACTUALIZAR',
+                entidad: 'vinculo',
+                entidadId: vinculo.id,
+                trabajadorId: id,
+                usuarioId: actor.usuarioId,
+                cliente,
+                detalle: { origen: 'ficha', condicionLaboralAnterior: vinculo.condicionLaboral, condicionLaboral: condicion },
               },
               transaccion,
             );
