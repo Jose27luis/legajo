@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, resource,
 import { RouterLink } from '@angular/router';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
 import { mensajeDeError } from '../../core/errors';
+import { CLASE_ROL_ARCHIVO, TEXTO_ESTADO, TEXTO_ROL_ARCHIVO } from '../../core/labels';
 import { SessionService } from '../../core/session.service';
 import { ArchiveService } from '../../services/archive.service';
 import { ArchiveAccessComponent } from './archive-access.component';
@@ -30,6 +31,9 @@ export class ArchiveWorkersComponent {
 
   protected readonly veTodo = computed(() => this.sesion.tiene('archivo.ver') || this.sesion.tiene('archivo.gestionar'));
   protected readonly gestiona = computed(() => this.sesion.tiene('archivo.gestionar'));
+  protected readonly textoEstado = TEXTO_ESTADO;
+  protected readonly textoRol = TEXTO_ROL_ARCHIVO;
+  protected readonly claseRol = CLASE_ROL_ARCHIVO;
   protected readonly pestanas = PESTANAS;
   protected readonly pestana = signal<Pestana>('personal');
   protected readonly texto = signal('');
