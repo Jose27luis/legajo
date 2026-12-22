@@ -18,7 +18,7 @@ export class LinkOptionsService {
 
   cargar(forzar = false): Promise<OpcionesVinculo> {
     if (forzar || this.pendiente === null) {
-      this.pendiente = Promise.all([this.catalogos.regimenes(), this.catalogos.cargos(), this.catalogos.areas()]).then(
+      this.pendiente = Promise.all([this.catalogos.regimenes(), this.catalogos.cargos(), this.catalogos.areasDeLegajo()]).then(
         ([regimenes, cargos, areas]) => {
           const activas = areas.filter((area) => area.activo);
           const opciones = {
