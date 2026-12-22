@@ -24,7 +24,7 @@ h3 {
   flex-wrap: wrap;
   padding: 9px 11px;
   border: 1px solid var(--linea);
-  border-radius: 9px;
+  border-radius: var(--radio-control);
   background: var(--superficie-suave);
   font-size: 13px;
   cursor: pointer;
@@ -57,7 +57,7 @@ h3 {
   align-items: center;
   gap: 9px;
   margin-top: 14px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -65,7 +65,7 @@ h3 {
 .nota {
   margin-top: 10px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
