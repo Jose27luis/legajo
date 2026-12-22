@@ -16,7 +16,7 @@ form {
   margin: 0;
   padding: 12px 16px 16px;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   background: var(--hoja);
 }
 
@@ -63,10 +63,10 @@ input[readonly] {
   padding: 12px 14px;
   border: 1px solid var(--ambar-borde);
   border-left: 4px solid var(--ambar);
-  border-radius: 9px;
+  border-radius: var(--radio-control);
   background: var(--ambar-tenue);
   color: var(--ambar-texto);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .atajos {
