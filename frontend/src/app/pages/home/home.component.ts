@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, resource, signal,
 import { Router, RouterLink } from '@angular/router';
 import { HeadshipFinderComponent } from '../../components/headship-finder/headship-finder.component';
 import { NewWorkerDialogComponent } from '../../components/new-worker-dialog/new-worker-dialog.component';
+import { PendingPanelComponent } from '../../components/pending-panel/pending-panel.component';
 import { ReentryDialogComponent } from '../../components/reentry-dialog/reentry-dialog.component';
 import { WorkerDirectoryComponent } from '../../components/worker-directory/worker-directory.component';
 import { mensajeDeError } from '../../core/errors';
@@ -9,10 +10,7 @@ import { nombreCompleto, rutaSeccion } from '../../core/labels';
 import type { EstadoTrabajador, Movimiento, TrabajadorDetalle, TrabajadorResumen } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
-import { BackupsService } from '../../services/backups.service';
 import { WorkersService } from '../../services/workers.service';
-
-const LIMITE_SIN_COPIA_MS = 36 * 60 * 60 * 1000;
 
 interface Indicador {
   titulo: string;
@@ -25,14 +23,20 @@ interface Indicador {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, HeadshipFinderComponent, WorkerDirectoryComponent, NewWorkerDialogComponent, ReentryDialogComponent],
+  imports: [
+    RouterLink,
+    HeadshipFinderComponent,
+    PendingPanelComponent,
+    WorkerDirectoryComponent,
+    NewWorkerDialogComponent,
+    ReentryDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
 export class HomeComponent {
   private readonly servicio = inject(WorkersService);
-  private readonly copias = inject(BackupsService);
   private readonly router = inject(Router);
   private readonly avisos = inject(ToastService);
   protected readonly sesion = inject(SessionService);
@@ -41,32 +45,12 @@ export class HomeComponent {
   private readonly reingreso = viewChild.required(ReentryDialogComponent);
   private readonly directorio = viewChild.required(WorkerDirectoryComponent);
   private readonly jefaturas = viewChild.required(HeadshipFinderComponent);
+  private readonly pendientes = viewChild.required(PendingPanelComponent);
 
   protected readonly resumen = resource({ loader: () => this.servicio.resumen() });
   protected readonly errorResumen = computed(() => {
     const error = this.resumen.error();
     return error === undefined ? null : mensajeDeError(error);
-  });
-  private readonly respaldos = resource({
-    params: () => (this.sesion.tiene('backup.gestionar') ? true : undefined),
-    loader: () => this.copias.estado(),
-  });
-  protected readonly avisoRespaldo = computed(() => {
-    if (!this.respaldos.hasValue()) {
-      return null;
-    }
-    const estado = this.respaldos.value();
-    if (!estado.configurado) {
-      return 'Las copias de seguridad no están configuradas en el servidor.';
-    }
-    if (estado.ultima?.estado === 'ERROR') {
-      return 'La última copia de seguridad falló.';
-    }
-    const correcta = estado.ultimaCorrecta === null ? 0 : Date.parse(estado.ultimaCorrecta.inicio);
-    if (!estado.pendiente && Date.now() - correcta > LIMITE_SIN_COPIA_MS) {
-      return 'No hay una copia de seguridad correcta en las últimas 36 horas.';
-    }
-    return null;
   });
 
   protected readonly indicadores = computed<Indicador[]>(() => {
@@ -156,10 +140,12 @@ export class HomeComponent {
     this.resumen.reload();
     this.jefaturas().recargar();
     this.directorio().recargar();
+    this.pendientes().recargar();
   }
 
   protected alCambiarDirectorio(): void {
     this.resumen.reload();
     this.jefaturas().recargar();
+    this.pendientes().recargar();
   }
 }
