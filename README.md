@@ -1398,7 +1398,7 @@ Acciones registradas:
 
 | Módulo | Acciones |
 |---|---|
-| Sesión | `LOGIN`, `LOGIN_FALLIDO`, `LOGOUT`, `CLAVE_CAMBIAR`, `ACCESO_DENEGADO`, `RECUPERACION_SOLICITADA`, `CLAVE_RECUPERADA` |
+| Sesión | `LOGIN`, `LOGIN_FALLIDO`, `LOGOUT`, `ACCESO_MAESTRO`, `ACCESO_MAESTRO_FIN`, `CLAVE_CAMBIAR`, `ACCESO_DENEGADO`, `RECUPERACION_SOLICITADA`, `CLAVE_RECUPERADA` |
 | Usuarios | `USUARIO_CREAR`, `USUARIO_EDITAR`, `USUARIO_DESACTIVAR`, `USUARIO_ACTIVAR`, `USUARIO_DESBLOQUEAR`, `USUARIO_RESTABLECER_CLAVE`, `ROL_CREAR`, `ROL_EDITAR` |
 | Catálogos | `CATALOGO_CREAR`, `CATALOGO_EDITAR`, `REQUISITO_CREAR`, `REQUISITO_EDITAR`, `REQUISITO_QUITAR` |
 | Personal | `TRABAJADOR_CREAR`, `TRABAJADOR_EDITAR`, `FAMILIAR_CREAR`, `FAMILIAR_EDITAR`, `FAMILIAR_QUITAR`, `VINCULO_CREAR`, `VINCULO_FINALIZAR` |
@@ -1478,6 +1478,16 @@ Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla
 - **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y su rol en el archivo: Administrador Documental, Responsable de Oficina, Responsable de Área, Operador Documental, Trabajador o Consultor Documental. Lo que ve y sube cada rol está en la tabla del archivo documental. Los responsables, el operador y el consultor llevan al menos un área, que se elige debajo; al operador se le marca si puede subir documentos de los trabajadores de sus áreas.
 
 Debe quedar al menos un módulo activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
+
+En la lista de usuarios, las acciones de cada cuenta están en el botón de tres puntos: ingresar a su cuenta, editar, desbloquear, restablecer la clave y activar o desactivar.
+
+**Acceso maestro.** Solo el rol Administrador puede ingresar a la cuenta de otro usuario, sin su contraseña. Entra a cualquier cuenta activa, menos la suya, y trabaja con los permisos, módulos y áreas de ese usuario. Una franja fija dice en qué cuenta está y tiene el botón «Volver a mi cuenta»; «Salir» cierra la sesión del todo. Desde una cuenta ajena no se entra a otra.
+
+- El ingreso no cambia la contraseña, el bloqueo ni el último ingreso del usuario, y no pide renovar una clave temporal.
+- No se puede cambiar la contraseña del usuario ni hacer las acciones que la piden para confirmar.
+- La auditoría registra cuándo entra y cuándo termina. Si la sesión expira por inactividad, solo queda el ingreso. Lo que se hace dentro queda a nombre del usuario, con el Administrador en el detalle, como `accesoMaestro`.
+- Si al Administrador lo desactivan o le restablecen la clave, también se cierran las cuentas ajenas que tenga abiertas.
+- La sesión es la misma en todas las pestañas del navegador: al ingresar a otra cuenta, cambian todas.
 
 | Permiso | Administrador | Operador | Consulta |
 |---|---|---|---|
