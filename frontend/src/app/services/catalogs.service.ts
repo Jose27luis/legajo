@@ -16,7 +16,7 @@ import type {
 
 const BASE = '/api/catalogs';
 
-type DatosArea = Omit<Area, 'id' | 'padreNombre' | 'trabajadoresInternos' | 'responsable'>;
+type DatosArea = Omit<Area, 'id' | 'padreNombre' | 'interna' | 'trabajadoresInternos' | 'responsable'>;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogsService {
@@ -60,6 +60,10 @@ export class CatalogsService {
 
   areas(): Promise<Area[]> {
     return firstValueFrom(this.http.get<Area[]>(`${BASE}/areas`));
+  }
+
+  async areasDeLegajo(): Promise<Area[]> {
+    return (await this.areas()).filter((area) => !area.interna);
   }
 
   crearArea(datos: DatosArea): Promise<Area> {
