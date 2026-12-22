@@ -406,6 +406,8 @@ En cada documento quedan a la vista «Ver PDF», «Descargar» y, en las resoluc
 | Meta y monto total | Informes y memorandos de requerimiento |
 | Tipo de resolución (R.A.R. o R.D.R.) y áreas notificadas | Resoluciones |
 
+Remitente y destinatario se piden y se muestran en las seis secciones. Al entrar al campo se despliega el personal del padrón, con su cargo y área, y se busca por nombre o apellidos. Si la persona o entidad es de fuera, se escribe su nombre. Se guarda el nombre tal como quedó en el documento, aunque después cambie en el padrón. La lista no muestra el número de documento y solo la ven las cuentas que pueden registrar en el archivo; el Consultor no.
+
 La base de datos rechaza las combinaciones que no corresponden: una resolución sin tipo, un oficio con meta o un requerimiento sin monto.
 
 Seguimiento de una resolución: cada área notificada se marca cuando recibe la notificación, y además se marcan la entrega al interesado, el archivo y el registro en el legajo. Cada marca guarda su fecha. El estado es Pendiente si no hay nada marcado, Completado si está todo y En proceso en los demás casos. Desde el seguimiento se agregan o quitan áreas.
