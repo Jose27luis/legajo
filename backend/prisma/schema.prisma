@@ -203,23 +203,24 @@ model Trabajador {
 }
 
 model Vinculo {
-  id           String       @id @default(uuid()) @db.Uuid
-  trabajadorId String       @map("trabajador_id") @db.Uuid
-  regimenId    Int          @map("regimen_id")
-  tipoPersonal TipoPersonal @map("tipo_personal")
-  cargoId      Int          @map("cargo_id")
-  areaId       Int          @map("area_id")
-  fechaInicio  DateTime     @map("fecha_inicio") @db.Date
-  fechaFin     DateTime?    @map("fecha_fin") @db.Date
-  motivoFin    MotivoFin?   @map("motivo_fin")
-  referencia   String?      @db.VarChar(160)
-  actual       Boolean      @default(true)
-  creadoEn     DateTime     @default(now()) @map("creado_en") @db.Timestamptz(3)
-  trabajador   Trabajador   @relation(fields: [trabajadorId], references: [id], onDelete: Restrict)
-  regimen      Regimen      @relation(fields: [regimenId], references: [id], onDelete: Restrict)
-  cargo        Cargo        @relation(fields: [cargoId], references: [id], onDelete: Restrict)
-  area         Area         @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  documentos   Documento[]
+  id               String       @id @default(uuid()) @db.Uuid
+  trabajadorId     String       @map("trabajador_id") @db.Uuid
+  regimenId        Int          @map("regimen_id")
+  condicionLaboral String?      @map("condicion_laboral") @db.VarChar(80)
+  tipoPersonal     TipoPersonal @map("tipo_personal")
+  cargoId          Int          @map("cargo_id")
+  areaId           Int          @map("area_id")
+  fechaInicio      DateTime     @map("fecha_inicio") @db.Date
+  fechaFin         DateTime?    @map("fecha_fin") @db.Date
+  motivoFin        MotivoFin?   @map("motivo_fin")
+  referencia       String?      @db.VarChar(160)
+  actual           Boolean      @default(true)
+  creadoEn         DateTime     @default(now()) @map("creado_en") @db.Timestamptz(3)
+  trabajador       Trabajador   @relation(fields: [trabajadorId], references: [id], onDelete: Restrict)
+  regimen          Regimen      @relation(fields: [regimenId], references: [id], onDelete: Restrict)
+  cargo            Cargo        @relation(fields: [cargoId], references: [id], onDelete: Restrict)
+  area             Area         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  documentos       Documento[]
 
   @@index([trabajadorId, fechaInicio(sort: Desc)], map: "ix_vinculo_trabajador")
   @@index([areaId, actual], map: "ix_vinculo_area")
