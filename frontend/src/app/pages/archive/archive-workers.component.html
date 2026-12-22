@@ -33,9 +33,19 @@
     <app-archive-areas />
   } @else {
   <section class="tarjeta">
-    <div class="campo buscador">
-      <label for="buscar-archivo">Buscar trabajador</label>
-      <input id="buscar-archivo" type="search" autocomplete="off" [value]="texto()" (input)="escribir($event)" />
+    <div class="filtros">
+      <div class="campo buscador">
+        <label for="buscar-archivo">Buscar trabajador</label>
+        <input id="buscar-archivo" type="search" autocomplete="off" [value]="texto()" (input)="escribir($event)" />
+      </div>
+      <div class="campo">
+        <label for="archivo-estado">Estado</label>
+        <app-search-select idCampo="archivo-estado" [opciones]="opcionesEstado" [seleccion]="estado()" (cambio)="filtrarEstado($event)" />
+      </div>
+      <div class="campo">
+        <label for="archivo-tipo">Tipo de usuario</label>
+        <app-search-select idCampo="archivo-tipo" [opciones]="opcionesTipo" [seleccion]="tipoUsuario()" (cambio)="filtrarTipo($event)" />
+      </div>
     </div>
 
     @if (error(); as mensaje) {
@@ -46,7 +56,7 @@
     } @else if (trabajadores.isLoading() && lista().length === 0) {
       <app-skeleton forma="lista" [cantidad]="5" texto="Cargando trabajadores" />
     } @else if (esperaBusqueda()) {
-      <p class="vacio">Escribe al menos parte del nombre o del documento.</p>
+      <p class="vacio">Escribe parte del nombre o del documento, o elige un tipo de usuario.</p>
     } @else {
       <ul class="lista">
         @for (trabajador of lista(); track trabajador.id) {
@@ -83,6 +93,9 @@
           <li class="vacio">Ningún trabajador coincide con la búsqueda.</li>
         }
       </ul>
+      @if (lista().length === limite) {
+        <p class="nota">Se muestran los primeros {{ limite }}. Afina la búsqueda para ver los demás.</p>
+      }
     }
   </section>
   }
