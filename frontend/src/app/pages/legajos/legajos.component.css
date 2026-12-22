@@ -19,7 +19,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--radio-panel);
   background: var(--primario-claro);
   color: var(--primario);
 }
@@ -33,13 +33,13 @@
 
 h3 {
   color: var(--titulo);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .presentacion p,
 .nota {
   color: var(--tinta-suave);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .campo input {
