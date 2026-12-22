@@ -66,6 +66,10 @@ export class SearchComponent {
 
   readonly texto = input('', { transform: (valor: string | undefined) => valor ?? '' });
 
+  readonly estadoDocumento = input(null, {
+    transform: (valor: string | undefined) => ESTADOS_DOCUMENTO.find((estado) => estado === valor) ?? null,
+  });
+
   protected readonly maximoSeleccion = MAXIMO_SELECCION;
   protected readonly opcionesEstadoDocumento = OPCIONES_ESTADO_DOCUMENTO;
   protected readonly opcionesTipoPersonal = OPCIONES_TIPO_PERSONAL;
@@ -82,10 +86,11 @@ export class SearchComponent {
   protected readonly opciones = resource({ loader: () => this.opcionesFiltro.cargar() });
 
   protected readonly borrador = linkedSignal<string, string>({ source: this.texto, computation: (texto) => texto });
-  protected readonly filtros = linkedSignal<string, FiltrosBusqueda>({
-    source: this.texto,
-    computation: (texto) => ({ ...FILTROS_VACIOS, texto }),
-  });
+  protected readonly filtros = linkedSignal<FiltrosBusqueda>(() => ({
+    ...FILTROS_VACIOS,
+    texto: this.texto(),
+    estadoDocumento: this.estadoDocumento(),
+  }));
   protected readonly pagina = linkedSignal<FiltrosBusqueda, number>({ source: this.filtros, computation: () => 1 });
   protected readonly trabajador = signal<TrabajadorLote | null>(null);
   private desdeTexto = false;
