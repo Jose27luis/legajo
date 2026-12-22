@@ -1125,6 +1125,7 @@ export interface TrabajadorArchivo {
   area: string | null;
   direccion: string | null;
   estado: EstadoTrabajador;
+  rolArchivo: RolArchivo | null;
 }
 
 export interface ResumenTrabajadorArchivo extends TrabajadorArchivo {
