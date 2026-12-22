@@ -18,7 +18,7 @@
 
 h2 {
   color: var(--titulo);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -81,7 +81,7 @@ h2 {
   height: 22px;
   margin-right: 2px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radio-chico);
   background: var(--primario-claro);
   color: var(--primario-oscuro);
   font-weight: 750;
@@ -107,7 +107,7 @@ h2 {
 
 .pie p {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .paginas {
