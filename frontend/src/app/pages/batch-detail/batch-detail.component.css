@@ -42,7 +42,7 @@ h3 {
 
 .cifras dd {
   margin: 3px 0 0;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -103,7 +103,7 @@ h3 {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   color: var(--tinta);
   font: inherit;
@@ -133,10 +133,10 @@ h3 {
   place-items: center;
   width: 32px;
   height: 38px;
-  border-radius: 5px;
+  border-radius: var(--radio-chico);
   background: var(--alerta-claro);
   color: var(--alerta-texto);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -149,12 +149,12 @@ h3 {
 .destino {
   display: grid;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .datos strong {
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -187,7 +187,7 @@ h3 {
   border-radius: 999px;
   background: var(--primario-claro);
   color: var(--primario-oscuro);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -199,7 +199,7 @@ h3 {
 
 .enlaces a {
   color: var(--primario);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
