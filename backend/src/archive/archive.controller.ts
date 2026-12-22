@@ -5,6 +5,7 @@ import { datosCliente } from '../common/client';
 import { SesionActual } from '../common/decorators';
 import type { SesionActiva } from '../common/session';
 import {
+  ArchivePeopleQueryDto,
   ArchiveWorkersQueryDto,
   CreateArchiveDocumentDto,
   ReplaceArchivePdfDto,
@@ -12,7 +13,7 @@ import {
   TrackingInputDto,
   VoidArchiveDocumentDto,
 } from './dto/archive-input.dto';
-import { ArchiveDocumentDto, ArchiveOverviewDto, ArchiveWorkerSummaryDto } from './dto/archive.dto';
+import { ArchiveDocumentDto, ArchiveOverviewDto, ArchivePersonDto, ArchiveWorkerSummaryDto } from './dto/archive.dto';
 import { ArchiveService } from './archive.service';
 
 const ID = new ParseUUIDPipe({ version: '4' });
@@ -27,6 +28,13 @@ export class ArchiveController {
   @ApiResponse({ status: 200, type: [ArchiveWorkerSummaryDto] })
   async trabajadores(@Query() consulta: ArchiveWorkersQueryDto, @SesionActual() sesion: SesionActiva): Promise<ArchiveWorkerSummaryDto[]> {
     return this.archivo.trabajadores(consulta, sesion);
+  }
+
+  @Get('people')
+  @ApiOperation({ summary: 'Personal que se puede elegir como remitente o destinatario' })
+  @ApiResponse({ status: 200, type: [ArchivePersonDto] })
+  async personas(@Query() consulta: ArchivePeopleQueryDto, @SesionActual() sesion: SesionActiva): Promise<ArchivePersonDto[]> {
+    return this.archivo.personas(consulta.q, sesion);
   }
 
   @Get('workers/:trabajadorId')
