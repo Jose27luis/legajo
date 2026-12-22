@@ -1141,6 +1141,14 @@ export interface ResumenTrabajadorArchivo extends TrabajadorArchivo {
   propio: boolean;
 }
 
+export interface PersonaArchivo {
+  id: string;
+  nombre: string;
+  cargo: string | null;
+  area: string | null;
+  estado: EstadoTrabajador;
+}
+
 export interface ArchivoTrabajador {
   trabajador: TrabajadorArchivo;
   puedeSubir: boolean;
