@@ -8,7 +8,7 @@
   padding: 12px 16px;
   border: 1px solid var(--primario-borde);
   border-left: 4px solid var(--primario);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   background: var(--primario-tenue);
   color: var(--tinta);
   font-size: 13px;
@@ -25,7 +25,7 @@
   gap: 8px;
   margin-top: 10px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--primario-claro);
 }
 
@@ -38,7 +38,7 @@
   flex: none;
   padding: 3px 9px;
   border: 1px solid var(--primario-borde);
-  border-radius: 7px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
   font-size: 12px;
   white-space: nowrap;
@@ -49,7 +49,7 @@
   margin-left: auto;
   padding-left: 12px;
   border-left: 1px solid var(--primario-borde);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.35;
   white-space: nowrap;
@@ -59,7 +59,7 @@
   margin-bottom: 14px;
   overflow: hidden;
   border: 1px solid var(--linea);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--superficie-suave);
 }
 
@@ -75,7 +75,7 @@
 .bloque h3 {
   margin: 0;
   color: var(--titulo);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .bloque > .nota,
@@ -87,7 +87,7 @@
 
 .nota {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -124,7 +124,7 @@
 
 .archivo {
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
@@ -149,10 +149,10 @@
   margin-top: 22px;
   padding: 5px 0;
   border: 1px solid var(--linea);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
   color: var(--tinta-media);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.25;
   text-align: center;
@@ -207,7 +207,7 @@
 .grupo {
   margin: 2px 0 4px;
   color: var(--primario-texto);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -229,7 +229,7 @@
   padding: 9px 11px;
   border: 1px solid var(--primario-borde);
   border-left: 3px solid var(--primario);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
 }
 
@@ -246,10 +246,10 @@
   width: 40px;
   height: 40px;
   border: 1px solid var(--primario-borde);
-  border-radius: 7px;
+  border-radius: var(--radio-chico);
   background: var(--primario-claro);
   color: var(--primario);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -280,7 +280,7 @@
   border-radius: 999px;
   background: var(--hoja);
   color: var(--primario-texto);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -298,7 +298,7 @@
   gap: 6px 0;
   margin-top: 8px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--primario-tenue);
   color: var(--tinta);
   font-size: 12px;
