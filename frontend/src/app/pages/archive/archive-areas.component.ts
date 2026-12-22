@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DialogComponent } from '../../components/dialog/dialog.component';
+import { IconComponent } from '../../components/icon/icon.component';
 import { InternalAreaWorkersComponent } from '../../components/internal-area-workers/internal-area-workers.component';
+import { MoreMenuComponent } from '../../components/more-menu/more-menu.component';
 import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../components/search-select/search-select.component';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
 import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
@@ -23,7 +25,7 @@ interface Oficina {
 
 @Component({
   selector: 'app-archive-areas',
-  imports: [DialogComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent, InternalAreaWorkersComponent],
+  imports: [DialogComponent, IconComponent, MoreMenuComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent, InternalAreaWorkersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive-areas.component.html',
   styleUrl: './archive-areas.component.css',
@@ -37,6 +39,8 @@ export class ArchiveAreasComponent implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly busqueda = signal('');
+  private readonly abiertas = signal<ReadonlySet<number>>(new Set());
+  private readonly plegadasAlBuscar = signal<ReadonlySet<number>>(new Set());
   protected readonly textoTipo = TEXTO_TIPO_AREA;
   protected readonly conTrabajadores = signal<Area | null>(null);
 
@@ -104,7 +108,23 @@ export class ArchiveAreasComponent implements OnInit {
   protected buscar(evento: Event): void {
     if (evento.target instanceof HTMLInputElement) {
       this.busqueda.set(evento.target.value);
+      this.plegadasAlBuscar.set(new Set());
     }
+  }
+
+  protected estaAbierta(oficinaId: number): boolean {
+    return this.busqueda().trim() === '' ? this.abiertas().has(oficinaId) : !this.plegadasAlBuscar().has(oficinaId);
+  }
+
+  protected alternar(oficinaId: number): void {
+    const conjunto = this.busqueda().trim() === '' ? this.abiertas : this.plegadasAlBuscar;
+    conjunto.update((actuales) => {
+      const nuevas = new Set(actuales);
+      if (!nuevas.delete(oficinaId)) {
+        nuevas.add(oficinaId);
+      }
+      return nuevas;
+    });
   }
 
   protected nueva(oficina: Area | null): void {
@@ -160,6 +180,7 @@ export class ArchiveAreasComponent implements OnInit {
       if (actual === null) {
         const creada = await this.servicio.crearArea(nombre, oficinaId, responsableId);
         this.areas.update((lista) => [...lista, creada]);
+        this.abiertas.update((actuales) => new Set(actuales).add(oficinaId));
         this.avisos.exito(`${creada.nombre} creada`);
       } else {
         const editada = await this.servicio.editarArea(actual.id, nombre, responsableId);
