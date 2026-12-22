@@ -17,16 +17,35 @@
   } @else {
     <ul class="oficinas">
       @for (grupo of oficinas(); track grupo.oficina.id) {
+        @let abierta = estaAbierta(grupo.oficina.id);
         <li class="oficina">
           <div class="cabecera">
-            <span class="nombre">
-              <strong>{{ grupo.oficina.nombre }}</strong>
-              <small>{{ textoTipo[grupo.oficina.tipo] }}</small>
-            </span>
+            @if (grupo.areas.length > 0) {
+              <button
+                type="button"
+                class="desplegar"
+                [attr.aria-expanded]="abierta"
+                [attr.aria-controls]="'areas-de-' + grupo.oficina.id"
+                (click)="alternar(grupo.oficina.id)"
+              >
+                <app-icon nombre="abajo" [tamano]="18" class="flecha" [class.abierta]="abierta" />
+                <span class="nombre">
+                  <strong>{{ grupo.oficina.nombre }}</strong>
+                  <small
+                    >{{ textoTipo[grupo.oficina.tipo] }} · {{ grupo.areas.length }} {{ grupo.areas.length === 1 ? 'área' : 'áreas' }}</small
+                  >
+                </span>
+              </button>
+            } @else {
+              <span class="nombre sin-areas">
+                <strong>{{ grupo.oficina.nombre }}</strong>
+                <small>{{ textoTipo[grupo.oficina.tipo] }} · Sin áreas</small>
+              </span>
+            }
             <button type="button" class="boton chico" (click)="nueva(grupo.oficina)">Agregar área</button>
           </div>
-          @if (grupo.areas.length > 0) {
-            <ul class="areas">
+          @if (grupo.areas.length > 0 && abierta) {
+            <ul class="areas" [id]="'areas-de-' + grupo.oficina.id">
               @for (area of grupo.areas; track area.id) {
                 <li>
                   <span class="nombre">
@@ -35,12 +54,14 @@
                   </span>
                   <span class="cantidad">{{ area.trabajadoresInternos }} {{ area.trabajadoresInternos === 1 ? 'trabajador' : 'trabajadores' }}</span>
                   <span class="acciones">
-                    <button type="button" class="boton chico" (click)="ver(area)">Ver</button>
-                    <button type="button" class="boton chico" (click)="conTrabajadores.set(area)">Trabajadores</button>
-                    <button type="button" class="boton chico" (click)="editar(area)">Editar</button>
-                    @if (area.interna) {
-                      <button type="button" class="boton chico peligro" (click)="pedirEliminar(area)">Eliminar</button>
-                    }
+                    <button type="button" class="boton chico" (click)="ver(area)">Ver trabajadores</button>
+                    <app-more-menu [contexto]="area.nombre">
+                      <button type="button" class="opcion-menu" (click)="conTrabajadores.set(area)">Agregar o quitar trabajadores</button>
+                      <button type="button" class="opcion-menu" (click)="editar(area)">Editar área</button>
+                      @if (area.interna) {
+                        <button type="button" class="opcion-menu peligro" (click)="pedirEliminar(area)">Eliminar área</button>
+                      }
+                    </app-more-menu>
                   </span>
                 </li>
               }
