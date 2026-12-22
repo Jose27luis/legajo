@@ -37,6 +37,14 @@ export class SessionService {
     return usuario;
   }
 
+  async ingresarComo(usuarioId: string): Promise<void> {
+    await firstValueFrom(this.http.post<UsuarioSesion>(`/api/auth/enter/${usuarioId}`, {}));
+  }
+
+  async volver(): Promise<void> {
+    await firstValueFrom(this.http.post<UsuarioSesion>('/api/auth/return', {}));
+  }
+
   async cambiarClave(claveActual: string, claveNueva: string): Promise<UsuarioSesion> {
     const usuario = await firstValueFrom(this.http.post<UsuarioSesion>('/api/auth/change-password', { claveActual, claveNueva }));
     this.estado.set(usuario);
@@ -66,6 +74,11 @@ export class SessionService {
   miArchivo(): string | null {
     const usuario = this.estado();
     return usuario !== null && usuario.moduloArchivo ? usuario.trabajadorId : null;
+  }
+
+  tieneAccesoMaestro(): boolean {
+    const usuario = this.estado();
+    return usuario !== null && usuario.administrador === null && usuario.moduloLegajos && usuario.rol === 'Administrador';
   }
 
   usaLegajos(): boolean {
