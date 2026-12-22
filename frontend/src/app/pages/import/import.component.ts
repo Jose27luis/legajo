@@ -16,8 +16,8 @@ const MOTIVO_POR_DEFECTO: MotivoCese = 'OTRA_CAUSA';
 const MOTIVOS_PADRON: readonly MotivoCese[] = ['RENUNCIA', 'FIN_CONTRATO', 'FALLECIMIENTO', 'JUBILACION', 'DESTITUCION', 'OTRA_CAUSA'];
 
 const PLANTILLA = [
-  'dni;apellido_paterno;apellido_materno;nombres;tipo_personal;regimen;area;cargo;estado;fecha_ingreso;fecha_cese;motivo_cese',
-  '00000000;APELLIDO;APELLIDO;NOMBRES;ADMINISTRATIVO;D.L. 276;Oficina de Personal;Técnico administrativo;ACTIVO;01/03/2020;;',
+  'dni;apellido_paterno;apellido_materno;nombres;tipo_personal;regimen;condicion_laboral;area;cargo;estado;fecha_ingreso;fecha_cese;motivo_cese',
+  '00000000;APELLIDO;APELLIDO;NOMBRES;ADMINISTRATIVO;D.L. 276;Nombrado;Oficina de Personal;Técnico administrativo;ACTIVO;01/03/2020;;',
 ].join('\r\n');
 
 type Fase = 'elegir' | 'analizando' | 'revisar' | 'terminado';
@@ -317,7 +317,7 @@ export class ImportComponent {
       this.resultado.set(resultado);
       this.fase.set('terminado');
       this.avisos.exito(
-        `Se registraron ${resultado.importados} trabajadores, se completó la formación de ${resultado.completados} y se cesó a ${resultado.cesados} que ya no figuran en el padrón.`,
+        `Se registraron ${resultado.importados} trabajadores, se completaron los datos de ${resultado.completados} y se cesó a ${resultado.cesados} que ya no figuran en el padrón.`,
       );
     } catch (error: unknown) {
       this.error.set(mensajeDeError(error));
