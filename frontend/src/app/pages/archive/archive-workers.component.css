@@ -59,7 +59,7 @@ h1 {
 
 .fila {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) 100px;
   align-items: center;
   gap: 14px;
   padding: 11px 16px;
@@ -74,10 +74,15 @@ h1 {
 }
 
 .persona,
-.unidad {
+.unidad,
+.usuario {
   display: grid;
   gap: 2px;
   font-size: 13.5px;
+}
+
+.usuario {
+  justify-items: start;
 }
 
 .persona strong {
