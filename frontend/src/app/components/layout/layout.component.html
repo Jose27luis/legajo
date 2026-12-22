@@ -75,6 +75,18 @@
   <button type="button" class="velo" aria-label="Cerrar menú" tabindex="-1" (click)="menuMovil.set(false)"></button>
 
   <div class="principal">
+    @if (sesion.usuario(); as usuario) {
+      @if (usuario.administrador !== null) {
+        <div class="acceso-maestro" role="status">
+          <span
+            >Estás en la cuenta de <strong>{{ usuario.nombreCompleto }}</strong></span
+          >
+          <button type="button" class="boton chico" (click)="volverAMiCuenta()" [disabled]="volviendo()" [attr.aria-busy]="volviendo()">
+            Volver a mi cuenta
+          </button>
+        </div>
+      }
+    }
     <header class="superior">
       <button
         type="button"
