@@ -10,6 +10,7 @@ import { sinDuplicados } from '../common/unique-violation';
 import { soloAreasInternas } from '../catalogs/organization.service';
 import { ESTABLECIMIENTOS, SEDE_DIRESA, UNIDADES_DIRESA } from '../organization-catalogs';
 import { GRADOS_INSTRUCCION } from '../education-catalog';
+import { CONDICIONES_LABORALES, LARGO_CONDICION_LABORAL } from '../labor-condition-catalog';
 import type {
   FormationImportDto,
   ImportPreviewDto,
@@ -76,6 +77,14 @@ function formacion(fila: FilaLeida): FormacionLeida {
     profesion: profesion === '' ? null : profesion,
     condicionProfesion: grado.condiciones.includes(condicion) ? condicion : null,
   };
+}
+
+function condicionLaboral(fila: FilaLeida): string | null {
+  const texto = primero(fila, 'condicion_laboral').slice(0, LARGO_CONDICION_LABORAL).trim();
+  if (texto === '') {
+    return null;
+  }
+  return CONDICIONES_LABORALES.find((condicion) => compacto(condicion) === compacto(texto)) ?? texto;
 }
 
 function primero(fila: FilaLeida, ...claves: string[]): string {
@@ -207,7 +216,14 @@ export class WorkerImportService {
       (
         await this.prisma.trabajador.findMany({
           where: { numeroDoc: { in: leidos.map((item) => item.numero) } },
-          select: { tipoDocIdentidad: true, numeroDoc: true, gradoInstruccion: true, profesion: true, condicionProfesion: true },
+          select: {
+            tipoDocIdentidad: true,
+            numeroDoc: true,
+            gradoInstruccion: true,
+            profesion: true,
+            condicionProfesion: true,
+            vinculos: { where: { actual: true }, take: 1, select: { condicionLaboral: true } },
+          },
         })
       ).map((trabajador) => [claveDocumento(trabajador.tipoDocIdentidad, trabajador.numeroDoc), trabajador]),
     );
@@ -236,12 +252,14 @@ export class WorkerImportService {
       const registrado = existentes.get(clave);
       if (registrado !== undefined) {
         const leida = formacion(fila);
+        const condicion = registrado.vinculos.at(0)?.condicionLaboral === null ? condicionLaboral(fila) : null;
         const faltan =
+          condicion !== null ||
           (registrado.gradoInstruccion === null && leida.gradoInstruccion !== null) ||
           (registrado.profesion === null && leida.profesion !== null) ||
           (registrado.condicionProfesion === null && leida.condicionProfesion !== null);
-        if (leida.gradoInstruccion !== null && faltan) {
-          completar.push({ tipoDocIdentidad: leido.tipo, numeroDoc: leido.numero, ...leida, gradoInstruccion: leida.gradoInstruccion });
+        if (faltan) {
+          completar.push({ tipoDocIdentidad: leido.tipo, numeroDoc: leido.numero, condicionLaboral: condicion, ...leida });
           return;
         }
         observar(`${leido.tipo} ya registrado (${leido.numero}).`);
@@ -320,6 +338,7 @@ export class WorkerImportService {
         fechaNacimiento: nacimiento !== null && nacimiento < fechaIngreso ? nacimiento : null,
         tipoPersonal: tipoPersonal(fila),
         regimen: regimen.nombre,
+        condicionLaboral: condicionLaboral(fila),
         area,
         cargo,
         estado,
@@ -489,13 +508,14 @@ export class WorkerImportService {
     cliente: DatosCliente,
   ): Promise<ImportResultDto> {
     if (filas.length === 0 && completar.length === 0 && cesar.length === 0) {
-      throw new ConflictException('No hay trabajadores para importar, datos de formación para completar ni ceses por registrar');
+      throw new ConflictException('No hay trabajadores para importar, datos para completar ni ceses por registrar');
     }
     if (cesar.length > 0 && documentosPadron.length === 0) {
       throw new ConflictException('Para cesar a quienes no figuran se necesita el padrón INFORHUS. Vuelve a validar el archivo.');
     }
     const fueraDeCatalogo = completar.find(
       (item) =>
+        (item.gradoInstruccion !== null || item.profesion !== null || item.condicionProfesion !== null) &&
         !GRADOS_INSTRUCCION.some(
           (grado) =>
             grado.nombre === item.gradoInstruccion && (item.condicionProfesion === null || grado.condiciones.includes(item.condicionProfesion)),
@@ -600,6 +620,7 @@ export class WorkerImportService {
                   vinculos: {
                     create: {
                       regimenId: idRegimen.get(fila.regimen) ?? 0,
+                      condicionLaboral: fila.condicionLaboral,
                       tipoPersonal: fila.tipoPersonal,
                       cargoId,
                       areaId,
@@ -629,19 +650,45 @@ export class WorkerImportService {
             for (const item of completar) {
               const trabajador = await transaccion.trabajador.findUnique({
                 where: { tipoDocIdentidad_numeroDoc: { tipoDocIdentidad: item.tipoDocIdentidad, numeroDoc: item.numeroDoc } },
-                select: { id: true, gradoInstruccion: true, profesion: true, condicionProfesion: true },
+                select: {
+                  id: true,
+                  gradoInstruccion: true,
+                  profesion: true,
+                  condicionProfesion: true,
+                  vinculos: { where: { actual: true }, take: 1, select: { id: true, condicionLaboral: true } },
+                },
               });
               if (trabajador === null) {
                 continue;
               }
+              const vinculo = trabajador.vinculos.at(0);
+              const completaCondicion = item.condicionLaboral !== null && vinculo?.condicionLaboral === null;
+              if (completaCondicion) {
+                await transaccion.vinculo.update({ where: { id: vinculo.id }, data: { condicionLaboral: item.condicionLaboral } });
+                await this.auditoria.registrar(
+                  {
+                    accion: 'VINCULO_ACTUALIZAR',
+                    entidad: 'vinculo',
+                    entidadId: vinculo.id,
+                    trabajadorId: trabajador.id,
+                    usuarioId: sesion.usuarioId,
+                    cliente,
+                    detalle: { origen: 'padron', condicionLaboralAnterior: null, condicionLaboral: item.condicionLaboral },
+                  },
+                  transaccion,
+                );
+              }
               const cambios = {
-                ...(trabajador.gradoInstruccion === null ? { gradoInstruccion: item.gradoInstruccion } : {}),
+                ...(trabajador.gradoInstruccion === null && item.gradoInstruccion !== null
+                  ? { gradoInstruccion: item.gradoInstruccion }
+                  : {}),
                 ...(trabajador.profesion === null && item.profesion !== null ? { profesion: item.profesion } : {}),
                 ...(trabajador.condicionProfesion === null && item.condicionProfesion !== null
                   ? { condicionProfesion: item.condicionProfesion }
                   : {}),
               };
               if (Object.keys(cambios).length === 0) {
+                completados += completaCondicion ? 1 : 0;
                 continue;
               }
               await transaccion.trabajador.update({ where: { id: trabajador.id }, data: cambios });
