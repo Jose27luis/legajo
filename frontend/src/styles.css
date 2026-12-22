@@ -473,26 +473,15 @@ p {
 }
 
 .opciones-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 10;
-  display: grid;
+  position: fixed;
+  inset: auto;
   min-width: 190px;
+  margin: 0;
   padding: 6px;
   border: 1px solid var(--linea);
   border-radius: var(--radio-control);
   background: var(--hoja);
   box-shadow: var(--sombra-menu);
-}
-
-.opciones-menu.al-inicio {
-  right: auto;
-  left: 0;
-}
-
-.opciones-menu[hidden] {
-  display: none;
 }
 
 .opcion-menu {
