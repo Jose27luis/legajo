@@ -8,6 +8,8 @@ import { SectionsController } from './sections.controller';
 import { UbigeoController } from './ubigeo.controller';
 import { EducationController } from './education.controller';
 import { InternalAreasService } from './internal-areas.service';
+import { LaborConditionsController } from './labor-conditions.controller';
+import { LaborConditionsService } from './labor-conditions.service';
 
 @Module({
   controllers: [
@@ -16,8 +18,9 @@ import { InternalAreasService } from './internal-areas.service';
     OrganizationController,
     UbigeoController,
     EducationController,
+    LaborConditionsController,
   ],
-  providers: [DocumentTypesService, RequirementsService, OrganizationService, InternalAreasService],
-  exports: [DocumentTypesService, OrganizationService, InternalAreasService],
+  providers: [DocumentTypesService, RequirementsService, OrganizationService, InternalAreasService, LaborConditionsService],
+  exports: [DocumentTypesService, OrganizationService, InternalAreasService, LaborConditionsService],
 })
 export class CatalogsModule {}
