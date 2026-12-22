@@ -7,6 +7,7 @@ import { aFecha, aTexto, diaAnterior, hoyEnLima } from '../common/dates';
 import type { LinkChangeDto, ReentryDto, SituationDto } from './dto/worker-input.dto';
 import type { WorkerDetailDto } from './dto/worker.dto';
 import { exigirCatalogosActivos } from './catalog-guard';
+import { LaborConditionsService } from '../catalogs/labor-conditions.service';
 import { LaborService } from '../labor/labor.service';
 import { aDetalleDto, incluirDetalle, type TrabajadorDetalle } from './worker.mapper';
 
@@ -16,6 +17,7 @@ export class WorkerLinksService {
     private readonly prisma: PrismaService,
     private readonly auditoria: AuditService,
     private readonly laboral: LaborService,
+    private readonly condiciones: LaborConditionsService,
   ) {}
 
   async actualizarSituacion(
@@ -106,6 +108,7 @@ export class WorkerLinksService {
       throw new BadRequestException('La fecha de reingreso no puede ser futura');
     }
     await exigirCatalogosActivos(this.prisma, datos);
+    await this.condiciones.exigir(datos.condicionLaboral);
 
     await this.prisma.$transaction(async (transaccion) => {
       if (ultimo !== null) {
@@ -119,6 +122,7 @@ export class WorkerLinksService {
           cargoId: datos.cargoId,
           areaId: datos.areaId,
           fechaInicio: aFecha(datos.fechaIngreso),
+          condicionLaboral: datos.condicionLaboral,
           referencia: datos.referencia ?? null,
         },
       });
@@ -134,7 +138,7 @@ export class WorkerLinksService {
           trabajadorId: id,
           usuarioId: actor.usuarioId,
           cliente,
-          detalle: { origen: 'reingreso', fechaIngreso: datos.fechaIngreso },
+          detalle: { origen: 'reingreso', fechaIngreso: datos.fechaIngreso, condicionLaboral: datos.condicionLaboral },
         },
         transaccion,
       );
@@ -155,6 +159,7 @@ export class WorkerLinksService {
       throw new BadRequestException('La fecha de inicio no puede ser futura');
     }
     await exigirCatalogosActivos(this.prisma, datos);
+    await this.condiciones.exigir(datos.condicionLaboral);
 
     await this.prisma.$transaction(async (transaccion) => {
       await transaccion.vinculo.update({
@@ -169,6 +174,7 @@ export class WorkerLinksService {
           cargoId: datos.cargoId,
           areaId: datos.areaId,
           fechaInicio: aFecha(datos.fechaInicio),
+          condicionLaboral: datos.condicionLaboral,
           referencia: datos.referencia ?? null,
         },
       });
@@ -192,7 +198,7 @@ export class WorkerLinksService {
           trabajadorId: id,
           usuarioId: actor.usuarioId,
           cliente,
-          detalle: { origen: datos.motivo, fechaInicio: datos.fechaInicio },
+          detalle: { origen: datos.motivo, fechaInicio: datos.fechaInicio, condicionLaboral: datos.condicionLaboral },
         },
         transaccion,
       );
