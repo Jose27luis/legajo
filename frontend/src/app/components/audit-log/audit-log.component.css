@@ -27,7 +27,7 @@
 
 .detalle {
   max-width: 420px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 details {
@@ -43,9 +43,9 @@ summary {
 pre {
   margin: 6px 0 0;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--radio-chico);
   background: var(--superficie-suave);
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
