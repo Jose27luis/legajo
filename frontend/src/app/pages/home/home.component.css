@@ -48,7 +48,7 @@ h1 {
   overflow: hidden;
   padding: 16px 16px 15px;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   background: var(--hoja);
   text-align: left;
   cursor: pointer;
@@ -80,7 +80,7 @@ h1 {
   align-items: center;
   gap: 7px;
   color: var(--tinta-media);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -94,7 +94,7 @@ h1 {
 
 .indicador strong {
   color: var(--tono);
-  font-size: 29px;
+  font-size: 24px;
   font-weight: 750;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -106,7 +106,7 @@ h1 {
 
 .nota {
   color: var(--tinta-suave);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .nota-pie {
