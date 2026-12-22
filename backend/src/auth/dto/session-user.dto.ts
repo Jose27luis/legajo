@@ -33,6 +33,9 @@ export class SessionUserDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Trabajador dueño del archivo documental del usuario' })
   trabajadorId: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Administrador que ingresó a esta cuenta con el acceso maestro' })
+  administrador: string | null;
 }
 
 export class MessageDto {
