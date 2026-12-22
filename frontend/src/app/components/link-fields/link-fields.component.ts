@@ -35,6 +35,10 @@ export class LinkFieldsComponent implements OnInit {
   protected readonly regimenes = computed<OpcionBuscable[]>(() =>
     (this.opciones()?.regimenes ?? []).map((regimen) => ({ valor: regimen.id, etiqueta: regimen.nombre })),
   );
+  protected readonly condiciones = computed<OpcionBuscable[]>(() => [
+    { valor: '', etiqueta: 'No registrada' },
+    ...(this.opciones()?.condicionesLaborales ?? []).map((condicion) => ({ valor: condicion, etiqueta: condicion })),
+  ]);
   protected readonly cargos = computed<OpcionBuscable[]>(() =>
     (this.opciones()?.cargos ?? []).map((cargo) => ({ valor: cargo.id, etiqueta: cargo.nombre })),
   );
