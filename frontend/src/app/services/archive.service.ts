@@ -12,6 +12,7 @@ import type {
   DatosDocumentoArchivo,
   DatosSeguimiento,
   DocumentoArchivo,
+  FiltroTrabajadoresArchivo,
   ResumenTrabajadorArchivo,
 } from '../core/models';
 
@@ -19,8 +20,14 @@ import type {
 export class ArchiveService {
   private readonly http = inject(HttpClient);
 
-  trabajadores(consulta: string): Promise<ResumenTrabajadorArchivo[]> {
-    const params = consulta.trim() === '' ? new HttpParams() : new HttpParams().set('q', consulta.trim());
+  trabajadores(filtro: FiltroTrabajadoresArchivo): Promise<ResumenTrabajadorArchivo[]> {
+    const params = new HttpParams({
+      fromObject: {
+        ...(filtro.texto === '' ? {} : { q: filtro.texto }),
+        ...(filtro.estado === null ? {} : { estado: filtro.estado }),
+        ...(filtro.tipoUsuario === null ? {} : { tipoUsuario: filtro.tipoUsuario }),
+      },
+    });
     return firstValueFrom(this.http.get<ResumenTrabajadorArchivo[]>('/api/archive/workers', { params }));
   }
 
