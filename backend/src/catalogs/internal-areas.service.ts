@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
@@ -109,6 +109,33 @@ export class InternalAreasService {
       'Ya existe un área con ese nombre en la misma dependencia',
     );
     return aAreaDto(actualizada);
+  }
+
+  async exigirEliminable(id: number): Promise<void> {
+    const area = await this.prisma.area.findUnique({
+      where: { id },
+      include: {
+        ...incluirArea,
+        _count: { select: { ...incluirArea._count.select, usuariosArchivo: true, notificacionesArchivo: true } },
+      },
+    });
+    if (area === null) {
+      throw new NotFoundException('El área no existe');
+    }
+    if (!aAreaDto(area).interna) {
+      throw new BadRequestException('Aquí solo se eliminan áreas internas que ningún contrato ni movimiento usa');
+    }
+    const { trabajadoresInternos, usuariosArchivo, notificacionesArchivo } = area._count;
+    const usos = [
+      trabajadoresInternos > 0 ? `${trabajadoresInternos} ${trabajadoresInternos === 1 ? 'trabajador asignado' : 'trabajadores asignados'}` : null,
+      usuariosArchivo > 0 ? `${usuariosArchivo} ${usuariosArchivo === 1 ? 'cuenta en Accesos' : 'cuentas en Accesos'}` : null,
+      notificacionesArchivo > 0
+        ? `${notificacionesArchivo} ${notificacionesArchivo === 1 ? 'resolución notificada' : 'resoluciones notificadas'}`
+        : null,
+    ].filter((uso) => uso !== null);
+    if (usos.length > 0) {
+      throw new ConflictException(`No se puede eliminar «${area.nombre}» porque tiene ${usos.join(', ')}.`);
+    }
   }
 
   private async exigirAreaInterna(cliente: Cliente, areaId: number): Promise<void> {
