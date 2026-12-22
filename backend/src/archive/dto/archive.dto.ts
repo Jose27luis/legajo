@@ -16,6 +16,23 @@ import {
 export const ESTADOS_SEGUIMIENTO = ['PENDIENTE', 'EN_PROCESO', 'COMPLETADO'] as const;
 export type EstadoSeguimientoValor = (typeof ESTADOS_SEGUIMIENTO)[number];
 
+export class ArchivePersonDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty()
+  nombre: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  cargo: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  area: string | null;
+
+  @ApiProperty({ enum: ESTADOS })
+  estado: EstadoValor;
+}
+
 export class ArchiveNotificationDto {
   @ApiProperty()
   areaId: number;
