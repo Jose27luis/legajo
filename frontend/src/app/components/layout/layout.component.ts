@@ -5,6 +5,8 @@ import { filter, map } from 'rxjs';
 import { CLASE_MOVIMIENTO, TEXTO_ESTADO, TEXTO_MOVIMIENTO, fechaCorta } from '../../core/labels';
 import { SessionService } from '../../core/session.service';
 import { ThemeService } from '../../core/theme.service';
+import { mensajeDeError } from '../../core/errors';
+import { ToastService } from '../../core/toast.service';
 import { SelectedWorkerService, type TrabajadorElegido } from '../../services/selected-worker.service';
 import { BrandComponent } from '../brand/brand.component';
 import { DossierDialogComponent } from '../dossier-dialog/dossier-dialog.component';
@@ -135,6 +137,7 @@ function guardar(clave: string, valor: string): void {
 export class LayoutComponent {
   private readonly router = inject(Router);
   private readonly trabajadorElegido = inject(SelectedWorkerService);
+  private readonly avisos = inject(ToastService);
   protected readonly sesion = inject(SessionService);
   protected readonly tema = inject(ThemeService);
 
@@ -144,6 +147,7 @@ export class LayoutComponent {
   protected readonly fechaCorta = fechaCorta;
 
   protected readonly saliendo = signal(false);
+  protected readonly volviendo = signal(false);
   protected readonly contraido = signal(leerContraido());
   protected readonly gruposCerrados = signal<readonly string[]>(leerGruposCerrados());
   protected readonly menuMovil = signal(false);
@@ -236,6 +240,18 @@ export class LayoutComponent {
   protected cambiarTrabajador(): void {
     this.trabajadorElegido.limpiar();
     void this.router.navigateByUrl('/legajos');
+  }
+
+  protected async volverAMiCuenta(): Promise<void> {
+    this.volviendo.set(true);
+    try {
+      await this.sesion.volver();
+      this.trabajadorElegido.limpiar();
+      window.location.assign('/users');
+    } catch (error: unknown) {
+      this.volviendo.set(false);
+      this.avisos.error(mensajeDeError(error));
+    }
   }
 
   protected async cerrarSesion(): Promise<void> {
