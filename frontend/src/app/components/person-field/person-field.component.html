@@ -1,0 +1,53 @@
+<input
+  [id]="idCampo()"
+  type="text"
+  role="combobox"
+  autocomplete="off"
+  aria-autocomplete="list"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-controls]="idCampo() + '-lista'"
+  [attr.aria-activedescendant]="abierto() && activa() >= 0 ? idCampo() + '-opcion-' + activa() : null"
+  [attr.aria-invalid]="invalido()"
+  [attr.aria-describedby]="descripcion()"
+  [disabled]="deshabilitado()"
+  [value]="valor()"
+  (focus)="abrir()"
+  (click)="abrir()"
+  (input)="escribir($event)"
+  (keydown)="teclado($event)"
+  (blur)="salir()"
+/>
+<svg class="flecha" [class.abierta]="abierto()" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+
+@if (abierto()) {
+  <div class="panel">
+    <ul [id]="idCampo() + '-lista'" role="listbox" aria-label="Personal" (mousedown)="$event.preventDefault()">
+      @for (persona of lista(); track persona.id; let indice = $index) {
+        <li
+          [id]="idCampo() + '-opcion-' + indice"
+          role="option"
+          [attr.aria-selected]="persona.nombre === valor()"
+          [class.activa]="indice === activa()"
+          (mousedown)="$event.preventDefault(); elegir(persona)"
+          (mouseenter)="activa.set(indice)"
+        >
+          <span class="nombre">{{ persona.nombre }}</span>
+          <span class="detalle">{{ detalle(persona) }}</span>
+        </li>
+      } @empty {
+        <li class="vacio" role="presentation">
+          @if (personas.isLoading()) {
+            <app-spinner texto="Buscando" />
+          } @else if (personas.error()) {
+            No se pudo cargar el personal. Puedes escribir el nombre.
+          } @else {
+            Nadie del personal coincide. Se guardará el nombre como lo escribiste.
+          }
+        </li>
+      }
+    </ul>
+    @if (lista().length === limite) {
+      <p class="pie">Primeros {{ limite }}. Escribe para buscar a los demás.</p>
+    }
+  </div>
+}
