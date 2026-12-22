@@ -33,6 +33,14 @@
           <dt>Cargo</dt>
           <dd>{{ actual.trabajador.cargo ?? 'Sin cargo registrado' }}</dd>
         </div>
+        <div>
+          <dt>Estado</dt>
+          <dd>{{ textoEstadoTrabajador[actual.trabajador.estado] }}</dd>
+        </div>
+        <div>
+          <dt>Tipo de usuario</dt>
+          <dd>{{ actual.trabajador.rolArchivo === null ? 'Sin acceso al archivo' : textoRol[actual.trabajador.rolArchivo] }}</dd>
+        </div>
       </dl>
     </header>
 
