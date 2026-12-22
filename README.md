@@ -434,6 +434,8 @@ En el rol de legajos, `archivo.ver` da la vista de todo el archivo, como el Admi
 
 Un área asignada incluye a las que dependen de ella. Para los responsables, el operador y el consultor, un trabajador pertenece al área de su vínculo actual y también a su área interna, si la tiene. Las unidades se calculan al iniciar sesión, y cambiar los módulos o las unidades de un usuario cierra sus sesiones. Todo se valida en el servidor; la pantalla solo oculta los botones que el usuario no puede usar. Un intento fuera de alcance queda en la auditoría como acceso denegado.
 
+La lista de trabajadores y la cabecera de cada archivo muestran el estado del trabajador (Activo o Cesado) y su tipo de usuario, que es el rol de su cuenta en el archivo. Si no tiene cuenta, está desactivada o no incluye el archivo, dice «Sin acceso al archivo».
+
 Quien tiene `archivo.gestionar` (el Administrador y los Administradores Documentales) ve dos pestañas más en la pantalla del archivo:
 
 - **Accesos**: las cuentas que entran al archivo, con su rol y sus áreas. «Dar acceso» elige una cuenta existente o crea una nueva para un trabajador del padrón, con contraseña temporal, y fija el trabajador dueño del archivo, el rol y, para los responsables, el operador y el consultor, sus áreas. Al operador se le marca además si puede subir documentos. Dar o cambiar este acceso no toca los permisos de legajos de la cuenta. A una cuenta que también usa legajos se le puede quitar el archivo; una cuenta que solo usa el archivo se desactiva en Usuarios. Nadie cambia su propio acceso.
