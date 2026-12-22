@@ -1,0 +1,35 @@
+@if (visible) {
+  <section class="panel" aria-labelledby="pendientes-titulo">
+    <h2 id="pendientes-titulo">Por atender</h2>
+
+    @if (datos(); as actual) {
+      @if (actual.incompleta) {
+        <div class="aviso error" role="alert">
+          No se pudieron revisar todos los pendientes.
+          <button type="button" class="boton chico" (click)="recargar()">Reintentar</button>
+        </div>
+      }
+      @if (actual.pendientes.length > 0) {
+        <ul class="lista">
+          @for (pendiente of actual.pendientes; track pendiente.clave) {
+            <li>
+              <a class="pendiente" [class.urgente]="pendiente.urgente" [routerLink]="pendiente.ruta" [queryParams]="pendiente.parametros">
+                @if (pendiente.cantidad !== null) {
+                  <strong>{{ pendiente.cantidad }}</strong>
+                }
+                <span class="texto">
+                  <span class="titulo">{{ pendiente.titulo }}</span>
+                  <span class="nota">{{ pendiente.nota }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else if (!actual.incompleta) {
+        <p class="al-dia">No hay nada pendiente.</p>
+      }
+    } @else {
+      <app-skeleton forma="lista" [cantidad]="1" texto="Revisando los pendientes" />
+    }
+  </section>
+}
