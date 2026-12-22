@@ -164,33 +164,34 @@
                 }
                 <div class="acciones">
                   @if (documento.version !== null) {
-                    <button type="button" class="boton chico" (click)="verPdf(documento)">Ver PDF</button>
+                    <button type="button" class="boton chico principal" (click)="verPdf(documento)">Ver PDF</button>
                     <button type="button" class="boton chico" (click)="verPdf(documento, true)">Descargar</button>
                   }
                   @if (documento.seguimiento !== null) {
-                    <button type="button" class="boton chico principal" (click)="enSeguimiento.set(documento)">Ver seguimiento</button>
+                    <button type="button" class="boton chico" (click)="enSeguimiento.set(documento)">Ver seguimiento</button>
                   }
                   @if (documento.puedeModificar) {
-                    <button type="button" class="boton chico" (click)="corregir(documento)" [disabled]="documento.estado === 'PROCESANDO'">
-                      Corregir
-                    </button>
-                    @if (documento.estado !== 'PROCESANDO') {
-                      <label class="boton chico" [class.ocupado]="reemplazando()?.id === documento.id">
-                        @if (reemplazando()?.id === documento.id) {
-                          {{ reemplazando()?.avance === null ? 'Enviando' : 'Subiendo ' + reemplazando()?.avance + ' %' }}
-                        } @else {
-                          Nuevo PDF
-                        }
-                        <input
-                          class="solo-lector"
-                          type="file"
-                          accept="application/pdf,.pdf"
-                          [disabled]="reemplazando() !== null"
-                          (change)="nuevoPdf(documento, $event)"
-                        />
-                      </label>
-                    }
-                    <button type="button" class="boton chico peligro" (click)="pedirAnulacion(documento)">Anular</button>
+                    <app-more-menu
+                      [contexto]="documento.numero"
+                      [texto]="textoMas(documento)"
+                      [ocupado]="reemplazando()?.id === documento.id"
+                    >
+                      <button
+                        type="button"
+                        class="opcion-menu"
+                        (click)="corregir(documento)"
+                        [disabled]="documento.estado === 'PROCESANDO'"
+                      >
+                        Corregir datos
+                      </button>
+                      @if (documento.estado !== 'PROCESANDO' && reemplazando() === null) {
+                        <label class="opcion-menu">
+                          Subir nuevo PDF
+                          <input class="solo-lector" type="file" accept="application/pdf,.pdf" (change)="nuevoPdf(documento, $event)" />
+                        </label>
+                      }
+                      <button type="button" class="opcion-menu peligro" (click)="pedirAnulacion(documento)">Anular documento</button>
+                    </app-more-menu>
                   }
                 </div>
               </div>
@@ -232,12 +233,14 @@
         </div>
         <ul class="lista">
           @for (item of categorias; track item) {
+            @let total = conteo().get(item) ?? 0;
             <li>
-              <button type="button" class="seccion" (click)="abrirCategoria(item)">
-                <span class="icono"><app-icon nombre="legajo" [tamano]="17" /></span>
+              <button type="button" class="seccion" [class.sin-documentos]="total === 0" (click)="abrirCategoria(item)">
+                <span class="icono"><app-icon nombre="legajo" [tamano]="20" /></span>
                 <span class="titulo">{{ textoCategoria[item] }}</span>
-                <span class="cuenta">{{ conteo().get(item) ?? 0 }} {{ (conteo().get(item) ?? 0) === 1 ? 'documento' : 'documentos' }}</span>
-                <svg class="flecha" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+                <span class="cuenta"
+                  ><strong>{{ total }}</strong> {{ total === 1 ? 'documento' : 'documentos' }}</span
+                >
               </button>
             </li>
           }
