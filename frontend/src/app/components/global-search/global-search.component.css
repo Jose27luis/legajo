@@ -28,7 +28,7 @@ input {
   border-radius: 999px;
   background: var(--hoja);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--tinta);
 }
 
@@ -53,7 +53,7 @@ input::-webkit-search-cancel-button {
   right: 70px;
   overflow: hidden;
   color: var(--tinta-tenue);
-  font-size: 13.5px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
   pointer-events: none;
@@ -64,10 +64,10 @@ input::-webkit-search-cancel-button {
   right: 10px;
   padding: 2px 7px;
   border: 1px solid var(--linea);
-  border-radius: 6px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   pointer-events: none;
@@ -94,7 +94,7 @@ input::-webkit-search-cancel-button {
   margin: 4px 0 2px;
   padding: 0 8px;
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -112,7 +112,7 @@ input::-webkit-search-cancel-button {
   gap: 1px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: transparent;
   color: var(--tinta);
   font: inherit;
@@ -130,7 +130,7 @@ input::-webkit-search-cancel-button {
 
 .etiqueta {
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
