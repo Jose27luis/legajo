@@ -9,7 +9,7 @@
   display: grid;
   gap: 6px;
   color: var(--tinta);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -51,7 +51,7 @@ h3 {
 
 .cuenta {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .filtros {
@@ -82,7 +82,7 @@ h3 {
   border: 1px solid var(--linea);
   border-radius: var(--radio-control);
   background: var(--hoja);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .buscador input {
@@ -94,7 +94,7 @@ h3 {
   position: absolute;
   left: 36px;
   color: var(--tinta-tenue);
-  font-size: 13.5px;
+  font-size: 14px;
   pointer-events: none;
 }
 
@@ -119,7 +119,7 @@ h3 {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
   color: var(--tinta);
   font: inherit;
@@ -156,10 +156,10 @@ h3 {
   place-items: center;
   width: 32px;
   height: 38px;
-  border-radius: 5px;
+  border-radius: var(--radio-chico);
   background: var(--alerta-claro);
   color: var(--alerta-texto);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -259,14 +259,14 @@ h3 {
 .carga {
   display: grid;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--tinta-suave);
 }
 
 .documento .principal strong {
   overflow: hidden;
   color: var(--tinta);
-  font-size: 13.5px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@ h3 {
   gap: 4px;
   padding: 34px 16px;
   border: 1px dashed var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   color: var(--tinta-suave);
   font-size: 13px;
   text-align: center;
@@ -323,13 +323,13 @@ h3 {
 
 .asignado .etiqueta {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .asignado .valor {
   color: var(--tinta);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -339,7 +339,7 @@ h3 {
   border-radius: var(--radio-control);
   background: var(--superficie-suave);
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
