@@ -31,6 +31,7 @@ import {
 import type { Documento, Familiar, MotivoCambio, MovimientoLaboral, TipoDocIdentidad, TrabajadorDetalle } from '../../../core/models';
 import { SessionService } from '../../../core/session.service';
 import { ToastService } from '../../../core/toast.service';
+import { LinkOptionsService } from '../../../services/link-options.service';
 import { UbigeoService } from '../../../services/ubigeo.service';
 import { WorkersService } from '../../../services/workers.service';
 import { WorkerContext } from '../worker-context';
@@ -84,6 +85,7 @@ const OPCIONES_MOTIVO_CAMBIO: readonly OpcionBuscable[] = MOTIVOS_CAMBIO.map((mo
 export class WorkerRecordComponent {
   private readonly servicio = inject(WorkersService);
   private readonly ubigeo = inject(UbigeoService);
+  private readonly opcionesVinculo = inject(LinkOptionsService);
   private readonly avisos = inject(ToastService);
   protected readonly contexto = inject(WorkerContext);
   protected readonly sesion = inject(SessionService);
@@ -150,6 +152,21 @@ export class WorkerRecordComponent {
     this.contexto.actualizarDocumento(documento);
   }
 
+  protected readonly opcionesCondicion = computed<OpcionBuscable[]>(() => {
+    const registrada = this.contexto.detalle.value()?.vinculo?.condicionLaboral ?? null;
+    const lista = this.opcionesVinculo.opciones()?.condicionesLaborales ?? [];
+    const condiciones = registrada === null || lista.includes(registrada) ? lista : [...lista, registrada];
+    return [{ valor: '', etiqueta: 'No registrada' }, ...condiciones.map((condicion) => ({ valor: condicion, etiqueta: condicion }))];
+  });
+
+  private async cargarCondiciones(): Promise<void> {
+    try {
+      await this.opcionesVinculo.cargar();
+    } catch (error: unknown) {
+      this.errorFicha.set(`No se pudo cargar la lista de condiciones laborales. ${mensajeDeError(error)}`);
+    }
+  }
+
   private async ubicarFicha(trabajador: TrabajadorDetalle): Promise<void> {
     try {
       const lista = await this.ubigeo.cargar();
@@ -169,6 +186,7 @@ export class WorkerRecordComponent {
     apellidoPaterno: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
     apellidoMaterno: new FormControl('', { nonNullable: true }),
     fechaNacimiento: new FormControl('', { nonNullable: true }),
+    condicionLaboral: new FormControl('', { nonNullable: true }),
     sexo: new FormControl('', { nonNullable: true }),
     estadoCivil: new FormControl('', { nonNullable: true }),
     direccion: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
@@ -206,6 +224,7 @@ export class WorkerRecordComponent {
       apellidoPaterno: trabajador.apellidoPaterno,
       apellidoMaterno: trabajador.apellidoMaterno ?? '',
       fechaNacimiento: trabajador.fechaNacimiento ?? '',
+      condicionLaboral: trabajador.vinculo?.condicionLaboral ?? '',
       sexo: trabajador.sexo ?? '',
       estadoCivil: trabajador.estadoCivil ?? '',
       direccion: trabajador.direccion ?? '',
@@ -217,6 +236,7 @@ export class WorkerRecordComponent {
     reiniciarCamposFormacion(this.ficha.controls.formacion, trabajador);
     this.fichaAbierta.set(true);
     void this.ubicarFicha(trabajador);
+    void this.cargarCondiciones();
   }
 
   protected cerrarFicha(): void {
@@ -247,6 +267,7 @@ export class WorkerRecordComponent {
         apellidoPaterno: valores.apellidoPaterno.trim(),
         apellidoMaterno: opcional(valores.apellidoMaterno),
         fechaNacimiento: opcional(valores.fechaNacimiento),
+        condicionLaboral: opcional(valores.condicionLaboral),
         sexo: opcional(valores.sexo),
         estadoCivil: opcional(valores.estadoCivil),
         direccion: opcional(valores.direccion),
