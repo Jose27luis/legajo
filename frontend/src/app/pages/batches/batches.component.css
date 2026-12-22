@@ -38,7 +38,7 @@ h3 {
 
 .patron {
   color: var(--tinta-media);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .ejemplos {
@@ -59,16 +59,16 @@ h3 {
 code {
   padding: 3px 8px;
   border: 1px solid var(--linea);
-  border-radius: 7px;
+  border-radius: var(--radio-chico);
   background: var(--superficie-suave);
   color: var(--primario-oscuro);
   font-family: ui-monospace, 'Cascadia Mono', 'Source Code Pro', monospace;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .ejemplos span {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .zona {
@@ -120,7 +120,7 @@ code {
 .cifras div {
   padding: 12px 14px;
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
 }
 
 .cifras dt {
@@ -130,7 +130,7 @@ code {
 
 .cifras dd {
   margin: 3px 0 0;
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -217,8 +217,8 @@ code {
   gap: 12px;
   padding: 7px 10px;
   border: 1px solid var(--linea);
-  border-radius: 8px;
-  font-size: 12.5px;
+  border-radius: var(--radio-chico);
+  font-size: 13px;
 }
 
 .archivos li.listo {
