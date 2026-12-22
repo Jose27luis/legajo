@@ -73,6 +73,10 @@ export class ArchiveAreasComponent implements OnInit {
   protected readonly errorAsignados = signal<string | null>(null);
   protected readonly quitandoId = signal<string | null>(null);
 
+  protected readonly porEliminar = signal<Area | null>(null);
+  protected readonly eliminando = signal(false);
+  protected readonly errorEliminar = signal<string | null>(null);
+
   protected readonly dialogoAbierto = signal(false);
   protected readonly editando = signal<Area | null>(null);
   protected readonly oficinaId = signal<number | null>(null);
@@ -167,6 +171,36 @@ export class ArchiveAreasComponent implements OnInit {
       this.errorFormulario.set(mensajeDeError(error));
     } finally {
       this.guardando.set(false);
+    }
+  }
+
+  protected pedirEliminar(area: Area): void {
+    this.errorEliminar.set(null);
+    this.porEliminar.set(area);
+  }
+
+  protected cerrarEliminar(): void {
+    if (!this.eliminando()) {
+      this.porEliminar.set(null);
+    }
+  }
+
+  protected async eliminar(): Promise<void> {
+    const area = this.porEliminar();
+    if (area === null || this.eliminando()) {
+      return;
+    }
+    this.eliminando.set(true);
+    this.errorEliminar.set(null);
+    try {
+      await this.servicio.eliminarArea(area.id);
+      this.areas.update((lista) => lista.filter((item) => item.id !== area.id));
+      this.porEliminar.set(null);
+      this.avisos.exito(`${area.nombre} eliminada`);
+    } catch (error: unknown) {
+      this.errorEliminar.set(mensajeDeError(error));
+    } finally {
+      this.eliminando.set(false);
     }
   }
 
