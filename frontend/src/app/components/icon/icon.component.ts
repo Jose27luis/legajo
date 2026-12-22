@@ -24,7 +24,12 @@ export type NombreIcono =
   | 'cerrar'
   | 'sol'
   | 'luna'
-  | 'calendario';
+  | 'calendario'
+  | 'importar'
+  | 'areas'
+  | 'archivo'
+  | 'unidad'
+  | 'informe';
 
 @Component({
   selector: 'app-icon',
