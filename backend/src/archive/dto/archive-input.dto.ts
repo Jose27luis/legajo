@@ -19,7 +19,11 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { ROLES_ARCHIVO } from '../../users/dto/create-user.dto';
+import { ESTADOS, type EstadoValor } from '../../workers/dto/worker.dto';
 
+export const TIPOS_USUARIO_ARCHIVO = [...ROLES_ARCHIVO, 'SIN_ACCESO'] as const;
+export type TipoUsuarioArchivo = (typeof TIPOS_USUARIO_ARCHIVO)[number];
 export const CATEGORIAS_ARCHIVO = ['RESOLUCION', 'INFORME', 'MEMORANDO', 'OFICIO', 'ACTA', 'OTRO'] as const;
 export const PROCEDENCIAS_ARCHIVO = ['EMITIDO', 'RECIBIDO'] as const;
 export const CLASES_ARCHIVO = ['NORMAL', 'REQUERIMIENTO'] as const;
@@ -192,4 +196,14 @@ export class ArchiveWorkersQueryDto {
   @IsString()
   @MaxLength(80)
   q: string | null = null;
+
+  @ApiPropertyOptional({ enum: ESTADOS })
+  @IsOptional()
+  @IsIn(ESTADOS)
+  estado: EstadoValor | null = null;
+
+  @ApiPropertyOptional({ enum: TIPOS_USUARIO_ARCHIVO })
+  @IsOptional()
+  @IsIn(TIPOS_USUARIO_ARCHIVO)
+  tipoUsuario: TipoUsuarioArchivo | null = null;
 }
