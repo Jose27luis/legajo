@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Min, ValidateNested } from 'class-validator';
 import { ESTADOS, MOTIVOS_CESE, TIPOS_PERSONAL, type EstadoValor, type MotivoCeseValor, type TipoPersonalValor } from './worker.dto';
+import { LARGO_CONDICION_LABORAL } from '../../labor-condition-catalog';
 
 export const MAXIMO_IMPORTACION = 3000;
 export const TIPOS_DOC_IMPORTACION = ['DNI', 'CE'] as const;
@@ -57,6 +58,12 @@ export class ImportRowDto {
   @IsString()
   @Length(1, 80)
   regimen: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @Length(1, LARGO_CONDICION_LABORAL)
+  condicionLaboral: string | null = null;
 
   @ApiProperty()
   @IsString()
@@ -119,10 +126,17 @@ export class FormationImportDto {
   @Matches(/^([0-9]{8}|[A-Z0-9]{9,12})$/, { message: 'El documento debe ser un DNI de 8 dígitos o un carné de 9 a 12 caracteres' })
   numeroDoc: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @Length(1, LARGO_CONDICION_LABORAL)
+  condicionLaboral: string | null = null;
+
+  @ApiProperty({ type: String, nullable: true })
+  @IsOptional()
   @IsString()
   @Length(1, 40)
-  gradoInstruccion: string;
+  gradoInstruccion: string | null = null;
 
   @ApiProperty({ type: String, nullable: true })
   @IsOptional()
@@ -179,7 +193,7 @@ export class ImportPreviewDto {
   @ApiProperty({ type: [String], description: 'Documentos del padrón, como TIPO:NUMERO' })
   documentosPadron: string[];
 
-  @ApiProperty({ type: [FormationImportDto], description: 'Trabajadores ya registrados a los que se completarán grado, profesión y condición' })
+  @ApiProperty({ type: [FormationImportDto], description: 'Trabajadores ya registrados a los que se completarán la condición laboral o la formación' })
   completar: FormationImportDto[];
 
   @ApiProperty({ type: [String] })
@@ -238,7 +252,7 @@ export class ImportResultDto {
   @ApiProperty({ description: 'Trabajadores cesados por no figurar en el padrón' })
   cesados: number;
 
-  @ApiProperty({ description: 'Trabajadores ya registrados a los que se completaron grado, profesión y condición' })
+  @ApiProperty({ description: 'Trabajadores ya registrados a los que se completaron la condición laboral o la formación' })
   completados: number;
 
   @ApiProperty({ description: 'Áreas y cargos que se agregaron a los catálogos' })
