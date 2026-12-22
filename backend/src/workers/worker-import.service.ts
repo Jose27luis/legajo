@@ -7,6 +7,7 @@ import type { SesionActiva } from '../common/session';
 import { aFecha, aTexto, hoyEnLima, normalizarBusqueda } from '../common/dates';
 import { nombreTrabajador } from '../common/names';
 import { sinDuplicados } from '../common/unique-violation';
+import { soloAreasInternas } from '../catalogs/organization.service';
 import { ESTABLECIMIENTOS, SEDE_DIRESA, UNIDADES_DIRESA } from '../organization-catalogs';
 import { GRADOS_INSTRUCCION } from '../education-catalog';
 import type {
@@ -196,7 +197,7 @@ export class WorkerImportService {
     const filas = await leerArchivo(nombre, contenido);
     const [regimenes, areas, cargos] = await Promise.all([
       this.prisma.regimen.findMany({ where: { activo: true }, select: { id: true, codigo: true, nombre: true } }),
-      this.prisma.area.findMany({ where: { activo: true }, select: { nombre: true, tipo: true } }),
+      this.prisma.area.findMany({ where: { activo: true, NOT: soloAreasInternas }, select: { nombre: true, tipo: true } }),
       this.prisma.cargo.findMany({ where: { activo: true }, select: { nombre: true } }),
     ]);
     const microredes = new Set(areas.filter((area) => area.tipo === 'MICRORED').map((area) => compacto(area.nombre)));
@@ -542,7 +543,7 @@ export class WorkerImportService {
       () =>
         this.prisma.$transaction(
           async (transaccion) => {
-            const registradas = await transaccion.area.findMany({ select: { id: true, nombre: true, tipo: true } });
+            const registradas = await transaccion.area.findMany({ where: { NOT: soloAreasInternas }, select: { id: true, nombre: true, tipo: true } });
             const areas = new Map(registradas.map((area) => [compacto(area.nombre), area.id]));
             const microredes = new Set(registradas.filter((area) => area.tipo === 'MICRORED').map((area) => compacto(area.nombre)));
             const microred = filas.find((fila) => microredes.has(compacto(fila.area)));
