@@ -15,7 +15,7 @@ import { IconComponent, type NombreIcono } from '../icon/icon.component';
 import { MovementDialogComponent } from '../movement-dialog/movement-dialog.component';
 import { ToastComponent } from '../toast/toast.component';
 
-type Requisito = string | null | ((sesion: SessionService) => boolean);
+type Requisito = string | ((sesion: SessionService) => boolean);
 
 interface EnlaceMenu {
   ruta: string;
@@ -44,43 +44,47 @@ function enlace(
 
 const RUTA_LEGAJO = /^\/workers\/(?!import)[^/]+/;
 const RUTA_MI_ARCHIVO = /^\/archive\/[^/]+/;
+const GRUPO_ADMINISTRACION = 'Administración';
 
 const MENU: readonly GrupoMenu[] = [
   {
-    titulo: 'Menú principal',
+    titulo: 'Legajos',
     enlaces: [
-      enlace('/', 'Panel principal', 'inicio', (sesion) => sesion.usaLegajos(), true),
       enlace('/workers', 'Trabajadores', 'personal', 'personal.ver', true),
       enlace('/legajos', 'Legajos digitales', 'legajo', 'personal.ver', true, RUTA_LEGAJO),
       enlace('/search', 'Buscar documentos', 'buscar', 'documentos.ver'),
-      enlace('/alerts', 'Alertas de vencimiento', 'alerta', 'reportes.ver'),
-      enlace('/import', 'Importar Excel / CSV', 'carga', 'personal.editar'),
-      enlace('/bulk-upload', 'Carga masiva de PDF', 'carga', 'carga_masiva.usar'),
     ],
   },
   {
     titulo: 'Archivo documental',
     enlaces: [
-      enlace('/my-archive', 'Mi archivo', 'legajo', (sesion) => sesion.miArchivo() !== null, false, RUTA_MI_ARCHIVO),
-      enlace('/archive', 'Archivo de mi unidad', 'personal', (sesion) => sesion.veArchivo(), true),
+      enlace('/my-archive', 'Mi archivo', 'archivo', (sesion) => sesion.miArchivo() !== null, false, RUTA_MI_ARCHIVO),
+      enlace('/archive', 'Archivo de mi unidad', 'unidad', (sesion) => sesion.veArchivo(), true),
     ],
   },
   {
-    titulo: 'Reportes',
+    titulo: 'Cargas',
     enlaces: [
-      enlace('/reports', 'Generar reportes', 'reportes', 'reportes.ver'),
+      enlace('/bulk-upload', 'Carga masiva de PDF', 'carga', 'carga_masiva.usar'),
+      enlace('/import', 'Importar Excel / CSV', 'importar', 'personal.editar'),
+    ],
+  },
+  {
+    titulo: 'Seguimiento y reportes',
+    enlaces: [
+      enlace('/alerts', 'Alertas de vencimiento', 'alerta', 'reportes.ver'),
+      enlace('/reports', 'Generar reportes', 'informe', 'reportes.ver'),
       enlace('/statistics', 'Estadísticas del personal', 'estadisticas', 'reportes.ver'),
     ],
   },
   {
-    titulo: 'Administración',
+    titulo: GRUPO_ADMINISTRACION,
     enlaces: [
-      enlace('/profile', 'Mi perfil', 'perfil', null),
       enlace('/users', 'Usuarios', 'usuarios', 'usuarios.gestionar'),
-      enlace('/areas', 'Áreas y dependencias', 'catalogos', 'catalogos.gestionar'),
-      enlace('/audit', 'Auditoría', 'auditoria', 'auditoria.ver'),
       enlace('/permissions', 'Permisos por sección', 'candado', 'usuarios.gestionar'),
+      enlace('/areas', 'Áreas y dependencias', 'areas', 'catalogos.gestionar'),
       enlace('/catalogs', 'Catálogos', 'catalogos', 'catalogos.gestionar'),
+      enlace('/audit', 'Auditoría', 'historial', 'auditoria.ver'),
       enlace('/backups', 'Copias de seguridad', 'respaldo', 'backup.gestionar'),
     ],
   },
@@ -99,10 +103,10 @@ function leerContraido(): boolean {
 
 function leerGruposCerrados(): readonly string[] {
   try {
-    const guardado: unknown = JSON.parse(localStorage.getItem(CLAVE_GRUPOS) ?? '[]');
-    return Array.isArray(guardado) ? guardado.filter((titulo): titulo is string => typeof titulo === 'string') : [];
+    const guardado: unknown = JSON.parse(localStorage.getItem(CLAVE_GRUPOS) ?? 'null');
+    return Array.isArray(guardado) ? guardado.filter((titulo): titulo is string => typeof titulo === 'string') : [GRUPO_ADMINISTRACION];
   } catch {
-    return [];
+    return [GRUPO_ADMINISTRACION];
   }
 }
 
@@ -194,7 +198,17 @@ export class LayoutComponent {
         filter((evento) => evento instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.cerrarMenus());
+      .subscribe((evento) => {
+        this.cerrarMenus();
+        this.mostrarGrupoDe(evento.urlAfterRedirects.split('?')[0]);
+      });
+  }
+
+  private mostrarGrupoDe(ruta: string): void {
+    const actual = MENU.find((grupo) => grupo.enlaces.some((item) => ruta === item.ruta || ruta.startsWith(`${item.ruta}/`)));
+    if (actual !== undefined) {
+      this.gruposCerrados.update((cerrados) => cerrados.filter((titulo) => titulo !== actual.titulo));
+    }
   }
 
   protected activoPorRuta(item: EnlaceMenu): boolean {
@@ -205,9 +219,6 @@ export class LayoutComponent {
   }
 
   private cumple(requisito: Requisito): boolean {
-    if (requisito === null) {
-      return true;
-    }
     return typeof requisito === 'string' ? this.sesion.tiene(requisito) : requisito(this.sesion);
   }
 
@@ -218,7 +229,7 @@ export class LayoutComponent {
   }
 
   protected grupoCerrado(titulo: string): boolean {
-    return this.gruposCerrados().includes(titulo);
+    return !this.contraido() && this.gruposCerrados().includes(titulo);
   }
 
   protected alternarGrupo(titulo: string): void {
