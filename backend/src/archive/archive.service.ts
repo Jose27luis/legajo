@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
 import type { SesionActiva } from '../common/session';
+import { normalizarBusqueda } from '../common/dates';
 import { nombreTrabajador } from '../common/names';
 import { DocumentQueueService } from '../documents/document-queue.service';
 import { UploadServerService } from '../documents/upload-server.service';
@@ -21,6 +22,7 @@ import {
 import type {
   ArchiveDocumentDto,
   ArchiveOverviewDto,
+  ArchivePersonDto,
   ArchiveTrackingDto,
   ArchiveWorkerDto,
   ArchiveWorkerSummaryDto,
@@ -37,6 +39,7 @@ import {
 } from './archive-scope';
 
 const LIMITE_TRABAJADORES = 100;
+const LIMITE_PERSONAS = 50;
 
 const incluirArchivo = {
   archivoActual: { select: { version: true, paginas: true, ruta: true } },
@@ -58,6 +61,13 @@ const incluirTrabajador = {
   areaInterna: { select: { nombre: true } },
   usuario: { select: { activo: true, moduloArchivo: true, rolArchivo: true } },
 } as const satisfies Prisma.TrabajadorInclude;
+
+function filtroNombre(texto: string): Prisma.TrabajadorWhereInput {
+  const palabras = normalizarBusqueda(texto)
+    .split(/[\s,]+/)
+    .filter((palabra) => palabra !== '');
+  return { AND: palabras.map((palabra) => ({ nombreBusqueda: { contains: palabra } })) };
+}
 
 function filtroTipoUsuario(tipo: TipoUsuarioArchivo | null): Prisma.TrabajadorWhereInput {
   if (tipo === null) {
@@ -122,16 +132,7 @@ export class ArchiveService {
         : {
             OR: [
               { numeroDoc: { contains: texto } },
-              ...texto
-                .split(' ')
-                .filter((parte) => parte !== '')
-                .map((parte) => ({
-                  OR: [
-                    { nombres: { contains: parte, mode: 'insensitive' as const } },
-                    { apellidoPaterno: { contains: parte, mode: 'insensitive' as const } },
-                    { apellidoMaterno: { contains: parte, mode: 'insensitive' as const } },
-                  ],
-                })),
+              filtroNombre(texto),
             ],
           };
     const unidad = sesion.rolArchivo === 'TRABAJADOR' ? sesion.unidadPropia : null;
@@ -168,6 +169,36 @@ export class ArchiveService {
       ...this.aTrabajadorDto(trabajador),
       documentos: trabajador._count.archivo,
       propio: esDueno(trabajador.id, sesion),
+    }));
+  }
+
+  async personas(consulta: string | null, sesion: SesionActiva): Promise<ArchivePersonDto[]> {
+    if (!sesion.moduloArchivo || sesion.rolArchivo === null || sesion.rolArchivo === 'CONSULTOR') {
+      throw new ForbiddenException('No puedes registrar documentos en el archivo');
+    }
+    const trabajadores = await this.prisma.trabajador.findMany({
+      where: filtroNombre(consulta ?? ''),
+      select: {
+        id: true,
+        nombres: true,
+        apellidoPaterno: true,
+        apellidoMaterno: true,
+        estado: true,
+        vinculos: {
+          where: { actual: true },
+          take: 1,
+          select: { cargo: { select: { nombre: true } }, area: { select: { nombre: true } } },
+        },
+      },
+      orderBy: [{ estado: 'asc' }, { apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
+      take: LIMITE_PERSONAS,
+    });
+    return trabajadores.map((trabajador) => ({
+      id: trabajador.id,
+      nombre: nombreTrabajador(trabajador),
+      cargo: trabajador.vinculos[0]?.cargo?.nombre ?? null,
+      area: trabajador.vinculos[0]?.area.nombre ?? null,
+      estado: trabajador.estado,
     }));
   }
 
