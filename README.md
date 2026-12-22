@@ -1549,6 +1549,21 @@ flowchart LR
 
 El menú se arma según los permisos. Cada pantalla tiene un guard con su permiso; sin permiso vuelve a Inicio.
 
+### Panel principal
+
+De arriba abajo: «Por atender», los totales del personal, el buscador de trabajadores y el de jefes de EESS y gerentes de microred.
+
+«Por atender» muestra solo lo que tiene pendientes, con su cantidad; al pulsarlo se abre la pantalla correspondiente. Cada cuenta ve lo que sus permisos le permiten, y lo urgente va primero. Si no hay nada, lo dice.
+
+| Pendiente | Abre | Urgente |
+|---|---|---|
+| Copias de seguridad sin configurar, con la última fallida o sin una correcta en 36 horas | Copias de seguridad | Sí |
+| PDF con error | Búsqueda de documentos, filtrada | Sí |
+| Documentos vencidos | Alertas de vencimiento | Sí |
+| Registros sin PDF | Búsqueda de documentos, filtrada | No |
+| PDF por clasificar de las cargas masivas | La carga, o la lista si hay varias | No |
+| Documentos por vencer en 60 días | Alertas de vencimiento | No |
+
 ### Pantalla del legajo
 
 | Zona | Contenido |
