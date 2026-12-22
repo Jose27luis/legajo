@@ -7,6 +7,7 @@ import { SessionService } from '../../core/session.service';
 import { ThemeService } from '../../core/theme.service';
 import { mensajeDeError } from '../../core/errors';
 import { ToastService } from '../../core/toast.service';
+import { StackableTablesDirective } from '../../directives/stackable-tables.directive';
 import { SelectedWorkerService, type TrabajadorElegido } from '../../services/selected-worker.service';
 import { BrandComponent } from '../brand/brand.component';
 import { DossierDialogComponent } from '../dossier-dialog/dossier-dialog.component';
@@ -130,6 +131,7 @@ function guardar(clave: string, valor: string): void {
     ToastComponent,
     DossierDialogComponent,
     MovementDialogComponent,
+    StackableTablesDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './layout.component.html',
