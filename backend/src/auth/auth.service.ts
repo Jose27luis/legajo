@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -12,7 +14,8 @@ import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type { DatosCliente } from '../common/client';
-import type { SesionActiva } from '../common/session';
+import { ROL_ADMINISTRADOR } from '../common/roles';
+import type { AdministradorIngresado, SesionActiva } from '../common/session';
 import { SessionService } from './session.service';
 import { RateLimitService } from './rate-limit.service';
 import type { LoginDto } from './dto/login.dto';
@@ -113,12 +116,93 @@ export class AuthService implements OnModuleInit {
       );
     });
 
+    return this.abrirSesion(usuario, null);
+  }
+
+  async ingresarComo(usuarioId: string, sesion: SesionActiva, cliente: DatosCliente): Promise<ResultadoInicioSesion> {
+    if (sesion.administrador !== null) {
+      throw new BadRequestException('Vuelve a tu cuenta antes de ingresar a otra');
+    }
+    if (sesion.rol !== ROL_ADMINISTRADOR || !sesion.moduloLegajos) {
+      await this.auditoria.registrar({
+        accion: 'ACCESO_DENEGADO',
+        entidad: 'usuario',
+        entidadId: usuarioId,
+        usuarioId: sesion.usuarioId,
+        cliente,
+        detalle: { motivo: 'acceso_maestro' },
+      });
+      throw new ForbiddenException('Solo el Administrador puede ingresar a otra cuenta');
+    }
+    if (usuarioId === sesion.usuarioId) {
+      throw new BadRequestException('Ya estás en tu cuenta');
+    }
+    const [administrador, usuario] = await Promise.all([
+      this.administradorVigente(sesion.usuarioId),
+      this.prisma.usuario.findUnique({ where: { id: usuarioId }, include: incluirPermisos }),
+    ]);
+    if (administrador === null) {
+      await this.sesiones.cerrar(sesion);
+      throw new UnauthorizedException('Sesión no válida');
+    }
+    if (usuario === null) {
+      throw new NotFoundException('El usuario no existe');
+    }
+    if (!usuario.activo) {
+      throw new BadRequestException('La cuenta está inactiva. Actívala para poder ingresar.');
+    }
+    await this.auditoria.registrar({
+      accion: 'ACCESO_MAESTRO',
+      entidad: 'usuario',
+      entidadId: usuario.id,
+      usuarioId: administrador.id,
+      cliente,
+      detalle: { usuario: usuario.usuario, nombreCompleto: usuario.nombreCompleto },
+    });
+    const resultado = await this.abrirSesion(usuario, {
+      id: administrador.id,
+      usuario: administrador.usuario,
+      nombreCompleto: administrador.nombreCompleto,
+    });
+    await this.sesiones.cerrar(sesion);
+    return resultado;
+  }
+
+  async volver(sesion: SesionActiva, cliente: DatosCliente): Promise<ResultadoInicioSesion> {
+    if (sesion.administrador === null) {
+      throw new BadRequestException('Ya estás en tu cuenta');
+    }
+    const administrador = await this.administradorVigente(sesion.administrador.id);
+    await this.registrarFinDeAccesoMaestro(sesion, sesion.administrador.id, cliente);
+    await this.sesiones.cerrar(sesion);
+    if (administrador === null) {
+      throw new UnauthorizedException('Tu cuenta ya no es de Administrador. Vuelve a iniciar sesión.');
+    }
+    return this.abrirSesion(administrador, null);
+  }
+
+  private async administradorVigente(id: string): Promise<UsuarioConPermisos | null> {
+    const usuario = await this.prisma.usuario.findUnique({ where: { id }, include: incluirPermisos });
+    return usuario !== null && usuario.activo && usuario.moduloLegajos && usuario.rol.nombre === ROL_ADMINISTRADOR ? usuario : null;
+  }
+
+  private async registrarFinDeAccesoMaestro(sesion: SesionActiva, administradorId: string, cliente: DatosCliente): Promise<void> {
+    await this.auditoria.registrar({
+      accion: 'ACCESO_MAESTRO_FIN',
+      entidad: 'usuario',
+      entidadId: sesion.usuarioId,
+      usuarioId: administradorId,
+      cliente,
+    });
+  }
+
+  private async abrirSesion(usuario: UsuarioConPermisos, administrador: AdministradorIngresado | null): Promise<ResultadoInicioSesion> {
     const permisos = this.permisosDe(usuario);
     const sesion = await this.sesiones.crear({
       usuarioId: usuario.id,
       rol: usuario.rol.nombre,
       permisos,
-      debeCambiarClave: usuario.debeCambiarClave,
+      debeCambiarClave: administrador === null && usuario.debeCambiarClave,
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
       trabajadorId: usuario.moduloArchivo ? usuario.trabajadorId : null,
@@ -129,8 +213,9 @@ export class AuthService implements OnModuleInit {
           ? await areasConDependientes(this.prisma, usuario.areasArchivo.map((item) => item.areaId))
           : [],
       unidadPropia: usuario.moduloArchivo && usuario.rolArchivo === 'TRABAJADOR' ? await this.unidadPropia(usuario.trabajadorId) : null,
+      administrador,
     });
-    return { sesion, usuario: this.aUsuarioSesion(usuario, permisos) };
+    return { sesion, usuario: this.aUsuarioSesion(usuario, permisos, administrador) };
   }
 
   async perfil(sesion: SesionActiva): Promise<SessionUserDto> {
@@ -139,11 +224,15 @@ export class AuthService implements OnModuleInit {
       await this.sesiones.cerrar(sesion);
       throw new UnauthorizedException('Sesión no válida');
     }
-    return this.aUsuarioSesion(usuario, this.permisosDe(usuario));
+    return this.aUsuarioSesion(usuario, this.permisosDe(usuario), sesion.administrador);
   }
 
   async cerrarSesion(sesion: SesionActiva, cliente: DatosCliente): Promise<void> {
     await this.sesiones.cerrar(sesion);
+    if (sesion.administrador !== null) {
+      await this.registrarFinDeAccesoMaestro(sesion, sesion.administrador.id, cliente);
+      return;
+    }
     await this.auditoria.registrar({
       accion: 'LOGOUT',
       entidad: 'usuario',
@@ -154,6 +243,9 @@ export class AuthService implements OnModuleInit {
   }
 
   async cambiarClave(sesion: SesionActiva, datos: ChangePasswordDto, cliente: DatosCliente): Promise<SessionUserDto> {
+    if (sesion.administrador !== null) {
+      throw new ForbiddenException('No puedes cambiar la contraseña desde la cuenta de otro usuario');
+    }
     const permitido = await this.limite.consumir(`clave:${sesion.usuarioId}`, 5, 15 * 60);
     if (!permitido) {
       throw new HttpException('Demasiados intentos. Espera 15 minutos.', HttpStatus.TOO_MANY_REQUESTS);
@@ -189,10 +281,13 @@ export class AuthService implements OnModuleInit {
 
     await this.sesiones.cerrarTodasDeUsuario(usuario.id, sesion.sid);
     await this.sesiones.actualizar({ ...sesion, debeCambiarClave: false });
-    return this.aUsuarioSesion(actualizado, this.permisosDe(actualizado));
+    return this.aUsuarioSesion(actualizado, this.permisosDe(actualizado), null);
   }
 
   async confirmarClave(sesion: SesionActiva, clave: string, cliente: DatosCliente): Promise<void> {
+    if (sesion.administrador !== null) {
+      throw new ForbiddenException('Esta acción pide la contraseña del usuario. Vuelve a tu cuenta para hacerla.');
+    }
     const permitido = await this.limite.consumir(`confirmar:${sesion.usuarioId}`, 5, 15 * 60);
     if (!permitido) {
       throw new HttpException('Demasiados intentos con la contraseña. Espera 15 minutos.', HttpStatus.TOO_MANY_REQUESTS);
@@ -263,7 +358,7 @@ export class AuthService implements OnModuleInit {
     return [...permisos].sort();
   }
 
-  private aUsuarioSesion(usuario: UsuarioConPermisos, permisos: string[]): SessionUserDto {
+  private aUsuarioSesion(usuario: UsuarioConPermisos, permisos: string[], administrador: AdministradorIngresado | null): SessionUserDto {
     return {
       id: usuario.id,
       usuario: usuario.usuario,
@@ -271,7 +366,8 @@ export class AuthService implements OnModuleInit {
       correo: usuario.correo,
       rol: usuario.rol.nombre,
       permisos,
-      debeCambiarClave: usuario.debeCambiarClave,
+      debeCambiarClave: administrador === null && usuario.debeCambiarClave,
+      administrador: administrador?.nombreCompleto ?? null,
       ultimoAcceso: usuario.ultimoAcceso === null ? null : usuario.ultimoAcceso.toISOString(),
       moduloLegajos: usuario.moduloLegajos,
       moduloArchivo: usuario.moduloArchivo,
