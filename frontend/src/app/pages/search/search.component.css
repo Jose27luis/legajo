@@ -29,7 +29,7 @@ h3 {
 
 .conteo {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -47,7 +47,7 @@ h3 {
   padding-bottom: 6px;
   border-bottom: 1px solid var(--linea-suave);
   color: var(--primario);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -99,7 +99,7 @@ h3 {
 .nota {
   margin: 0 0 10px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .tabla-contenedor.cargando {
@@ -143,7 +143,7 @@ input[type='checkbox'] {
   justify-content: space-between;
   gap: 12px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .paginas div {
