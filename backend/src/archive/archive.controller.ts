@@ -26,7 +26,7 @@ export class ArchiveController {
   @ApiOperation({ summary: 'Trabajadores cuyo archivo documental puede consultar el usuario' })
   @ApiResponse({ status: 200, type: [ArchiveWorkerSummaryDto] })
   async trabajadores(@Query() consulta: ArchiveWorkersQueryDto, @SesionActual() sesion: SesionActiva): Promise<ArchiveWorkerSummaryDto[]> {
-    return this.archivo.trabajadores(consulta.q, sesion);
+    return this.archivo.trabajadores(consulta, sesion);
   }
 
   @Get('workers/:trabajadorId')
