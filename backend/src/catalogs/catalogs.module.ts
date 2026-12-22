@@ -7,7 +7,6 @@ import { RequirementsService } from './requirements.service';
 import { SectionsController } from './sections.controller';
 import { UbigeoController } from './ubigeo.controller';
 import { EducationController } from './education.controller';
-import { WorkerInternalAreaController } from './internal-areas.controller';
 import { InternalAreasService } from './internal-areas.service';
 
 @Module({
@@ -15,7 +14,6 @@ import { InternalAreasService } from './internal-areas.service';
     SectionsController,
     RequirementsController,
     OrganizationController,
-    WorkerInternalAreaController,
     UbigeoController,
     EducationController,
   ],
