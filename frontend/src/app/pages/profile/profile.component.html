@@ -40,9 +40,11 @@
         </div>
       </dl>
       <div class="acciones">
-        <button type="button" class="boton" [attr.aria-expanded]="cambiandoClave()" (click)="cambiandoClave.set(!cambiandoClave())">
-          Cambiar clave
-        </button>
+        @if (usuario.administrador === null) {
+          <button type="button" class="boton" [attr.aria-expanded]="cambiandoClave()" (click)="cambiandoClave.set(!cambiandoClave())">
+            Cambiar clave
+          </button>
+        }
         <button type="button" class="boton principal" [disabled]="saliendo()" [attr.aria-busy]="saliendo()" (click)="cerrarSesion()">
           {{ saliendo() ? 'Cerrando sesión' : 'Cerrar sesión' }}
         </button>
