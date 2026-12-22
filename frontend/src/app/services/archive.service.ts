@@ -13,6 +13,7 @@ import type {
   DatosSeguimiento,
   DocumentoArchivo,
   FiltroTrabajadoresArchivo,
+  PersonaArchivo,
   ResumenTrabajadorArchivo,
 } from '../core/models';
 
@@ -29,6 +30,11 @@ export class ArchiveService {
       },
     });
     return firstValueFrom(this.http.get<ResumenTrabajadorArchivo[]>('/api/archive/workers', { params }));
+  }
+
+  personas(texto: string): Promise<PersonaArchivo[]> {
+    const params = new HttpParams({ fromObject: texto === '' ? {} : { q: texto } });
+    return firstValueFrom(this.http.get<PersonaArchivo[]>('/api/archive/people', { params }));
   }
 
   resumen(trabajadorId: string): Promise<ArchivoTrabajador> {
