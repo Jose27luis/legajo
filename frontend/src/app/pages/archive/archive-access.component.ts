@@ -6,7 +6,7 @@ import { SkeletonComponent } from '../../components/skeleton/skeleton.component'
 import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
-import { AYUDA_ROL_ARCHIVO, ETIQUETA_AREAS_ROL, ROLES_ARCHIVO, ROLES_ARCHIVO_CON_AREAS, TEXTO_ROL_ARCHIVO, areaAdmitidaPorRol } from '../../core/labels';
+import { AYUDA_ROL_ARCHIVO, CLASE_ROL_ARCHIVO, ETIQUETA_AREAS_ROL, ROLES_ARCHIVO, ROLES_ARCHIVO_CON_AREAS, TEXTO_ROL_ARCHIVO, areaAdmitidaPorRol } from '../../core/labels';
 import type { AccesoArchivo, Area, ClaveTemporal, RolArchivo, TrabajadorLote, Usuario } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
@@ -40,6 +40,7 @@ export class ArchiveAccessComponent implements OnInit {
   protected readonly textoRol = TEXTO_ROL_ARCHIVO;
   protected readonly opcionesRol = OPCIONES_ROL;
   protected readonly ayudaRol = AYUDA_ROL_ARCHIVO;
+  protected readonly claseRol = CLASE_ROL_ARCHIVO;
   protected readonly etiquetaAreas = ETIQUETA_AREAS_ROL;
   protected readonly cuentaNueva = CUENTA_NUEVA;
 
