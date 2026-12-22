@@ -8,7 +8,7 @@
   gap: 8px 18px;
   flex-wrap: wrap;
   color: var(--tinta-media);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .resumen b {
@@ -31,7 +31,7 @@
   display: grid;
   overflow: hidden;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   background: var(--hoja);
   box-shadow: var(--sombra-panel);
 }
@@ -61,22 +61,22 @@
   place-items: center;
   width: 36px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: color-mix(in srgb, var(--tono) 14%, var(--hoja));
   color: var(--tono);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .titulo {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 650;
 }
 
 .cuenta {
   color: var(--tono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -109,7 +109,7 @@
 }
 
 .archivo {
-  --tono: #3f7590;
+  --tono: var(--turquesa);
   border-color: color-mix(in srgb, var(--tono) 40%, var(--linea));
 }
 
@@ -117,6 +117,6 @@
   display: block;
   margin-top: 2px;
   color: var(--tinta-media);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
 }
