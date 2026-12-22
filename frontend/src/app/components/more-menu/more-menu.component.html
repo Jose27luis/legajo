@@ -1,0 +1,17 @@
+<button
+  #boton
+  type="button"
+  class="boton chico"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-controls]="idPanel"
+  [attr.aria-label]="texto() + ': ' + contexto()"
+  [disabled]="ocupado()"
+  [attr.aria-busy]="ocupado()"
+  (click)="alternar()"
+>
+  {{ texto() }}
+  <app-icon nombre="abajo" [tamano]="14" />
+</button>
+<div class="opciones-menu" [class.al-inicio]="alInicio()" [id]="idPanel" [hidden]="!abierto()">
+  <ng-content />
+</div>
