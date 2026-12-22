@@ -1,14 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogComponent } from '../../components/dialog/dialog.component';
-import { InternalAreaWorkersComponent } from '../../components/internal-area-workers/internal-area-workers.component';
 import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../components/search-select/search-select.component';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
 import { TEXTO_TIPO_AREA, TIPOS_AREA } from '../../core/labels';
 import type { Area, TipoArea } from '../../core/models';
-import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { CatalogsService } from '../../services/catalogs.service';
 
@@ -28,8 +26,6 @@ const OPCIONES_FILTRO_TIPO: readonly OpcionBuscable[] = [{ valor: null, etiqueta
 
 const ORDEN_TIPO: Record<TipoArea, number> = { DIRECCION: 0, OFICINA: 1, AREA: 2, DEPENDENCIA: 3, MICRORED: 4, EESS: 5 };
 
-const TIPOS_CON_AREAS: readonly TipoArea[] = ['DIRECCION', 'OFICINA', 'DEPENDENCIA'];
-
 interface FilaArea {
   area: Area;
   nivel: number;
@@ -39,7 +35,7 @@ interface FilaArea {
 
 @Component({
   selector: 'app-areas',
-  imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent, InternalAreaWorkersComponent],
+  imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './areas.component.html',
   styleUrl: './areas.component.css',
@@ -47,7 +43,6 @@ interface FilaArea {
 export class AreasComponent implements OnInit {
   private readonly servicio = inject(CatalogsService);
   private readonly avisos = inject(ToastService);
-  private readonly sesion = inject(SessionService);
 
   protected readonly areas = signal<Area[]>([]);
   protected readonly cargando = signal(true);
@@ -56,14 +51,15 @@ export class AreasComponent implements OnInit {
   protected readonly editando = signal<Area | null>(null);
   protected readonly guardando = signal(false);
   protected readonly errorFormulario = signal<string | null>(null);
-  protected readonly conTrabajadores = signal<Area | null>(null);
   protected readonly porEliminar = signal<Area | null>(null);
   protected readonly eliminando = signal(false);
   protected readonly errorEliminar = signal<string | null>(null);
   protected readonly busqueda = signal('');
   protected readonly estado = signal<FiltroEstado>('activas');
   protected readonly opcionesEstado = OPCIONES_ESTADO;
-  protected readonly opcionesTipo = OPCIONES_TIPO;
+  protected readonly opcionesTipo = computed(() =>
+    this.editando()?.tipo === 'AREA' ? OPCIONES_TIPO : OPCIONES_TIPO.filter((opcion) => opcion.valor !== 'AREA'),
+  );
   protected readonly opcionesFiltroTipo = OPCIONES_FILTRO_TIPO;
   protected readonly tipo = signal<TipoArea | null>(null);
   protected readonly abiertas = signal<ReadonlySet<number>>(new Set());
@@ -150,7 +146,7 @@ export class AreasComponent implements OnInit {
     this.cargando.set(true);
     this.errorCarga.set(null);
     try {
-      const areas = await this.servicio.areas();
+      const areas = await this.servicio.areasDeLegajo();
       this.areas.set(areas);
       this.abiertas.set(new Set(areas.filter((area) => area.padreId === null).map((area) => area.id)));
     } catch (error: unknown) {
@@ -184,36 +180,10 @@ export class AreasComponent implements OnInit {
     });
   }
 
-  protected admiteAreas(area: Area): boolean {
-    return area.activo && TIPOS_CON_AREAS.includes(area.tipo);
-  }
-
-  protected agrupaTrabajadores(area: Area): boolean {
-    const padre = this.areas().find((item) => item.id === area.padreId);
-    return this.sesion.tiene('archivo.gestionar') && area.activo && area.tipo === 'AREA' && (padre?.tipo === 'DIRECCION' || padre?.tipo === 'OFICINA');
-  }
-
-  protected async trabajadoresGuardados(): Promise<void> {
-    this.conTrabajadores.set(null);
-    try {
-      this.areas.set(await this.servicio.areas());
-    } catch (error: unknown) {
-      this.avisos.error(mensajeDeError(error));
-    }
-  }
-
   protected nuevo(): void {
     this.editando.set(null);
     this.errorFormulario.set(null);
     this.formulario.reset({ nombre: '', padreId: null, tipo: 'OFICINA' });
-    this.dialogoAbierto.set(true);
-  }
-
-  protected nuevaAreaEn(padre: Area): void {
-    this.editando.set(null);
-    this.errorFormulario.set(null);
-    this.formulario.reset({ nombre: '', padreId: padre.id, tipo: 'AREA' });
-    this.abiertas.update((actuales) => new Set(actuales).add(padre.id));
     this.dialogoAbierto.set(true);
   }
 
@@ -313,6 +283,6 @@ export class AreasComponent implements OnInit {
 
   private async recargarTras(operacion: Promise<Area>): Promise<void> {
     await operacion;
-    this.areas.set(await this.servicio.areas());
+    this.areas.set(await this.servicio.areasDeLegajo());
   }
 }
