@@ -39,6 +39,13 @@ export interface Usuario {
 }
 
 export type RolArchivo = 'ADMINISTRADOR' | 'RESPONSABLE_OFICINA' | 'RESPONSABLE_AREA' | 'OPERADOR' | 'TRABAJADOR' | 'CONSULTOR';
+export type TipoUsuarioArchivo = RolArchivo | 'SIN_ACCESO';
+
+export interface FiltroTrabajadoresArchivo {
+  texto: string;
+  estado: EstadoTrabajador | null;
+  tipoUsuario: TipoUsuarioArchivo | null;
+}
 
 export interface DatosUsuario {
   nombreCompleto: string;
