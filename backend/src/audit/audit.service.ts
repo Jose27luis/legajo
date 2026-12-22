@@ -13,6 +13,18 @@ export interface EventoAuditoria {
   detalle?: Prisma.InputJsonValue;
 }
 
+function detalleConAdministrador({ detalle, cliente }: EventoAuditoria): Prisma.InputJsonValue | undefined {
+  const administrador = cliente?.administrador ?? null;
+  if (administrador === null) {
+    return detalle;
+  }
+  const accesoMaestro = { ...administrador };
+  if (detalle === undefined) {
+    return { accesoMaestro };
+  }
+  return typeof detalle === 'object' && !Array.isArray(detalle) ? { ...detalle, accesoMaestro } : { contenido: detalle, accesoMaestro };
+}
+
 @Injectable()
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
@@ -28,7 +40,7 @@ export class AuditService {
         trabajadorId: evento.trabajadorId ?? null,
         ip: evento.cliente?.ip ?? null,
         userAgent: evento.cliente?.userAgent ?? null,
-        detalle: evento.detalle,
+        detalle: detalleConAdministrador(evento),
       },
     });
   }
