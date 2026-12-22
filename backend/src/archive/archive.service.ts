@@ -10,9 +10,11 @@ import { UploadServerService } from '../documents/upload-server.service';
 import {
   CATEGORIAS_ARCHIVO,
   CATEGORIAS_CON_CLASE,
+  type ArchiveWorkersQueryDto,
   type CreateArchiveDocumentDto,
   type ReplaceArchivePdfDto,
   type SaveArchiveDocumentDto,
+  type TipoUsuarioArchivo,
   type TrackingInputDto,
   type VoidArchiveDocumentDto,
 } from './dto/archive-input.dto';
@@ -57,6 +59,16 @@ const incluirTrabajador = {
   usuario: { select: { activo: true, moduloArchivo: true, rolArchivo: true } },
 } as const satisfies Prisma.TrabajadorInclude;
 
+function filtroTipoUsuario(tipo: TipoUsuarioArchivo | null): Prisma.TrabajadorWhereInput {
+  if (tipo === null) {
+    return {};
+  }
+  if (tipo === 'SIN_ACCESO') {
+    return { OR: [{ usuario: { is: null } }, { usuario: { is: { OR: [{ activo: false }, { moduloArchivo: false }] } } }] };
+  }
+  return { usuario: { is: { activo: true, moduloArchivo: true, rolArchivo: tipo } } };
+}
+
 function ubicacionDe(trabajador: { areaInternaId: number | null; vinculos: Array<{ areaId: number }> }): UbicacionTrabajador {
   return { areaVinculo: trabajador.vinculos[0]?.areaId ?? null, areaInterna: trabajador.areaInternaId };
 }
@@ -100,9 +112,10 @@ export class ArchiveService {
     private readonly subidas: UploadServerService,
   ) {}
 
-  async trabajadores(consulta: string | null, sesion: SesionActiva): Promise<ArchiveWorkerSummaryDto[]> {
+  async trabajadores(consulta: ArchiveWorkersQueryDto, sesion: SesionActiva): Promise<ArchiveWorkerSummaryDto[]> {
     this.exigirAcceso(sesion);
-    const texto = consulta?.trim() ?? '';
+    const texto = consulta.q?.trim() ?? '';
+    const filtroEstado: Prisma.TrabajadorWhereInput = consulta.estado === null ? {} : { estado: consulta.estado };
     const filtroTexto: Prisma.TrabajadorWhereInput =
       texto === ''
         ? {}
@@ -132,7 +145,7 @@ export class ArchiveService {
             ...(unidad === null ? [] : [{ areaInternaId: unidad }, { areaInternaId: null, vinculos: { some: { actual: true, areaId: unidad } } }]),
           ],
         };
-    if (veTodo(sesion) && texto === '') {
+    if (veTodo(sesion) && texto === '' && consulta.tipoUsuario === null) {
       return [];
     }
     const filtroReservados: Prisma.ArchivoDocumentoWhereInput =
@@ -146,7 +159,7 @@ export class ArchiveService {
             ],
           };
     const trabajadores = await this.prisma.trabajador.findMany({
-      where: { AND: [alcance, filtroTexto] },
+      where: { AND: [alcance, filtroTexto, filtroEstado, filtroTipoUsuario(consulta.tipoUsuario)] },
       include: { ...incluirTrabajador, _count: { select: { archivo: { where: { estado: { not: 'ANULADO' }, ...filtroReservados } } } } },
       orderBy: [{ apellidoPaterno: 'asc' }, { apellidoMaterno: 'asc' }, { nombres: 'asc' }],
       take: LIMITE_TRABAJADORES,
