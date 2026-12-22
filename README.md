@@ -1549,6 +1549,8 @@ flowchart LR
 
 El menú se arma según los permisos. Cada pantalla tiene un guard con su permiso; sin permiso vuelve a Inicio.
 
+En el celular, cada fila de una tabla se muestra como una tarjeta: el nombre de cada columna a la izquierda, su dato a la derecha y las acciones al final. Las matrices «Permisos por sección» y «Faltantes consolidado» siguen como cuadrícula y se deslizan de lado.
+
 ### Menú lateral
 
 Arriba quedan siempre «Registrar nuevo ingreso», para quien puede hacerlo, y «Panel principal». Lo demás va en grupos que se abren y se cierran:
