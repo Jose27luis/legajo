@@ -94,6 +94,10 @@ export class CatalogsService {
     return firstValueFrom(this.http.get<DepartamentoUbigeo[]>(`${BASE}/ubigeo`));
   }
 
+  condicionesLaborales(): Promise<string[]> {
+    return firstValueFrom(this.http.get<string[]>(`${BASE}/labor-conditions`));
+  }
+
   formacion(): Promise<GradoInstruccion[]> {
     return firstValueFrom(this.http.get<GradoInstruccion[]>(`${BASE}/education`));
   }
