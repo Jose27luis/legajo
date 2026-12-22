@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogComponent } from '../../components/dialog/dialog.component';
 import { SearchSelectComponent, type OpcionBuscable, type ValorOpcion } from '../../components/search-select/search-select.component';
+import { MoreMenuComponent } from '../../components/more-menu/more-menu.component';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
 import { WorkerPickerComponent } from '../../components/worker-picker/worker-picker.component';
 import { mensajeDeError } from '../../core/errors';
@@ -11,21 +12,28 @@ import type { Area, ClaveTemporal, DatosUsuario, Rol, RolArchivo, TrabajadorLote
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { CatalogsService } from '../../services/catalogs.service';
+import { SelectedWorkerService } from '../../services/selected-worker.service';
 import { UsersService } from '../../services/users.service';
 import { WorkersService } from '../../services/workers.service';
 
 type CampoUsuario = 'usuario' | 'nombreCompleto' | 'correo' | 'rolId';
 
 interface Confirmacion {
-  tipo: 'desactivar' | 'restablecer';
+  tipo: 'desactivar' | 'restablecer' | 'ingresar';
   usuario: Usuario;
 }
+
+const TEXTO_CONFIRMACION: Record<Confirmacion['tipo'], { titulo: string; boton: string }> = {
+  desactivar: { titulo: 'Desactivar cuenta', boton: 'Desactivar' },
+  restablecer: { titulo: 'Restablecer contraseña', boton: 'Restablecer contraseña' },
+  ingresar: { titulo: 'Ingresar a su cuenta', boton: 'Ingresar' },
+};
 
 const OPCIONES_ROL_ARCHIVO: readonly OpcionBuscable[] = ROLES_ARCHIVO.map((rol) => ({ valor: rol, etiqueta: TEXTO_ROL_ARCHIVO[rol] }));
 
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule, DialogComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent],
+  imports: [ReactiveFormsModule, DialogComponent, MoreMenuComponent, SkeletonComponent, SearchSelectComponent, WorkerPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.component.html',
   styleUrl: './users.component.css',
@@ -36,6 +44,7 @@ export class UsersComponent implements OnInit {
   private readonly sesion = inject(SessionService);
   private readonly catalogos = inject(CatalogsService);
   private readonly trabajadores = inject(WorkersService);
+  private readonly trabajadorElegido = inject(SelectedWorkerService);
 
   protected readonly fechaHora = fechaHora;
   protected readonly usuarios = signal<Usuario[]>([]);
@@ -111,6 +120,7 @@ export class UsersComponent implements OnInit {
   protected readonly copiada = signal(false);
 
   protected readonly confirmacion = signal<Confirmacion | null>(null);
+  protected readonly textoConfirmacion = computed(() => TEXTO_CONFIRMACION[this.confirmacion()?.tipo ?? 'restablecer']);
   protected readonly procesando = signal(false);
 
   ngOnInit(): void {
@@ -136,6 +146,10 @@ export class UsersComponent implements OnInit {
     if (evento.target instanceof HTMLInputElement) {
       this.busqueda.set(evento.target.value);
     }
+  }
+
+  protected puedeIngresar(usuario: Usuario): boolean {
+    return usuario.activo && !this.esPropio(usuario) && this.sesion.tieneAccesoMaestro();
   }
 
   protected esPropio(usuario: Usuario): boolean {
@@ -384,6 +398,12 @@ export class UsersComponent implements OnInit {
     }
     this.procesando.set(true);
     try {
+      if (pendiente.tipo === 'ingresar') {
+        await this.sesion.ingresarComo(pendiente.usuario.id);
+        this.trabajadorElegido.limpiar();
+        window.location.assign('/');
+        return;
+      }
       if (pendiente.tipo === 'desactivar') {
         this.reemplazar(await this.servicio.desactivar(pendiente.usuario.id));
         this.avisos.exito(`Cuenta ${pendiente.usuario.usuario} desactivada`);
