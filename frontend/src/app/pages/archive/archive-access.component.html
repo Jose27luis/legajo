@@ -102,7 +102,7 @@
       <span class="ayuda">{{ ayudaRol[rol()] }}</span>
     </div>
     @if (rol() === 'OPERADOR') {
-      <label class="interruptor">
+      <label class="casilla">
         <input type="checkbox" [checked]="puedeSubir()" (change)="alternarPuedeSubir($event)" />
         <span>Puede subir documentos de los trabajadores de sus áreas</span>
       </label>
