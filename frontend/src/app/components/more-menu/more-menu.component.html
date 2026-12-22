@@ -2,16 +2,29 @@
   #boton
   type="button"
   class="boton chico"
-  [attr.aria-expanded]="abierto()"
-  [attr.aria-controls]="idPanel"
-  [attr.aria-label]="texto() + ': ' + contexto()"
+  [class.puntos]="puntos()"
+  [attr.popovertarget]="idPanel"
+  [attr.aria-label]="(puntos() ? 'Acciones' : texto()) + ': ' + contexto()"
   [disabled]="ocupado()"
   [attr.aria-busy]="ocupado()"
-  (click)="alternar()"
 >
-  {{ texto() }}
-  <app-icon nombre="abajo" [tamano]="14" />
+  @if (puntos()) {
+    <app-icon nombre="mas" [tamano]="18" />
+  } @else {
+    {{ texto() }}
+    <app-icon nombre="abajo" [tamano]="14" />
+  }
 </button>
-<div class="opciones-menu" [class.al-inicio]="alInicio()" [id]="idPanel" [hidden]="!abierto()">
+<div
+  #panel
+  class="opciones-menu"
+  popover
+  [id]="idPanel"
+  [style.left.px]="posicion().izquierda"
+  [style.right.px]="posicion().derecha"
+  [style.top.px]="posicion().arriba"
+  [style.bottom.px]="posicion().abajo"
+  (beforetoggle)="alAlternar($event)"
+>
   <ng-content />
 </div>
