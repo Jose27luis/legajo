@@ -7,6 +7,7 @@ export interface OpcionesVinculo {
   cargos: Cargo[];
   areas: Area[];
   areasDeTrabajo: Area[];
+  condicionesLaborales: string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -18,14 +19,20 @@ export class LinkOptionsService {
 
   cargar(forzar = false): Promise<OpcionesVinculo> {
     if (forzar || this.pendiente === null) {
-      this.pendiente = Promise.all([this.catalogos.regimenes(), this.catalogos.cargos(), this.catalogos.areasDeLegajo()]).then(
-        ([regimenes, cargos, areas]) => {
+      this.pendiente = Promise.all([
+        this.catalogos.regimenes(),
+        this.catalogos.cargos(),
+        this.catalogos.areasDeLegajo(),
+        this.catalogos.condicionesLaborales(),
+      ]).then(
+        ([regimenes, cargos, areas, condicionesLaborales]) => {
           const activas = areas.filter((area) => area.activo);
           const opciones = {
             regimenes: regimenes.filter((regimen) => regimen.activo),
             cargos: cargos.filter((cargo) => cargo.activo),
             areas: activas,
             areasDeTrabajo: activas.filter((area) => area.tipo !== 'MICRORED'),
+            condicionesLaborales,
           };
           this.opciones.set(opciones);
           return opciones;
