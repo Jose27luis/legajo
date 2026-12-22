@@ -20,6 +20,7 @@ export type NombreIcono =
   | 'menu'
   | 'contraer'
   | 'abajo'
+  | 'mas'
   | 'cerrar'
   | 'sol'
   | 'luna'
