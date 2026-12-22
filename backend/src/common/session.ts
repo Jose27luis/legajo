@@ -1,6 +1,12 @@
 import type { Request } from 'express';
 import type { RolArchivoValor } from '../users/dto/create-user.dto';
 
+export interface AdministradorIngresado {
+  id: string;
+  usuario: string;
+  nombreCompleto: string;
+}
+
 export interface SesionActiva {
   sid: string;
   usuarioId: string;
@@ -16,6 +22,7 @@ export interface SesionActiva {
   rolArchivo: RolArchivoValor | null;
   archivoPuedeSubir: boolean;
   unidadPropia: number | null;
+  administrador: AdministradorIngresado | null;
 }
 
 export interface SolicitudConSesion extends Request {
