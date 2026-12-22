@@ -21,6 +21,7 @@ const esquemaSesion = z.object({
   rolArchivo: z.enum(ROLES_ARCHIVO).nullable().default(null),
   archivoPuedeSubir: z.boolean().default(false),
   unidadPropia: z.number().int().nullable().default(null),
+  administrador: z.object({ id: z.uuid(), usuario: z.string(), nombreCompleto: z.string() }).nullable().default(null),
 });
 
 const FORMATO_SID = /^[A-Za-z0-9_-]{43}$/;
@@ -49,12 +50,13 @@ export class SessionService {
 
   async crear(datos: DatosNuevaSesion): Promise<SesionActiva> {
     const guardada: SesionGuardada = { ...datos, sid: randomBytes(32).toString('base64url'), creadaEn: new Date().toISOString() };
-    await this.redis.cliente
+    const lote = this.redis.cliente
       .multi()
-      .set(claveSesion(guardada.sid), JSON.stringify(guardada), 'EX', this.duracionSegundos)
-      .sadd(claveSesionesDeUsuario(guardada.usuarioId), guardada.sid)
-      .expire(claveSesionesDeUsuario(guardada.usuarioId), DURACION_INDICE_SEGUNDOS)
-      .exec();
+      .set(claveSesion(guardada.sid), JSON.stringify(guardada), 'EX', this.duracionSegundos);
+    for (const usuarioId of this.titulares(guardada)) {
+      lote.sadd(claveSesionesDeUsuario(usuarioId), guardada.sid).expire(claveSesionesDeUsuario(usuarioId), DURACION_INDICE_SEGUNDOS);
+    }
+    await lote.exec();
     return { ...guardada, seccionesRestringidas: await this.seccionesRestringidas(guardada.rol) };
   }
 
@@ -90,16 +92,17 @@ export class SessionService {
       rolArchivo: sesion.rolArchivo,
       archivoPuedeSubir: sesion.archivoPuedeSubir,
       unidadPropia: sesion.unidadPropia,
+      administrador: sesion.administrador,
     };
     await this.redis.cliente.set(claveSesion(sesion.sid), JSON.stringify(guardada), 'EX', this.duracionSegundos);
   }
 
   async cerrar(sesion: SesionActiva): Promise<void> {
-    await this.redis.cliente
-      .multi()
-      .del(claveSesion(sesion.sid))
-      .srem(claveSesionesDeUsuario(sesion.usuarioId), sesion.sid)
-      .exec();
+    const lote = this.redis.cliente.multi().del(claveSesion(sesion.sid));
+    for (const usuarioId of this.titulares(sesion)) {
+      lote.srem(claveSesionesDeUsuario(usuarioId), sesion.sid);
+    }
+    await lote.exec();
   }
 
   async cerrarTodasDeUsuario(usuarioId: string, sidQueSeConserva?: string): Promise<void> {
@@ -118,6 +121,10 @@ export class SessionService {
 
   async olvidarRestricciones(): Promise<void> {
     await this.redis.cliente.del(CLAVE_RESTRICCIONES);
+  }
+
+  private titulares(sesion: Pick<SesionActiva, 'usuarioId' | 'administrador'>): string[] {
+    return sesion.administrador === null ? [sesion.usuarioId] : [sesion.usuarioId, sesion.administrador.id];
   }
 
   private async seccionesRestringidas(rol: string): Promise<number[]> {
