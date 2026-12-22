@@ -232,6 +232,7 @@ export interface ReferenciaCatalogo {
 export interface Vinculo {
   id: string;
   regimen: ReferenciaCatalogo;
+  condicionLaboral: string | null;
   tipoPersonal: TipoPersonal;
   cargo: ReferenciaCatalogo;
   area: ReferenciaCatalogo;
@@ -402,6 +403,7 @@ export interface FiltrosPersonal {
 
 export interface DatosNuevoVinculo {
   regimenId: number;
+  condicionLaboral: string | null;
   tipoPersonal: TipoPersonal;
   cargoId: number;
   areaId: number;
@@ -425,6 +427,7 @@ export interface NuevoTrabajador extends DatosNuevoVinculo, Formacion {
 }
 
 export interface FichaTrabajador extends Formacion {
+  condicionLaboral?: string | null;
   tipoDocIdentidad: TipoDocIdentidad;
   numeroDoc: string;
   nombres: string;
@@ -1010,6 +1013,7 @@ export interface FilaImportacion {
   apellidoMaterno: string | null;
   tipoPersonal: TipoPersonal;
   regimen: string;
+  condicionLaboral: string | null;
   area: string;
   cargo: string;
   estado: EstadoTrabajador;
@@ -1025,7 +1029,7 @@ export interface FilaImportacion {
 export interface FormacionImportacion extends Formacion {
   tipoDocIdentidad: TipoDocIdentidad;
   numeroDoc: string;
-  gradoInstruccion: string;
+  condicionLaboral: string | null;
 }
 
 export interface CandidatoCese {
