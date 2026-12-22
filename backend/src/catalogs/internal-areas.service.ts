@@ -63,34 +63,6 @@ export class InternalAreasService {
     return this.trabajadores(areaId);
   }
 
-  async asignarTrabajador(trabajadorId: string, areaId: number | null, actor: SesionActiva, cliente: DatosCliente): Promise<void> {
-    await this.prisma.$transaction(async (transaccion) => {
-      const trabajador = await transaccion.trabajador.findUnique({ where: { id: trabajadorId }, include: incluirTrabajador });
-      if (trabajador === null) {
-        throw new NotFoundException('El trabajador no existe');
-      }
-      if (areaId !== null) {
-        await this.exigirAreaInterna(transaccion, areaId);
-      }
-      if (trabajador.areaInternaId === areaId) {
-        return;
-      }
-      await transaccion.trabajador.update({ where: { id: trabajadorId }, data: { areaInternaId: areaId } });
-      await this.auditoria.registrar(
-        {
-          accion: 'AREA_INTERNA_ASIGNAR',
-          entidad: 'trabajador',
-          entidadId: trabajadorId,
-          trabajadorId,
-          usuarioId: actor.usuarioId,
-          cliente,
-          detalle: { antes: trabajador.areaInternaId, despues: areaId },
-        },
-        transaccion,
-      );
-    });
-  }
-
   async exigirOficina(id: number): Promise<void> {
     const oficina = await this.prisma.area.findUnique({ where: { id }, select: { tipo: true, activo: true } });
     if (oficina === null || !oficina.activo || (oficina.tipo !== 'DIRECCION' && oficina.tipo !== 'OFICINA')) {
