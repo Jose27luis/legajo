@@ -68,10 +68,6 @@ export class WorkersService {
     return firstValueFrom(this.http.get<TrabajadorDetalle>(`${BASE}/${id}`));
   }
 
-  asignarAreaInterna(id: string, areaId: number | null): Promise<void> {
-    return firstValueFrom(this.http.put<void>(`${BASE}/${id}/internal-area`, { areaId }));
-  }
-
   crear(datos: NuevoTrabajador): Promise<TrabajadorDetalle> {
     return firstValueFrom(this.http.post<TrabajadorDetalle>(BASE, datos));
   }
