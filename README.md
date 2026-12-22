@@ -1477,7 +1477,7 @@ Cada cuenta tiene dos módulos que el administrador activa al crearla o editarla
 - **Legajos de personal**: lo que permita su rol. Apagado, la cuenta no recibe ningún permiso de rol.
 - **Archivo documental**: exige elegir al trabajador del padrón dueño del archivo, uno por cuenta, y su rol en el archivo: Administrador Documental, Responsable de Oficina, Responsable de Área, Operador Documental, Trabajador o Consultor Documental. Lo que ve y sube cada rol está en la tabla del archivo documental. Los responsables, el operador y el consultor llevan al menos un área, que se elige debajo; al operador se le marca si puede subir documentos de los trabajadores de sus áreas.
 
-Debe quedar al menos un módulo activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo y su perfil.
+Debe quedar al menos un módulo activo. Una cuenta sin legajos entra directo al archivo y su menú muestra solo el archivo; su perfil se abre desde su nombre, en la barra superior.
 
 En la lista de usuarios, las acciones de cada cuenta están en el botón de tres puntos: ingresar a su cuenta, editar, desbloquear, restablecer la clave y activar o desactivar.
 
@@ -1548,6 +1548,20 @@ flowchart LR
 ```
 
 El menú se arma según los permisos. Cada pantalla tiene un guard con su permiso; sin permiso vuelve a Inicio.
+
+### Menú lateral
+
+Arriba quedan siempre «Registrar nuevo ingreso», para quien puede hacerlo, y «Panel principal». Lo demás va en grupos que se abren y se cierran:
+
+| Grupo | Opciones |
+|---|---|
+| Legajos | Trabajadores, Legajos digitales, Buscar documentos |
+| Archivo documental | Mi archivo, Archivo de mi unidad |
+| Cargas | Carga masiva de PDF, Importar Excel / CSV |
+| Seguimiento y reportes | Alertas de vencimiento, Generar reportes, Estadísticas del personal |
+| Administración | Usuarios, Permisos por sección, Áreas y dependencias, Catálogos, Auditoría, Copias de seguridad |
+
+Administración empieza cerrado. El navegador recuerda los grupos que cada persona abre o cierra, y el grupo de la pantalla actual se abre solo. «Mi perfil» se abre desde el nombre del usuario, en la barra superior.
 
 ### Panel principal
 
