@@ -22,8 +22,21 @@ export function aRegimenDto(regimen: Regimen): RegimeDto {
 export const incluirArea = {
   padre: true,
   responsable: { select: { id: true, nombres: true, apellidoPaterno: true, apellidoMaterno: true, numeroDoc: true } },
-  _count: { select: { trabajadoresInternos: true } },
+  _count: { select: { trabajadoresInternos: true, vinculos: true, salidas: true, llegadas: true } },
 } as const satisfies Prisma.AreaInclude;
+
+export const soloAreasInternas = {
+  tipo: 'AREA',
+  padre: { is: { tipo: { in: ['DIRECCION', 'OFICINA'] } } },
+  vinculos: { none: {} },
+  salidas: { none: {} },
+  llegadas: { none: {} },
+} satisfies Prisma.AreaWhereInput;
+
+function esInterna(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>): boolean {
+  const enOficina = area.padre?.tipo === 'DIRECCION' || area.padre?.tipo === 'OFICINA';
+  return area.tipo === 'AREA' && enOficina && area._count.vinculos + area._count.salidas + area._count.llegadas === 0;
+}
 
 export function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirArea }>): AreaDto {
   return {
@@ -33,6 +46,7 @@ export function aAreaDto(area: Prisma.AreaGetPayload<{ include: typeof incluirAr
     padreNombre: area.padre?.nombre ?? null,
     tipo: area.tipo,
     activo: area.activo,
+    interna: esInterna(area),
     trabajadoresInternos: area._count.trabajadoresInternos,
     responsable:
       area.responsable === null
