@@ -587,6 +587,7 @@ erDiagram
         uuid id PK
         uuid trabajador_id FK
         int regimen_id FK
+        varchar condicion_laboral "nombrado, contratado, SERUMS; nulo si no se conoce"
         varchar tipo_personal "ADMINISTRATIVO o ASISTENCIAL"
         int cargo_id FK
         int area_id FK
@@ -838,6 +839,9 @@ Motivos de cese: `RENUNCIA`, `JUBILACION`, `FALLECIMIENTO`, `FIN_CONTRATO`, `DES
 - Cada trabajador puede tener un área interna, que es un área registrada dentro de una dirección u oficina, por ejemplo el Área de Remuneraciones dentro de la Oficina de Personal. Es organización interna: el legajo y el vínculo no cambian, y no hay movimiento ni documento. Se asigna con el botón «Trabajadores» de cada área, buscando a cualquier trabajador del padrón por nombre o documento, sin importar la oficina de su vínculo. Un trabajador está en una sola área interna: si se agrega a otra, pasa a la nueva. El área interna se mantiene aunque cambie su vínculo; se quita a mano. Cada asignación queda en la auditoría.
 - Una microred agrupa EESS y no es un lugar de trabajo: no se elige como área de un vínculo, de un contrato ni como destino de un movimiento, y la importación de trabajadores rechaza las filas que la indican. Los campos de área de cada formulario solo ofrecen los tipos de área que les corresponden.
 - Editar el régimen, el cargo o el área de dependencia (EESS) de un contrato actualiza su período en la Sección 01, siempre que sea el contrato más reciente de ese período. Las adendas no cambian estos datos del período.
+- Cada vínculo guarda la condición laboral junto al régimen: nombrado, contratado a plazo indeterminado, contratado a plazo determinado, contratado 276 a plazo fijo, contrato CLAS, encargado o destacado, más las que traiga el padrón, como las de cada promoción SERUMS. Es opcional; sin dato, la ficha muestra «No registrada». Se elige en el nuevo ingreso, el reingreso y el cambio de vínculo, y se corrige en «Editar ficha» sin abrir otro período.
+- Un contrato que renueva o continúa el período con el mismo régimen conserva la condición laboral. Si cambia el régimen, o si es un reingreso o un período anterior, la condición queda sin registrar hasta que se indique.
+- Al importar, la condición se lee de la columna «Condición Laboral». A los trabajadores ya registrados solo se les completa cuando está vacía. Cada cambio queda en la auditoría con el valor anterior y el nuevo.
 - La fecha de ingreso de la ficha es el inicio del período actual. Al editarla en la ficha, el período actual pasa a empezar en esa fecha. Si la fecha se cruza con un período cerrado del historial o queda después del fin del período actual, la edición se rechaza.
 - Editar la fecha de cese de un documento de desvinculación ya confirmado lo reubica. Si al confirmarlo solo anotó el motivo de un período ya cerrado, pasa al período cerrado que contiene la nueva fecha y le anota su motivo; si ningún período cerrado la contiene, la edición se rechaza. Si al confirmarlo cerró el período, la nueva fecha pasa a ser el fin de ese período, sin ser anterior a su inicio ni futura.
 - Antes de subir un contrato, adenda o resolución desde una sección, el sistema simula su registro sin guardar nada. Si va a cerrar el período vigente, abrir uno posterior, cambiar su inicio, régimen, cargo o área, cambiar la fecha de ingreso o dejar cesado al trabajador, muestra esos cambios y pide confirmarlos; con «Revisar datos» no se sube nada. Los contratos de años anteriores que solo agregan un período cerrado al historial pasan sin aviso. Si los datos no se pueden registrar (por ejemplo, fechas que se cruzan con otro período), el error aparece antes de subir el PDF. La carga masiva no pasa por este aviso.
@@ -1401,7 +1405,7 @@ Acciones registradas:
 | Sesión | `LOGIN`, `LOGIN_FALLIDO`, `LOGOUT`, `ACCESO_MAESTRO`, `ACCESO_MAESTRO_FIN`, `CLAVE_CAMBIAR`, `ACCESO_DENEGADO`, `RECUPERACION_SOLICITADA`, `CLAVE_RECUPERADA` |
 | Usuarios | `USUARIO_CREAR`, `USUARIO_EDITAR`, `USUARIO_DESACTIVAR`, `USUARIO_ACTIVAR`, `USUARIO_DESBLOQUEAR`, `USUARIO_RESTABLECER_CLAVE`, `ROL_CREAR`, `ROL_EDITAR` |
 | Catálogos | `CATALOGO_CREAR`, `CATALOGO_EDITAR`, `REQUISITO_CREAR`, `REQUISITO_EDITAR`, `REQUISITO_QUITAR` |
-| Personal | `TRABAJADOR_CREAR`, `TRABAJADOR_EDITAR`, `FAMILIAR_CREAR`, `FAMILIAR_EDITAR`, `FAMILIAR_QUITAR`, `VINCULO_CREAR`, `VINCULO_FINALIZAR` |
+| Personal | `TRABAJADOR_CREAR`, `TRABAJADOR_EDITAR`, `FAMILIAR_CREAR`, `FAMILIAR_EDITAR`, `FAMILIAR_QUITAR`, `VINCULO_CREAR`, `VINCULO_ACTUALIZAR`, `VINCULO_FINALIZAR` |
 | Documentos | `DOCUMENTO_SUBIR`, `DOCUMENTO_EDITAR`, `DOCUMENTO_RECLASIFICAR`, `DOCUMENTO_REEMPLAZAR`, `DOCUMENTO_ANULAR`, `DOCUMENTO_REINTENTAR`, `DOCUMENTO_VER`, `DOCUMENTO_DESCARGAR` |
 | Legajo | `LEGAJO_VER`, `LEGAJO_DESCARGAR`, `DOCUMENTOS_DESCARGAR_SELECCION` |
 | Carga masiva | `LOTE_CREAR`, `LOTE_ITEM_CLASIFICAR`, `LOTE_ITEM_DIVIDIR`, `LOTE_ITEM_DESCARTAR` |
