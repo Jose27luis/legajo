@@ -57,11 +57,26 @@
     </div>
     <div class="campo">
       <label for="archivo-remitente">Remitente (quien lo envía) <span class="obligatorio">*</span></label>
-      <input id="archivo-remitente" formControlName="remitente" autocomplete="off" [attr.aria-invalid]="invalido('remitente')" />
+      <app-person-field
+        idCampo="archivo-remitente"
+        formControlName="remitente"
+        descripcion="archivo-personas-ayuda"
+        [invalido]="invalido('remitente')"
+      />
     </div>
     <div class="campo">
-      <label for="archivo-destinatario">Destinatario <span class="obligatorio">*</span></label>
-      <input id="archivo-destinatario" formControlName="destinatario" autocomplete="off" [attr.aria-invalid]="invalido('destinatario')" />
+      <label for="archivo-destinatario">Destinatario (quien lo recibe) <span class="obligatorio">*</span></label>
+      <app-person-field
+        idCampo="archivo-destinatario"
+        formControlName="destinatario"
+        descripcion="archivo-personas-ayuda"
+        [invalido]="invalido('destinatario')"
+      />
+    </div>
+    <div class="campo completo">
+      <span id="archivo-personas-ayuda" class="ayuda"
+        >Elige al trabajador de la lista o búscalo por su nombre. Si es una persona o entidad de fuera, escribe su nombre.</span
+      >
     </div>
 
     @if (esRequerimiento()) {
