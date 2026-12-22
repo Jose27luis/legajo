@@ -52,6 +52,7 @@ export function aVinculoDto(vinculo: VinculoCompleto): LinkDto {
   return {
     id: vinculo.id,
     regimen: { id: vinculo.regimen.id, nombre: vinculo.regimen.nombre },
+    condicionLaboral: vinculo.condicionLaboral,
     tipoPersonal: vinculo.tipoPersonal,
     cargo: { id: vinculo.cargo.id, nombre: vinculo.cargo.nombre },
     area: { id: vinculo.area.id, nombre: vinculo.area.nombre },
