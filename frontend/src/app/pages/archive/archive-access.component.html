@@ -24,16 +24,7 @@
           </span>
           <span class="rol">
             @if (cuenta.rolArchivo !== null) {
-              <span
-                class="pastilla"
-                [class.azul]="cuenta.rolArchivo === 'ADMINISTRADOR'"
-                [class.violeta]="cuenta.rolArchivo === 'RESPONSABLE_OFICINA' || cuenta.rolArchivo === 'RESPONSABLE_AREA'"
-                [class.turquesa]="cuenta.rolArchivo === 'OPERADOR'"
-                [class.ambar]="cuenta.rolArchivo === 'CONSULTOR'"
-                [class.gris]="cuenta.rolArchivo === 'TRABAJADOR'"
-              >
-                {{ textoRol[cuenta.rolArchivo] }}
-              </span>
+              <span class="pastilla" [class]="claseRol[cuenta.rolArchivo]">{{ textoRol[cuenta.rolArchivo] }}</span>
               @if (cuenta.rolArchivo === 'OPERADOR') {
                 <small>{{ cuenta.archivoPuedeSubir ? 'Puede subir documentos' : 'Sin permiso para subir' }}</small>
               }
