@@ -223,7 +223,7 @@ export class LaborService {
     }
     const vinculo = await transaccion.vinculo.findUniqueOrThrow({
       where: { id: vinculoId },
-      select: { regimenId: true, cargoId: true, areaId: true },
+      select: { regimenId: true, cargoId: true, areaId: true, condicionLaboral: true },
     });
     const nuevo = {
       regimenId: regimenId ?? vinculo.regimenId,
@@ -231,6 +231,9 @@ export class LaborService {
       areaId: areaId ?? vinculo.areaId,
     };
     await exigirCatalogosActivos(this.prisma, nuevo);
+    if (nuevo.regimenId !== vinculo.regimenId) {
+      cambios.condicionLaboral = null;
+    }
     await transaccion.vinculo.update({ where: { id: vinculoId }, data: cambios });
     await this.anotar(transaccion, 'VINCULO_ACTUALIZAR', 'vinculo', vinculoId, documento.trabajadorId, sesion, cliente, {
       documento: documento.id,
@@ -240,6 +243,7 @@ export class LaborService {
       cargo: nuevo.cargoId,
       areaAnterior: vinculo.areaId,
       area: nuevo.areaId,
+      ...(nuevo.regimenId === vinculo.regimenId ? {} : { condicionLaboralAnterior: vinculo.condicionLaboral, condicionLaboral: null }),
     });
   }
 
@@ -311,6 +315,7 @@ export class LaborService {
       regimen: eliminado.regimenId,
       cargo: eliminado.cargoId,
       area: eliminado.areaId,
+      condicionLaboral: eliminado.condicionLaboral,
       tipoPersonal: eliminado.tipoPersonal,
       referencia: eliminado.referencia,
       actual: eliminado.actual,
@@ -499,6 +504,7 @@ export class LaborService {
       data: {
         trabajadorId: trabajador.id,
         ...nuevo,
+        condicionLaboral: nuevo.regimenId === anterior.regimenId ? anterior.condicionLaboral : null,
         tipoPersonal: anterior.tipoPersonal,
         fechaInicio: aFecha(datos.inicio),
         referencia: referencia(documento),
@@ -622,6 +628,7 @@ export class LaborService {
       data: {
         trabajadorId: trabajador.id,
         ...nuevo,
+        condicionLaboral: continuidad && nuevo.regimenId === anterior.regimenId ? anterior.condicionLaboral : null,
         tipoPersonal: anterior.tipoPersonal,
         fechaInicio: aFecha(datos.inicio),
         referencia: referencia(documento),
@@ -863,7 +870,11 @@ export class LaborService {
     const otrosSustentos = await transaccion.documento.count({
       where: { id: { not: documento.id }, vinculoId: actual.id, estado: { not: 'ANULADO' }, tipoDocumento: { accion: 'VINCULO' } },
     });
-    const cambios: Prisma.VinculoUncheckedUpdateInput = { regimenId: datos.regimenId };
+    const cambiaRegimen = datos.regimenId !== actual.regimenId;
+    const cambios: Prisma.VinculoUncheckedUpdateInput = {
+      regimenId: datos.regimenId,
+      ...(cambiaRegimen ? { condicionLaboral: null } : {}),
+    };
     if (datos.areaId !== null) {
       cambios.areaId = datos.areaId;
     }
@@ -885,6 +896,7 @@ export class LaborService {
       regimen: datos.regimenId,
       area: datos.areaId,
       cargo: datos.cargoId,
+      ...(cambiaRegimen ? { condicionLaboralAnterior: actual.condicionLaboral, condicionLaboral: null } : {}),
     });
   }
 
