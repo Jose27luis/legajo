@@ -25,14 +25,14 @@
 
 .cabecera h2 {
   color: var(--titulo);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .cabecera p {
   margin-top: 2px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .pestanas {
@@ -50,7 +50,7 @@
   background: transparent;
   color: var(--tinta-suave);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -107,7 +107,7 @@
 .conteo {
   padding-bottom: 12px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -131,7 +131,7 @@
   border-radius: 999px;
   background: var(--superficie-suave);
   color: var(--tinta-media);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -147,7 +147,7 @@
 .vacio {
   padding: 16px 18px;
   border: 1px dashed var(--linea-fuerte);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--superficie-suave);
   color: var(--tinta-media);
   font-size: 13px;
@@ -167,7 +167,7 @@
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid var(--linea);
-  border-radius: 10px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
 }
 
@@ -192,7 +192,7 @@
 
 .asignacion-datos dt {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .asignacion-datos dd {
