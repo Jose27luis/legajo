@@ -27,6 +27,7 @@ import {
   type TipoDocValor,
   type TipoPersonalValor,
 } from './worker.dto';
+import { LARGO_CONDICION_LABORAL } from '../../labor-condition-catalog';
 
 const recortar = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value);
 const vacioANulo = ({ value }: { value: unknown }) => {
@@ -58,6 +59,13 @@ class DatosVinculo extends DocumentoIdentidad {
   @IsInt({ message: 'Selecciona el régimen' })
   @IsPositive({ message: 'Selecciona el régimen' })
   regimenId: number;
+
+  @ApiPropertyOptional({ maxLength: LARGO_CONDICION_LABORAL })
+  @Transform(vacioANulo)
+  @IsOptional()
+  @IsString()
+  @Length(1, LARGO_CONDICION_LABORAL)
+  condicionLaboral: string | null = null;
 
   @ApiProperty({ enum: TIPOS_PERSONAL })
   @IsIn(TIPOS_PERSONAL, { message: 'Selecciona el tipo de personal' })
@@ -174,6 +182,13 @@ export class CreateWorkerDto extends DatosVinculo {
 }
 
 export class UpdateWorkerDto extends DocumentoIdentidad {
+  @ApiPropertyOptional({ maxLength: LARGO_CONDICION_LABORAL, description: 'Condición laboral del vínculo actual; si no se envía, no cambia' })
+  @Transform(vacioANulo)
+  @IsOptional()
+  @IsString()
+  @Length(1, LARGO_CONDICION_LABORAL)
+  condicionLaboral?: string | null;
+
   @ApiProperty({ maxLength: 100 })
   @Transform(recortar)
   @IsString()
@@ -333,6 +348,13 @@ class NuevoVinculo {
   @IsInt({ message: 'Selecciona el régimen' })
   @IsPositive({ message: 'Selecciona el régimen' })
   regimenId: number;
+
+  @ApiPropertyOptional({ maxLength: LARGO_CONDICION_LABORAL })
+  @Transform(vacioANulo)
+  @IsOptional()
+  @IsString()
+  @Length(1, LARGO_CONDICION_LABORAL)
+  condicionLaboral: string | null = null;
 
   @ApiProperty({ enum: TIPOS_PERSONAL })
   @IsIn(TIPOS_PERSONAL, { message: 'Selecciona el tipo de personal' })
