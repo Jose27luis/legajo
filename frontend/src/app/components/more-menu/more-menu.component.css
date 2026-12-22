@@ -1,9 +1,14 @@
 :host {
-  position: relative;
   display: inline-block;
 }
 
 .boton {
   gap: 4px;
   padding-right: 8px;
+}
+
+.boton.puntos {
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
