@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { DialogComponent } from '../../components/dialog/dialog.component';
 import { IconComponent } from '../../components/icon/icon.component';
+import { MoreMenuComponent } from '../../components/more-menu/more-menu.component';
 import { SkeletonComponent } from '../../components/skeleton/skeleton.component';
 import { mensajeDeError } from '../../core/errors';
 import { normalizarTexto } from '../../core/format';
@@ -125,7 +126,7 @@ function cumpleFiltro(documento: DocumentoArchivo, clave: ClaveFiltro, valor: st
 
 @Component({
   selector: 'app-archive',
-  imports: [RouterLink, DialogComponent, IconComponent, SkeletonComponent, ArchiveDocumentDialogComponent, ArchiveTrackingDialogComponent],
+  imports: [RouterLink, DialogComponent, IconComponent, MoreMenuComponent, SkeletonComponent, ArchiveDocumentDialogComponent, ArchiveTrackingDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive.component.html',
   styleUrl: './archive.component.css',
@@ -389,6 +390,14 @@ export class ArchiveComponent implements OnInit {
     } finally {
       this.reemplazando.set(null);
     }
+  }
+
+  protected textoMas(documento: DocumentoArchivo): string {
+    const reemplazo = this.reemplazando();
+    if (reemplazo?.id !== documento.id) {
+      return 'Más';
+    }
+    return reemplazo.avance === null ? 'Enviando' : `Subiendo ${reemplazo.avance} %`;
   }
 
   protected notificadas(documento: DocumentoArchivo): string {
