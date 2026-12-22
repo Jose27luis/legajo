@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OrganizationService } from '../catalogs/organization.service';
@@ -96,6 +96,16 @@ export class ArchiveAccessController {
     @Req() solicitud: Request,
   ): Promise<AreaDto> {
     return this.areasInternas.editarAreaInterna(id, datos.nombre, datos.responsableId, sesion, datosCliente(solicitud));
+  }
+
+  @Requiere('archivo.gestionar')
+  @Delete('areas/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Elimina un área interna sin trabajadores, accesos ni resoluciones' })
+  @ApiResponse({ status: 204, description: 'Área eliminada' })
+  async eliminarArea(@Param('id', ParseIntPipe) id: number, @SesionActual() sesion: SesionActiva, @Req() solicitud: Request): Promise<void> {
+    await this.areasInternas.exigirEliminable(id);
+    await this.organizacion.eliminarArea(id, sesion, datosCliente(solicitud));
   }
 
   @Requiere('archivo.gestionar')
