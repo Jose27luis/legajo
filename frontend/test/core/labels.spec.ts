@@ -56,6 +56,7 @@ describe('puedeReingresar', () => {
       vinculo: {
         id: 'v',
         regimen: { id: 1, nombre: 'D. Leg. 276' },
+        condicionLaboral: 'Nombrado',
         tipoPersonal: 'ADMINISTRATIVO',
         area: { id: 1, nombre: 'Personal' },
         cargo: { id: 1, nombre: 'Técnico' },
