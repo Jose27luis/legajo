@@ -92,22 +92,29 @@
                   <td class="fecha">{{ fechaHora(usuario.ultimoAcceso) }}</td>
                   <td>
                     <div class="acciones">
-                      <button type="button" class="boton chico" (click)="editar(usuario)">Editar</button>
-                      @if (usuario.bloqueadoHasta !== null) {
-                        <button type="button" class="boton chico" (click)="desbloquear(usuario)">Desbloquear</button>
-                      }
-                      @if (!esPropio(usuario)) {
-                        <button type="button" class="boton chico" (click)="pedirConfirmacion('restablecer', usuario)">
-                          Restablecer clave
-                        </button>
-                        @if (usuario.activo) {
-                          <button type="button" class="boton chico peligro" (click)="pedirConfirmacion('desactivar', usuario)">
-                            Desactivar
+                      <app-more-menu [contexto]="usuario.nombreCompleto" [puntos]="true">
+                        @if (puedeIngresar(usuario)) {
+                          <button type="button" class="opcion-menu" (click)="pedirConfirmacion('ingresar', usuario)">
+                            Ingresar a su cuenta
                           </button>
-                        } @else {
-                          <button type="button" class="boton chico" (click)="activar(usuario)">Activar</button>
                         }
-                      }
+                        <button type="button" class="opcion-menu" (click)="editar(usuario)">Editar</button>
+                        @if (usuario.bloqueadoHasta !== null) {
+                          <button type="button" class="opcion-menu" (click)="desbloquear(usuario)">Desbloquear</button>
+                        }
+                        @if (!esPropio(usuario)) {
+                          <button type="button" class="opcion-menu" (click)="pedirConfirmacion('restablecer', usuario)">
+                            Restablecer clave
+                          </button>
+                          @if (usuario.activo) {
+                            <button type="button" class="opcion-menu peligro" (click)="pedirConfirmacion('desactivar', usuario)">
+                              Desactivar
+                            </button>
+                          } @else {
+                            <button type="button" class="opcion-menu" (click)="activar(usuario)">Activar</button>
+                          }
+                        }
+                      </app-more-menu>
                     </div>
                   </td>
                 </tr>
@@ -267,11 +274,17 @@
 <app-dialog
   [abierto]="confirmacion() !== null"
   [angosto]="true"
-  [titulo]="confirmacion()?.tipo === 'desactivar' ? 'Desactivar cuenta' : 'Restablecer contraseña'"
+  [titulo]="textoConfirmacion().titulo"
   (cerrar)="cerrarConfirmacion()"
 >
   @if (confirmacion(); as pendiente) {
-    @if (pendiente.tipo === 'desactivar') {
+    @if (pendiente.tipo === 'ingresar') {
+      <p class="texto-dialogo">
+        Verás y usarás el sistema como <strong>{{ pendiente.usuario.nombreCompleto }}</strong
+        >. Lo que hagas quedará a su nombre y la auditoría guardará que fuiste tú. Para salir, usa «Volver a mi cuenta».
+      </p>
+      <p class="texto-dialogo">Las demás pestañas que tengas abiertas del sistema también pasarán a esta cuenta.</p>
+    } @else if (pendiente.tipo === 'desactivar') {
       <p class="texto-dialogo">
         <strong>{{ pendiente.usuario.nombreCompleto }}</strong> no podrá ingresar al sistema y se cerrarán sus sesiones abiertas. Puedes
         volver a activarla cuando quieras.
@@ -288,13 +301,13 @@
     <button
       type="button"
       class="boton"
-      [class.principal]="confirmacion()?.tipo === 'restablecer'"
+      [class.principal]="confirmacion()?.tipo !== 'desactivar'"
       [class.peligro]="confirmacion()?.tipo === 'desactivar'"
       [class.lleno]="confirmacion()?.tipo === 'desactivar'"
       (click)="confirmar()"
       [disabled]="procesando()"
     >
-      {{ confirmacion()?.tipo === 'desactivar' ? 'Desactivar' : 'Restablecer contraseña' }}
+      {{ textoConfirmacion().boton }}
     </button>
   </ng-container>
 </app-dialog>
