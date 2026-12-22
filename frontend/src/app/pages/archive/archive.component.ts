@@ -14,8 +14,10 @@ import {
   CLASE_SEGUIMIENTO,
   TEXTO_CATEGORIA_ARCHIVO,
   TEXTO_CLASE_ARCHIVO,
+  TEXTO_ESTADO,
   TEXTO_ESTADO_DOCUMENTO,
   TEXTO_PROCEDENCIA,
+  TEXTO_ROL_ARCHIVO,
   TEXTO_SEGUIMIENTO,
   TEXTO_TIPO_RESOLUCION,
   fechaCorta,
@@ -143,6 +145,8 @@ export class ArchiveComponent implements OnInit {
   protected readonly textoResolucion = TEXTO_TIPO_RESOLUCION;
   protected readonly textoSeguimiento = TEXTO_SEGUIMIENTO;
   protected readonly claseSeguimiento = CLASE_SEGUIMIENTO;
+  protected readonly textoEstadoTrabajador = TEXTO_ESTADO;
+  protected readonly textoRol = TEXTO_ROL_ARCHIVO;
   protected readonly textoEstado = TEXTO_ESTADO_DOCUMENTO;
   protected readonly claseEstado = CLASE_ESTADO_DOCUMENTO;
   protected readonly fechaCorta = fechaCorta;
