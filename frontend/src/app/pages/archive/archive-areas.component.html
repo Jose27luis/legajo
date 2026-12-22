@@ -38,6 +38,9 @@
                     <button type="button" class="boton chico" (click)="ver(area)">Ver</button>
                     <button type="button" class="boton chico" (click)="conTrabajadores.set(area)">Trabajadores</button>
                     <button type="button" class="boton chico" (click)="editar(area)">Editar</button>
+                    @if (area.interna) {
+                      <button type="button" class="boton chico peligro" (click)="pedirEliminar(area)">Eliminar</button>
+                    }
                   </span>
                 </li>
               }
@@ -125,6 +128,30 @@
     @if (viendo(); as area) {
       <button type="button" class="boton principal" (click)="editarTrabajadores(area)" [disabled]="quitandoId() !== null">Agregar trabajadores</button>
     }
+  </ng-container>
+</app-dialog>
+
+<app-dialog [abierto]="porEliminar() !== null" [angosto]="true" titulo="Eliminar área" (cerrar)="cerrarEliminar()">
+  @if (porEliminar(); as area) {
+    <p>
+      Se eliminará <strong>{{ area.nombre }}</strong> ({{ area.padreNombre }}) de forma definitiva. Solo es posible si no tiene trabajadores
+      asignados, cuentas en Accesos ni resoluciones notificadas.
+    </p>
+    @if (errorEliminar(); as mensaje) {
+      <p class="aviso error" role="alert" animate.enter="aparece">{{ mensaje }}</p>
+    }
+  }
+  <ng-container pie>
+    <button type="button" class="boton" (click)="cerrarEliminar()" [disabled]="eliminando()">Cancelar</button>
+    <button
+      type="button"
+      class="boton peligro lleno"
+      (click)="eliminar()"
+      [disabled]="eliminando() || errorEliminar() !== null"
+      [attr.aria-busy]="eliminando()"
+    >
+      {{ eliminando() ? 'Eliminando' : 'Eliminar definitivamente' }}
+    </button>
   </ng-container>
 </app-dialog>
 
