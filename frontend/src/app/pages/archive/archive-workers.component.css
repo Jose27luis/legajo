@@ -4,7 +4,7 @@
 }
 
 h1 {
-  font-size: 26px;
+  font-size: 24px;
   font-variation-settings: 'wdth' 112;
 }
 
@@ -40,8 +40,15 @@ h1 {
   gap: 14px;
 }
 
-.buscador {
-  max-width: 420px;
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+
+.nota {
+  color: var(--tinta-suave);
+  font-size: 13px;
 }
 
 .lista {
@@ -49,7 +56,7 @@ h1 {
   padding: 0;
   list-style: none;
   border: 1px solid var(--linea);
-  border-radius: 12px;
+  border-radius: var(--radio-panel);
   overflow: hidden;
 }
 
@@ -78,7 +85,7 @@ h1 {
 .usuario {
   display: grid;
   gap: 2px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .usuario {
@@ -95,12 +102,12 @@ h1 {
 
 small {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .cuenta {
   color: var(--tinta-media);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -112,6 +119,10 @@ small {
 }
 
 @media (max-width: 720px) {
+  .filtros {
+    grid-template-columns: 1fr;
+  }
+
   .fila {
     grid-template-columns: 1fr;
     gap: 4px;
