@@ -12,7 +12,7 @@
 }
 
 h1 {
-  font-size: 28px;
+  font-size: 24px;
   font-variation-settings: 'wdth' 112;
 }
 
@@ -44,7 +44,7 @@ h1 {
 
 .cabecera-tarjeta h2 {
   align-self: center;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .cabecera-tarjeta .pastilla {
@@ -61,7 +61,7 @@ h1 {
   gap: 2px;
   padding: 15px 16px;
   border: 1px solid var(--linea);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--hoja);
 }
 
@@ -73,7 +73,7 @@ h1 {
 
 .cifra span {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .cifra.alerta strong {
@@ -144,12 +144,12 @@ h1 {
   margin: 16px 0 10px;
   padding: 14px 16px;
   border: 1.5px dashed var(--primario-borde);
-  border-radius: 11px;
+  border-radius: var(--radio-control);
   background: var(--superficie-hover);
 }
 
 .clave output {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
@@ -170,7 +170,7 @@ h1 {
   margin-bottom: 4px;
   padding: 0;
   color: var(--titulo);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -240,15 +240,7 @@ h1 {
 
 .interruptor-texto small {
   color: var(--tinta-media);
-  font-size: 12.5px;
-}
-
-.casilla {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  cursor: pointer;
+  font-size: 13px;
 }
 
 .unidades {
@@ -266,9 +258,9 @@ h1 {
   gap: 10px;
   padding: 7px 10px;
   border: 1px solid var(--linea-suave);
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--hoja);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .unidades small {
