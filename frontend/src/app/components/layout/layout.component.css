@@ -354,6 +354,36 @@ ul {
   backdrop-filter: saturate(160%) blur(10px);
 }
 
+.acceso-maestro {
+  position: sticky;
+  top: 0;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ambar-borde);
+  background: var(--ambar-claro);
+  color: var(--ambar-texto);
+  font-size: 14px;
+}
+
+.acceso-maestro span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acceso-maestro .boton {
+  flex: none;
+}
+
+.acceso-maestro + .superior {
+  top: 46px;
+}
+
 .hamburguesa {
   display: none;
   width: 40px;
