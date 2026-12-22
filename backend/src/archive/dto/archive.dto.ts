@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ESTADOS_DOCUMENTO, type EstadoDocumentoValor } from '../../documents/dto/document.dto';
+import { ROLES_ARCHIVO, type RolArchivoValor } from '../../users/dto/create-user.dto';
 import { ESTADOS, type EstadoValor } from '../../workers/dto/worker.dto';
 import {
   CATEGORIAS_ARCHIVO,
@@ -153,6 +154,9 @@ export class ArchiveWorkerDto {
 
   @ApiProperty({ enum: ESTADOS })
   estado: EstadoValor;
+
+  @ApiProperty({ enum: ROLES_ARCHIVO, nullable: true, description: 'Rol en el archivo de su cuenta activa; nulo si no ingresa al archivo' })
+  rolArchivo: RolArchivoValor | null;
 }
 
 export class ArchiveCategoryCountDto {
