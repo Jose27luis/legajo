@@ -171,6 +171,9 @@ export class AreaDto {
   @ApiProperty()
   activo: boolean;
 
+  @ApiProperty({ description: 'Área dentro de una dirección u oficina que ningún vínculo ni movimiento usa; solo se muestra en el archivo documental' })
+  interna: boolean;
+
   @ApiProperty({ description: 'Trabajadores asignados a esta área interna' })
   trabajadoresInternos: number;
 
