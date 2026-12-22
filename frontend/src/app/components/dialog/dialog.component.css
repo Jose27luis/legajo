@@ -3,7 +3,7 @@
   max-height: calc(100vh - 48px);
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radio-panel);
   background: var(--hoja);
   color: var(--tinta);
   box-shadow: var(--sombra-flotante);
@@ -64,7 +64,7 @@
 }
 
 h2 {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 650;
 }
 
@@ -74,7 +74,7 @@ h2 {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radio-chico);
   background: var(--linea-suave);
   color: var(--tinta-media);
   cursor: pointer;
