@@ -380,7 +380,7 @@ export function diasRestantes(dias: number): string {
 }
 
 export const CATEGORIAS_ARCHIVO: readonly CategoriaArchivo[] = ['RESOLUCION', 'INFORME', 'MEMORANDO', 'OFICIO', 'ACTA', 'OTRO'];
-export const CATEGORIAS_CON_CLASE: readonly CategoriaArchivo[] = ['INFORME', 'MEMORANDO'];
+export const CATEGORIAS_CON_CLASE: readonly CategoriaArchivo[] = ['INFORME', 'MEMORANDO', 'OFICIO'];
 
 export const TEXTO_CATEGORIA_ARCHIVO: Record<CategoriaArchivo, string> = {
   RESOLUCION: 'Resoluciones',
