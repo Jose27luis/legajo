@@ -402,13 +402,13 @@ En cada documento quedan a la vista «Ver PDF», «Descargar» y, en las resoluc
 |---|---|
 | Procedencia, número, fecha de emisión, asunto, remitente, destinatario y PDF | Siempre |
 | Referencia y observaciones | Opcionales |
-| Clase (normal o de requerimiento) | Informes y memorandos |
-| Meta y monto total | Informes y memorandos de requerimiento |
+| Clase (normal o de requerimiento) | Informes, memorandos y oficios |
+| Meta y monto total | Informes, memorandos y oficios de requerimiento |
 | Tipo de resolución (R.A.R. o R.D.R.) y áreas notificadas | Resoluciones |
 
 Remitente y destinatario se piden y se muestran en las seis secciones. Al entrar al campo se despliega el personal del padrón, con su cargo y área, y se busca por nombre o apellidos. Si la persona o entidad es de fuera, se escribe su nombre. Se guarda el nombre tal como quedó en el documento, aunque después cambie en el padrón. La lista no muestra el número de documento y solo la ven las cuentas que pueden registrar en el archivo; el Consultor no.
 
-La base de datos rechaza las combinaciones que no corresponden: una resolución sin tipo, un oficio con meta o un requerimiento sin monto.
+La base de datos rechaza las combinaciones que no corresponden: una resolución sin tipo, un acta con meta o un requerimiento sin monto.
 
 Seguimiento de una resolución: cada área notificada se marca cuando recibe la notificación, y además se marcan la entrega al interesado, el archivo y el registro en el legajo. Cada marca guarda su fecha. El estado es Pendiente si no hay nada marcado, Completado si está todo y En proceso en los demás casos. Desde el seguimiento se agregan o quitan áreas.
 
@@ -739,7 +739,7 @@ erDiagram
         uuid trabajador_id FK
         varchar categoria "RESOLUCION, INFORME, MEMORANDO, OFICIO, ACTA, OTRO"
         varchar procedencia "EMITIDO o RECIBIDO"
-        varchar clase "NORMAL o REQUERIMIENTO, solo informes y memorandos"
+        varchar clase "NORMAL o REQUERIMIENTO, solo informes, memorandos y oficios"
         varchar numero
         date fecha_emision
         varchar asunto
@@ -794,7 +794,7 @@ Restricciones e índices que se crean con SQL en las migraciones:
 | `ix_auditoria_legajo` | B-tree sobre `(trabajador_id, fecha DESC)` | Historial de un legajo |
 | `ix_auditoria_usuario` | B-tree sobre `(usuario_id, fecha DESC)` | Actividad de un usuario |
 | `tg_auditoria_inmutable` | Trigger `BEFORE UPDATE OR DELETE` que lanza una excepción | La auditoría no se puede modificar ni borrar |
-| `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes y memorandos, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
+| `ck_archivo_clase`, `ck_archivo_requerimiento`, `ck_archivo_resolucion`, `ck_archivo_seguimiento` | CHECK sobre `archivo_documento` | Cada categoría lleva solo sus campos: clase en informes, memorandos y oficios, meta y monto en requerimientos, tipo y seguimiento en resoluciones |
 | `ck_usuario_archivo_trabajador`, `ck_usuario_algun_modulo`, `ck_usuario_rol_archivo` | CHECK sobre `usuario` | El archivo documental exige trabajador y rol en el archivo, y toda cuenta tiene al menos un módulo |
 | `ck_usuario_puede_subir_operador` | CHECK sobre `usuario` | El permiso de subir documentos de otros solo existe para el Operador Documental |
 | `area_responsable_id_fkey`, `ix_area_responsable` | FK `ON DELETE SET NULL` e índice B-tree sobre `area.responsable_id` | Si se elimina el trabajador, el área queda sin responsable |
