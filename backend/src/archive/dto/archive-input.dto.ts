@@ -28,7 +28,7 @@ export const CATEGORIAS_ARCHIVO = ['RESOLUCION', 'INFORME', 'MEMORANDO', 'OFICIO
 export const PROCEDENCIAS_ARCHIVO = ['EMITIDO', 'RECIBIDO'] as const;
 export const CLASES_ARCHIVO = ['NORMAL', 'REQUERIMIENTO'] as const;
 export const TIPOS_RESOLUCION = ['RAR', 'RDR'] as const;
-export const CATEGORIAS_CON_CLASE: readonly CategoriaArchivoValor[] = ['INFORME', 'MEMORANDO'];
+export const CATEGORIAS_CON_CLASE: readonly CategoriaArchivoValor[] = ['INFORME', 'MEMORANDO', 'OFICIO'];
 export const MAXIMO_AREAS_NOTIFICADAS = 60;
 const MONTO_MAXIMO = 9999999999.99;
 
@@ -55,7 +55,7 @@ export class SaveArchiveDocumentDto {
   @IsIn(PROCEDENCIAS_ARCHIVO, { message: 'Indica si el documento fue emitido o recibido' })
   procedencia: ProcedenciaArchivoValor;
 
-  @ApiPropertyOptional({ enum: CLASES_ARCHIVO, nullable: true, description: 'Solo informes y memorandos' })
+  @ApiPropertyOptional({ enum: CLASES_ARCHIVO, nullable: true, description: 'Solo informes, memorandos y oficios' })
   @ValidateIf((datos: SaveArchiveDocumentDto) => CATEGORIAS_CON_CLASE.includes(datos.categoria))
   @IsIn(CLASES_ARCHIVO, { message: 'Indica si es un documento normal o un requerimiento' })
   clase: ClaseArchivoValor | null = null;
